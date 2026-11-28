@@ -585,12 +585,15 @@ class Brain {
   setAutoRotate(on) { this.holdRotate = !on; this.touch(); }
   setCut(on) { this.cut = on; this.apply(); if (on) this.view('medial'); if (this.cutFace) this.cutFace.visible = !!on && !(this.clipPlanes || []).length; }
   // v2.19 cut face on the midline structures when the brain is cut in half (canvas drawn by the page from the 0.5 mm template)
-  setCutFace(cv, ext) {
-    if (this.cutFace) { this.scene.remove(this.cutFace); this.cutFace.material.map.dispose(); this.cutFace.material.dispose(); this.cutFace.geometry.dispose(); this.cutFace = null; }
+  setCutFace(cv, ext, nv) {
+    if (this.cutFace) { this.scene.remove(this.cutFace); for (const k of ['map', 'normalMap']) if (this.cutFace.material[k]) this.cutFace.material[k].dispose(); this.cutFace.material.dispose(); this.cutFace.geometry.dispose(); this.cutFace = null; }
     if (!cv) return;
     const W = ext.y1 - ext.y0, H = ext.z1 - ext.z0, g = new THREE.PlaneGeometry(W, H); g.rotateY(-Math.PI / 2);   // texture left = anterior
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.5, roughness: 0.75, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    // v2.20.3 lit like the rest of the brain: a relief map from the MRI tissue contrast and a rounded cut edge, a wet satin finish, soft outline
+    const nt = nv ? new THREE.CanvasTexture(nv) : null; if (nt) nt.anisotropy = 8;
+    const mat = new THREE.MeshPhysicalMaterial({ map: tex, normalMap: nt, normalScale: new THREE.Vector2(1, 1), transparent: true, alphaTest: 0.5, roughness: 0.42, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.28,
+      sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color('#fff2ea'), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const o = this.cutFace = new THREE.Mesh(g, mat); o.position.set(0.02, (ext.z0 + ext.z1) / 2, -(ext.y0 + ext.y1) / 2); o.renderOrder = 2;
     o.visible = !!this.cut && !(this.clipPlanes || []).length; this.scene.add(o);
   }

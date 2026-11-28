@@ -2,7 +2,7 @@
 <html lang="ar" data-page-lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-7PnjrRWuYQiF4g9ni999CuoT4I1fvy2MnAIzaz9/LTA=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-elmY49p0LxokTaqPLnGQIrJTNeVVnZnRCVM/YWI8We4=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-7PnjrRWuYQiF4g9ni999CuoT4I1fvy2MnAIzaz9/LTA=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-aKteDZ8BFNIFlZ3BF9It4bT2dJ6lATW10i2rZkRObA8=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NeuroUnknown — learn the brain in 3D, from symptom to lesion</title>
 <meta name="description" content="A free, open 3D brain atlas for medical students and trainees: 127 structures, arteries and cranial nerves in one MRI space, MRI slices, diagnoses and exam-style questions. Educational only, not medical advice. With a separate open research screen for overlooked brain-disease genes.. No discovery claims.">
@@ -1270,7 +1270,7 @@ function slLoad(cb){ if(SL.m) return cb(); if(SL.loading) return; SL.loading=tru
   SL.m=m; SL.loading=false; cb(); if(m.hd) slLoadHD(m.hd); })
  .catch(function(){ SL.loading=false; document.getElementById('slInfo').textContent='The slice data could not be loaded.'; }); }
 function slLoadHD(h){ var X=h.dims[0], Y=h.dims[1], Z=h.dims[2], t=new Uint8Array(X*Y*Z), l=new Uint8Array(X*Y*Z), i=0;
- function next(){ if(i>=h.chunks){ SL.h={m:h,t:t,l:l}; if(secOn().length) secRender(); return; }
+ function next(){ if(i>=h.chunks){ SL.h={m:h,t:t,l:l}; if(at&&at.cut) cutFace(); if(secOn().length) secRender(); return; }
   var z0=i*h.per, nz=Math.min(h.per,Z-z0), k=i;
   Promise.all([slImg('assets/brain3d/t1_hd_'+k+'.png'),slImg('assets/brain3d/labels_hd_'+k+'.png')]).then(function(a){
    slUnpack(a[0],X,Y,h.cols,t,z0,nz); slUnpack(a[1],X,Y,h.cols,l,z0,nz); i++; SL.hn=i; secStatus(); next(); })
@@ -1447,24 +1447,42 @@ function p3Update(){ if(!at.v||!at.v.b||!SL.m) return; clearTimeout(P3.t); P3.t=
    its colour. Only midline structures get a face: the left hemisphere is whole, its medial surface stays visible. */
 function cutFace(){ if(!at.v||!at.v.b||!at.v.b.setCutFace) return; if(!at.cut){ at.v.b.setCutFace(null); return; }
  slLoad(function(){ var b=at.v.b, mids={}; Object.keys(b.byId||{}).forEach(function(id){ if((b.byId[id]||[]).some(function(m){ return m.userData.side==='M'&&!m.userData.spine&&!m.userData.skull; })) mids[id]=1; });
-  var d=SL.m.dims, o=SL.m.origin, k=Math.round(-o[0]), D=slDims('sa'), sc=SL.h?3:2, W=D.w*sc, H=D.h*sc, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
-  var x=cv.getContext('2d'), img=x.createImageData(W,H), px=img.data, M=slMap('sa',k), dm=M.dims, T=M.T, Lb=M.L, sB=dm[0]*dm[1], P=M.P;
+  var d=SL.m.dims, o=SL.m.origin, k=Math.round(-o[0]), D=slDims('sa'), sc=SL.h?3:2, W=D.w*sc, H=D.h*sc, M=slMap('sa',k), dm=M.dims, T=M.T, Lb=M.L, sB=dm[0]*dm[1], P=M.P;
   if(P<0||P>=dm[M.px]){ return; }
-  var strA=[1,dm[0],sB][M.ax], strB=[1,dm[0],sB][M.bx], base=P*[1,dm[0],sB][M.px], nA=dm[M.ax], nB=dm[M.bx], sx=D.w/W, sy=D.h/H, keep={};
+  var strA=[1,dm[0],sB][M.ax], strB=[1,dm[0],sB][M.bx], base=P*[1,dm[0],sB][M.px], nA=dm[M.ax], nB=dm[M.bx], sx=D.w/W, sy=D.h/H, keep={}, N=W*H;
   function lab(a,b2){ a=Math.round(a); b2=Math.round(b2); if(a<0||b2<0||a>=nA||b2>=nB) return 0; return Lb[base+a*strA+b2*strB]; }
   function t1(a,b2){ if(a<0||b2<0||a>=nA||b2>=nB) return 0; return T[base+a*strA+b2*strB]; }
   function ok(lv){ if(!lv) return null; if(lv in keep) return keep[lv]; var q=slSid(lv); return keep[lv]=(q&&mids[q.sid])?q:null; }
-  var GM=[150,112,110], WM=[238,229,212], CSF=[52,58,70];
+  // pass 1: tissue intensity, a bilinear mask of the midline structures (smooth outline instead of voxel stairs) and the structure at each pixel
+  var gI=new Float32Array(N), mk=new Float32Array(N), qs=new Array(N);
   for(var r=0;r<H;r++){ var bb=M.B0+M.B1*((r+.5)*sy-.5), b0=Math.floor(bb), wb=bb-b0;
-   for(var c=0;c<W;c++){ var aa=M.A0+M.A1*((c+.5)*sx-.5), a0=Math.floor(aa), wa=aa-a0, i=4*(r*W+c), q=ok(lab(aa,bb));
-    if(!q){ px[i+3]=0; continue; }
-    var g=(t1(a0,b0)*(1-wa)+t1(a0+1,b0)*wa)*(1-wb)+(t1(a0,b0+1)*(1-wa)+t1(a0+1,b0+1)*wa)*wb;
-    var t=Math.max(0,Math.min(1,(g-168)/42)), u=Math.max(0,Math.min(1,(g-45)/75)), col=[0,1,2].map(function(j){ var gm=CSF[j]+(GM[j]-CSF[j])*u; return gm+(WM[j]-gm)*t; });
-    var f=slColor(q.sid,'M')||slColor(q.sid,q.side); if(f){ var h=hex(f); col=col.map(function(v,j){ return v*.55+h[j]*.45; }); }
-    px[i]=col[0]; px[i+1]=col[1]; px[i+2]=col[2]; px[i+3]=255; } }
-  x.putImageData(img,0,0);
-  b.setCutFace(cv,{y0:o[1]-.5,y1:o[1]+d[1]-.5,z0:o[2]-.5,z1:o[2]+d[2]-.5});
-  if(!SL.h&&(cutFace.tries=(cutFace.tries||0)+1)<15) setTimeout(cutFace,2000); }); }
+   for(var c=0;c<W;c++){ var aa=M.A0+M.A1*((c+.5)*sx-.5), a0=Math.floor(aa), wa=aa-a0, i=r*W+c;
+    gI[i]=(t1(a0,b0)*(1-wa)+t1(a0+1,b0)*wa)*(1-wb)+(t1(a0,b0+1)*(1-wa)+t1(a0+1,b0+1)*wa)*wb;
+    var q00=ok(lab(a0,b0)), q10=ok(lab(a0+1,b0)), q01=ok(lab(a0,b0+1)), q11=ok(lab(a0+1,b0+1));
+    mk[i]=((q00?1:0)*(1-wa)+(q10?1:0)*wa)*(1-wb)+((q01?1:0)*(1-wa)+(q11?1:0)*wa)*wb;
+    qs[i]=ok(lab(aa,bb))||(wa<.5?(wb<.5?q00:q01):(wb<.5?q10:q11))||q00||q10||q01||q11; } }
+  function blur(src,rad,reps){ var tmp=new Float32Array(N), out=Float32Array.from(src); for(var n=0;n<reps;n++){
+    for(var r2=0;r2<H;r2++){ var s0=0,cnt=0,row=r2*W; for(var c2=-rad;c2<=rad;c2++){ if(c2>=0&&c2<W){ s0+=out[row+c2]; cnt++; } } for(var c3=0;c3<W;c3++){ tmp[row+c3]=s0/cnt; var ci=c3+rad+1, co=c3-rad; if(ci<W){ s0+=out[row+ci]; cnt++; } if(co>=0){ s0-=out[row+co]; cnt--; } } }
+    for(var c4=0;c4<W;c4++){ var s1=0,cn=0; for(var r3=-rad;r3<=rad;r3++){ if(r3>=0&&r3<H){ s1+=tmp[r3*W+c4]; cn++; } } for(var r4=0;r4<H;r4++){ out[r4*W+c4]=s1/cn; var ri=r4+rad+1, ro=r4-rad; if(ri<H){ s1+=tmp[ri*W+c4]; cn++; } if(ro>=0){ s1-=tmp[ro*W+c4]; cn--; } } } } return out; }
+  var gW=blur(gI,Math.round(sc*5),2), gS=blur(gI,Math.round(sc*.55),2), mS=blur(mk,Math.round(sc*1.6),3), mW=blur(mk,Math.round(sc*5),2);
+  // pass 2: specimen colours (grey matter, white matter, CSF), a faint tint of the structure's own colour, and a relief map for the 3D lighting
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H; var x=cv.getContext('2d'), img=x.createImageData(W,H), px=img.data;
+  var nv=document.createElement('canvas'); nv.width=W; nv.height=H; var nx=nv.getContext('2d'), nimg=nx.createImageData(W,H), np=nimg.data;
+  var GM=[148,116,106], WM=[238,228,210], CSF=[44,48,60], tint={};
+  function sm(e0,e1,v){ var t=Math.max(0,Math.min(1,(v-e0)/(e1-e0))); return t*t*(3-2*t); }
+  for(var r5=0;r5<H;r5++){ for(var c5=0;c5<W;c5++){ var i2=r5*W+c5, al=sm(.38,.62,mS[i2]);
+    if(al<=0){ px[4*i2+3]=0; np[4*i2]=128; np[4*i2+1]=128; np[4*i2+2]=255; np[4*i2+3]=255; continue; }
+    var g=gS[i2], t=Math.max(0,Math.min(1,(g-168)/42)), u=Math.max(0,Math.min(1,(g-45)/75)), q=qs[i2], col=[0,1,2].map(function(j){ var gm=CSF[j]+(GM[j]-CSF[j])*u; return gm+(WM[j]-gm)*t; });
+    if(q){ var f=slColor(q.sid,'M')||slColor(q.sid,q.side); if(f){ var h=tint[f]||(tint[f]=hex(f)); col=col.map(function(v,j){ return v*.72+h[j]*.28; }); } }
+    var rim=(.7+.3*sm(.5,.95,mW[i2]))*(.88+.12*sm(60,200,gW[i2]));            // a little darker towards the cut edge, as a rounded edge would be
+    px[4*i2]=col[0]*rim; px[4*i2+1]=col[1]*rim; px[4*i2+2]=col[2]*rim; px[4*i2+3]=Math.round(255*al);
+    var cL=c5>0?c5-1:c5, cR=c5<W-1?c5+1:c5, rU=r5>0?r5-1:r5, rD=r5<H-1?r5+1:r5;
+    var dgx=(gS[r5*W+cR]-gS[r5*W+cL])*.5, dgy=(gS[rD*W+c5]-gS[rU*W+c5])*.5, dmx=(mW[r5*W+cR]-mW[r5*W+cL])*.5, dmy=(mW[rD*W+c5]-mW[rU*W+c5])*.5;
+    var kx=-(dgx*.05)-(dmx*34)*sm(.0,.9,1-mW[i2]), ky=(dgy*.05)+(dmy*34)*sm(.0,.9,1-mW[i2]), l=Math.sqrt(kx*kx+ky*ky+1);
+    np[4*i2]=Math.round(255*(.5+.5*kx/l)); np[4*i2+1]=Math.round(255*(.5+.5*ky/l)); np[4*i2+2]=Math.round(255*(.5+.5/l)); np[4*i2+3]=255; } }
+  x.putImageData(img,0,0); nx.putImageData(nimg,0,0);
+  b.setCutFace(cv,{y0:o[1]-.5,y1:o[1]+d[1]-.5,z0:o[2]-.5,z1:o[2]+d[2]-.5},nv);
+  }); }
 
 /* ---------------- ATLAS ---------------- */
 var at={mode:'struct',sel:[],sys:null,dz:null,fn:null,nt:null,net:null,multi:false,v:null,cut:false,cortex:2,bones:2,focus:{},nerves:'show',open:{},layers:{cortex:true,deep:true,brainstem:true,cerebellum:true,tracts:false,ventricles:false,arteries:false,spine:false,skull:false,peripheral:false,meninges:false,veins:false}};
