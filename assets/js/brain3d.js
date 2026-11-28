@@ -987,6 +987,7 @@ class Brain {
     const keys = Object.keys(this.focus), c0 = this.center0 || this.center, R = this.radius0 || this.radius;
     if (this.fitted) { // v2.16 spine view: glide to a chosen spine structure, back to the whole column when cleared
       if (!this.spineOn) return;
+      if (this.frameWhole) { if (!this.framedSp) { this.framedSp = true; this.spineView(true); } return; } // v2.20.2 diagnosis with cord involvement: brain and cord together
       const box = new THREE.Box3(); let n = 0;
       for (const k of keys) { const [id, side] = k.split('@'); for (const m of this.byId[id] || []) if (m.userData.spine && (!side || m.userData.side === side)) { box.expandByObject(m); n++; } }
       if (!n) { if (this.framedSp) { this.framedSp = false; this.spineView(true); } return; }
