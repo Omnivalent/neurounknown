@@ -1,0 +1,4 @@
+# NeuroUnknown: no AI training, no text and data mining.
+# Rights reserved under Article 4(3) of Directive (EU) 2019/790. Terms: https://omnivalent.github.io/neurounknown/LICENSE.md
+User-Agent: *
+Disallow: /
