@@ -1,10 +1,12 @@
 name: Daily literature watch
-# 12:00 Central European Time every day. GitHub cron runs in UTC, so both 10:00 and 11:00 UTC are scheduled and the script
-# itself only proceeds when it is 12:xx in Europe/Berlin (this handles summer and winter time).
+# Once a day after 12:00 Europe/Berlin. GitHub may start scheduled runs hours late or early, so several runs are scheduled
+# and the script itself does the work only at the first run after 12:00 Berlin time on a day without a check (v2.21.1).
 on:
   schedule:
-    - cron: "0 10 * * *"
-    - cron: "0 11 * * *"
+    - cron: "17 11 * * *"
+    - cron: "17 14 * * *"
+    - cron: "17 17 * * *"
+    - cron: "17 20 * * *"
   workflow_dispatch: {}
 permissions:
   contents: write

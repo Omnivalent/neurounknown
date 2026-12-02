@@ -2,15 +2,15 @@
 <html lang="zh-Hans" data-page-lang="zh" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-A40Zh8m4bo9BxM2NEpZE3W9dYZEwJ7xWWSaBgQk9Zwo=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU=' 'sha256-qbqepNT9uV7IrkKixIZnUf3ZuaQ5Uu2jEpf6SdwjZw8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-aK1lH4uPITqj81OLeRSKeqVBqEJfzX6nm+yKSku+BeI=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NeuroUnknown — learn the brain in 3D, from symptom to lesion</title>
-<meta name="description" content="A free, open 3D brain atlas for medical students and trainees: 127 structures, arteries and cranial nerves in one MRI space, MRI slices, diagnoses and exam-style questions. Educational only, not medical advice. With a separate open research screen for overlooked brain-disease genes.. No discovery claims.">
-<meta property="og:title" content="NeuroUnknown — learn the brain in 3D, from symptom to lesion">
-<meta property="og:description" content="Which disease-linked brain genes has science overlooked? An interactive atlas built from public data and PubMed.">
+<title>NeuroUnknown — 以三维方式学习大脑，从症状到病灶</title>
+<meta name="description" content="面向医学生和住院医师的免费开放的脑与脊髓三维图谱：在同一MRI空间中呈现结构、动脉、静脉、脑神经和传导通路，并配有MRI切片、诊断和考试风格的题目。仅供教学，不构成医疗建议。不声称任何发现。">
+<meta property="og:title" content="NeuroUnknown — 以三维方式学习大脑，从症状到病灶">
+<meta property="og:description" content="面向医学生和住院医师的免费开放的脑与脊髓三维图谱：在同一MRI空间中呈现结构、动脉、静脉、脑神经和传导通路，并配有MRI切片、诊断和考试风格的题目。仅供教学，不构成医疗建议。不声称任何发现。">
 <script>
 (function(){var h=location.hash.slice(1); // links from the old single page now live on findings.html
  if(["overview","screen","candidates","lead","c11orf87","structures","biology","missing","library","reviews","downloads"].indexOf(h)>=0)
@@ -267,6 +267,7 @@ footer.site p{max-width:90ch;margin:0 0 10px}
 html[data-layout="phone"] .b3wrap{height:420px}
 .b3wrap canvas{display:block}
 .b3msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:24px;pointer-events:none}
+.b3msg{align-content:center;gap:10px}.b3slow{pointer-events:auto;font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .b3tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:7px;font:600 12.5px/1.2 var(--sans);opacity:0;transform:translate(12px,-130%);white-space:nowrap;z-index:3}
 /* v2.20.4 atlas controls: one slim dock (View, Show, Tools) with small panels that open one at a time, so the brain stays visible */
 .b3dock{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;z-index:3}
@@ -797,7 +798,7 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
  <a class="brand notranslate" href="index.html#/"><i class="mark" aria-hidden="true"></i>Neuro<span>Unknown</span></a>
  <nav class="mainnav" aria-label="Site"><a href="index.html#/" data-nav="Home" aria-current="page">Home</a><a href="index.html#/atlas" data-nav="3D Neuroanatomy">3D Neuroanatomy</a><a href="index.html#/study" data-nav="Test yourself">Test yourself</a><a href="index.html#/diseases" data-nav="Diagnoses">Diagnoses</a><a href="index.html#/genome" data-nav="Gene atlas">Gene atlas</a><a href="index.html#/screen" data-nav="Our study">Our study</a><a href="index.html#/self" data-nav="Self-disorders">Self-disorders</a></nav><details class="more"><summary data-nav="More">More</summary><div class="more-menu"><a href="findings.html" data-nav="Findings">Findings</a><a href="library.html" data-nav="Library">Library</a><a href="reviews.html" data-nav="Reviews">Reviews</a><a href="cite.html" data-nav="Cite & data">Cite & data</a></div></details>
  <div class="hdr-tools"><div class="layout-seg" role="group" aria-label="Page layout"><button type="button" data-layout-set="auto" title="Layout: auto" aria-label="Layout: auto"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button><button type="button" data-layout-set="phone" title="Layout: phone" aria-label="Layout: phone"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg></button><button type="button" data-layout-set="desktop" title="Layout: desktop" aria-label="Layout: desktop"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.6"/><path d="M8.5 20h7M12 16.5V20"/></svg></button></div><button class="theme-btn" id="themeBtn" type="button" aria-label="Switch theme"></button></div>
-</div><div class="ticker" id="nuTicker"><a class="tk-live" href="index.html#/">Today</a><div class="tk-track"><div class="tk-run" id="nuTickerRun">Daily literature watch: every day at 12:00 Central European Time we re-check PubMed for our genes and diseases.</div></div></div></header><div class="fb-bar" id="nuFb"><div class="wrap fb-row"><span class="fb-t">Help improve NeuroUnknown: tell us what is wrong, unclear or missing.</span><button type="button" class="fb-btn" id="fbOpen" aria-expanded="false" aria-controls="fbPanel">Give feedback</button></div><div class="wrap fb-panel" id="fbPanel" hidden><label class="fb-l" for="fbText">Your feedback</label><textarea id="fbText" rows="4" maxlength="2000" placeholder="What is wrong, unclear or missing? If something is incorrect, what should it say (with a source if you have one)?"></textarea><div class="fb-sel"><label class="fb-l">How useful is this page? <select id="fbRate"><option value="">Choose</option><option>5 - Very useful</option><option>4 - Useful</option><option>3 - OK</option><option>2 - Not very useful</option><option>1 - Not useful</option></select></label><label class="fb-l">You are (optional) <select id="fbRole"><option value="">Choose</option><option>Medical student</option><option>Physician</option><option>Researcher</option><option>Other student</option><option>Patient or family member</option><option>Other</option></select></label></div><p class="fb-note">Your feedback opens as a <b>public</b> GitHub issue (a free GitHub account is needed); you can review it before posting. Please do not include personal, health or patient information.</p><div class="fb-act"><button type="button" class="fb-btn" id="fbSend">Continue on GitHub &rarr;</button><button type="button" class="fb-x" id="fbCancel">Cancel</button></div><p class="fb-msg" id="fbMsg" role="status" aria-live="polite"></p></div></div>
+</div><div class="ticker" id="nuTicker"><a class="tk-live" href="index.html#/">Today</a><div class="tk-track"><div class="tk-run" id="nuTickerRun">Daily literature watch: every day at 12:00 Central European Time we re-check PubMed for our genes and diseases.</div></div></div></header><div class="fb-bar" id="nuFb"><div class="wrap fb-row"><span class="fb-t">Help improve NeuroUnknown: tell us what is wrong, unclear or missing.</span><button type="button" class="fb-btn" id="fbOpen" aria-expanded="false" aria-controls="fbPanel">Give feedback</button></div><div class="wrap fb-panel" id="fbPanel" hidden><label class="fb-l" for="fbText">Your feedback</label><textarea id="fbText" rows="4" maxlength="2000" placeholder="What is wrong, unclear or missing? If something is incorrect, what should it say (with a source if you have one)?"></textarea><div class="fb-sel"><label class="fb-l">How useful is this page? <select id="fbRate"><option value="">Choose</option><option value="5">5 - Very useful</option><option value="4">4 - Useful</option><option value="3">3 - OK</option><option value="2">2 - Not very useful</option><option value="1">1 - Not useful</option></select></label><label class="fb-l">You are (optional) <select id="fbRole"><option value="">Choose</option><option>Medical student</option><option>Physician</option><option>Researcher</option><option>Other student</option><option>Patient or family member</option><option>Other</option></select></label></div><p class="fb-note">Your feedback opens as a <b>public</b> GitHub issue (a free GitHub account is needed); you can review it before posting. Please do not include personal, health or patient information.</p><div class="fb-act"><button type="button" class="fb-btn" id="fbSend">Continue on GitHub &rarr;</button><button type="button" class="fb-x" id="fbCancel">Cancel</button></div><p class="fb-msg" id="fbMsg" role="status" aria-live="polite"></p></div></div>
 
 <main id="app">
 
@@ -1243,6 +1244,10 @@ function make3D(hostId,msgId,tipId,onPick,fallbackId,fallbackView){
  function fallback(){ if(done) return; done=true; msg.textContent='The 3D brain could not start here (it needs WebGL). Showing the schematic map instead.';
   var fb=document.getElementById(fallbackId); if(fb) out.svg=makeMap(fb,fallbackView||'medial',onPick); if(out.onReady) out.onReady(); }
  setTimeout(function(){ if(!window.NUBrain) fallback(); },10000);
+ /* v2.21.1: still loading after 8 s in full detail? offer the light models */
+ setTimeout(function(){ var d=window.NUBrain&&NUBrain.detail; if(done||!d||d.lite||msg.querySelector('button')) return;
+  var bt=document.createElement('button'); bt.type='button'; bt.className='b3slow'; bt.textContent='Loading slowly? Switch to light detail';
+  bt.addEventListener('click',function(){ NUBrain.setDetail('light'); }); msg.appendChild(bt); },8000);
  withBrain(function(){ if(done) return; window.NUBrain.create(host,{structures:A.structures,autoRotate:hostId!=='lzBrain'&&hostId!=='q3dBrain',frame:hostId==='atlas3d',labels:hostId==='atlas3d',assemble:hostId!=='lzBrain'&&hostId!=='q3dBrain',onPick:onPick,onHover:function(id,e){ if(!tip) return;
    if(hostId==='lzBrain'&&!QZ.done){ tip.style.opacity=0; return; } /* v2.14: names only after answering (hover gave the answer away) */ if(!id||!e){ tip.style.opacity=0; return; }
    var r=host.getBoundingClientRect(); tip.textContent=sname(id); tip.style.left=(e.clientX-r.left)+'px'; tip.style.top=(e.clientY-r.top)+'px'; tip.style.opacity=1; }})
@@ -1292,7 +1297,7 @@ function spSrc(s){ var m=(s.refs||[]).filter(function(p){ return A.ncrefs[p]; })
 function artSrc(id){ var m=ARTMAP[id]||[]; return '<div class="sec"><span class="mono">Sources (checked in PubMed)</span>'+(m.length?refList(m):'<p style="font-size:12.5px;color:var(--muted)">No paper was opened for this card: standard anatomy, not independently checked.</p>')+'<p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">Further reading: Rhoton 2000 and 2002 (<a href="https://pubmed.ncbi.nlm.nih.gov/10983304/" target="_blank" rel="noopener">PMID 10983304</a>, <a href="https://pubmed.ncbi.nlm.nih.gov/12234447/" target="_blank" rel="noopener">12234447</a>); these papers were not used to measure anything here.</p></div>'; }
 var SRCN={veins:'Teaching model by NeuroUnknown. The sinuses follow structures measured in this template: the superior sagittal sinus the midline inner surface of the cranial cavity (the upper border of the falx), the inferior sagittal sinus the lower border of the falx, the straight sinus the junction of falx and tentorium, the transverse and superior petrosal sinuses the attached border of the tentorium, and the sigmoid sinus the posterior fossa wall down to the jugular foramen beside the exits of cranial nerves IX to XI. The cavernous sinus is drawn around the cavernous carotid artery with the abducens nerve inside and nerves III, IV and V1 in its wall. The deep veins lie on the walls of the ventricles (thalamostriate vein in the caudothalamic groove, internal cerebral veins between the fornix and the third ventricle), and the superficial veins are laid onto the brain surface along the Sylvian fissure. Calibres are typical round values; the moving light shows the direction of flow, towards the jugular veins. Real venous anatomy varies a lot between people. Not for planning surgery.',meninges:'Teaching model by NeuroUnknown. Dura and arachnoid follow the inner surface of the cranial cavity of the ICBM 2009 template and the pia its brain surface; the falx is placed midway between the two hemispheres and the tentorium midway between cerebrum and cerebellum of this atlas. The window over the right hemisphere is cut in steps so that all three layers show. CSF flow lines are drawn on waypoints measured in the ventricles of this atlas and along the textbook route; the moving highlight shows direction, not real speed. The needles sit in the midline at the L3/L4 interspace of the spine model. Real anatomy varies between people. Not for planning procedures.',skull:'Vault, skull base, orbits and upper face traced by NeuroUnknown from the CT template of Rorden et al. 2012 (BSD licence), registered to this template, with the inner surface kept outside this brain; jaws, teeth, mastoid tips and occipital condyles below the template field of view are drawn with typical adult proportions. Eyes fitted to the globes in the MRI of this template. Not an individual skull.',paths:'Teaching drawing by NeuroUnknown: fibre lines laid along the standard course of each pathway, on waypoints placed in the brainstem, cerebellum and thalamus of this template and on the tract positions of the cord model (the same positions as the cross-section below the 3D view). Not tractography and not traced from any single source; the number of lines is not the number of fibres. The moving highlight shows the direction of conduction. Real pathways vary between people.',spine:'Teaching model drawn by NeuroUnknown, continuing below the medulla of this template. Cord segment lengths and diameters follow Frostell et al. 2016 (scaled to a 42 cm cord after Ko et al. 2004), the standing curves follow the mean values of asymptomatic adults (Sardar et al. 2022; Yukawa et al. 2018), and the conus ends at the lower L1 vertebra (Saifuddin et al. 1998). Vertebrae, discs, roots and plexuses are drawn shapes with typical adult proportions, not traced from a scan. The moving highlight on nerves and arteries shows direction only. Real anatomy varies between people. Not for planning surgery or reading scans.',artery:'Teaching drawing by NeuroUnknown of one typical, complete configuration, placed by hand on landmarks and sulci of this template. It was not traced from angiography or from any published atlas. Large-vessel sizes were compared with the lumen radii of the MRA atlas of Mouches and Forkert 2019; branch patterns and perforators are illustrative, and the moving highlight is an animation of flow direction, not of real speed. The references on each card support the relations it describes. Real arteries vary a lot between people. Not for planning surgery or reading scans.',nmm:'Neuromorphometrics atlas label (moved into ICBM 2009 space).',massp:'MASSP 2.0 atlas (7 Tesla MRI, Bazin et al. 2020 and 2025).',juelich:'Juelich histological atlas tract (25% probability threshold).',split:'Brainstem label divided by NeuroUnknown at standard landmarks (approximate boundaries).',schematic:'Schematic ellipsoid placed by NeuroUnknown at its textbook position relative to landmarks in this template; not an atlas boundary.',nerve:'Schematic course of the intracranial segment, drawn by NeuroUnknown from standard anatomy and landmarks in this template (3D view only); ends at the skull base.'};
 function structHTML(id){ var s=A.structures[id]; if(!s) return regionHTML(id); var reg=s.region?A.regions[s.region]:null;
- return '<div class="mono" style="color:'+LOBEC[s.lobe]+'">'+esc(s.lobe)+'</div><h3>'+esc(s.n.replace(' (approximate)',''))+(s.approx?'<span class="approx">'+(s.artery||s.spine?'teaching model':s.nerve?'schematic course':'schematic position')+'</span>':'')+'</h3>'+
+ return '<div class="mono" style="color:'+LOBEC[s.lobe]+'">'+esc(s.lobe)+'</div><h3>'+esc(s.n.replace(' (approximate)',''))+(s.approx?' <span class="approx">'+(s.artery||s.spine?'teaching model':s.nerve?'schematic course':'schematic position')+'</span>':'')+'</h3>'+
   '<div class="sec"><span class="mono">What it does</span><p>'+esc(s.note)+' <span class="mono" style="text-transform:none">(standard neuroanatomy)</span></p><p style="font-size:12.5px;color:var(--muted)">Shape: '+(SRCN[s.src]||'')+'</p></div>'+
   (s.lesion?'<div class="sec"><span class="mono">'+(s.artery?'If it is blocked or diseased':'If it is damaged')+'</span><p>'+esc(s.lesion)+'</p></div>':'')+
   ((id==='spinal_cord'||id==='cord_grey_matter'||(s.level&&s.level.indexOf('Co')!==0))?(setTimeout(function(){ csInit(s.level); },0),csBox()):'')+
@@ -1351,7 +1356,7 @@ function slMap(v,k){ var d=SL.m.dims, o=SL.m.origin, H=SL.h, org=H?H.m.origin:o,
    Cortex and cerebellum keep only tissue inside their surface (T1 >= 160, the level the surfaces are drawn at); ventricles are open. */
 var CUTW={cerebral_wm:1,cerebellar_wm:1}, CUTC={frontal:1,parietal:1,temporal:1,occipital:1,limbic:1,insula:1,cerebellum:1};
 function slDraw(v,k,cv,W,H,bg){ var D=slDims(v); cv.width=W; cv.height=H;
- var x=cv.getContext('2d'), img=x.createImageData(W,H), px=img.data, sx=D.w/W, sy=D.h/H, anyF=Object.keys(at.focus).length>0, cache={};
+ var x=cv.getContext('2d',bg?{willReadFrequently:true}:undefined), img=x.createImageData(W,H), px=img.data, sx=D.w/W, sy=D.h/H, anyF=Object.keys(at.focus).length>0, cache={};
  var M=slMap(v,k), dm=M.dims, T=M.T, Lb=M.L, sB=dm[0]*dm[1], P=M.P, inPlane=P>=0&&P<dm[M.px];
  var strA=[1,dm[0],sB][M.ax], strB=[1,dm[0],sB][M.bx], base=inPlane?P*[1,dm[0],sB][M.px]:0, nA=dm[M.ax], nB=dm[M.bx];
  function lab(a,b){ a=Math.round(a); b=Math.round(b); if(!inPlane||a<0||b<0||a>=nA||b>=nB) return 0; return Lb[base+a*strA+b*strB]; }
@@ -1479,7 +1484,7 @@ var P3={on:[],flip:{},cut:true,show:true,cv:{},t:null};
 // v2.13: the slice shown inside the 3D model is the full MRI slice (same image as the slice pane) on a framed plane. The old cut face
 // drew only labelled pixels, and labels reach a little beyond the smoothed 3D surface, so near the edges of the brain small labelled
 // islands floated outside the model, and unlabelled gaps showed as stripes. A whole plane has neither problem.
-function slPlane(v,k,cv,W,H,cut){ slDraw(v,k,cv,W,H,true); var x=cv.getContext('2d'), im=x.getImageData(0,0,W,H), px=im.data, a=cut?200:110;
+function slPlane(v,k,cv,W,H,cut){ slDraw(v,k,cv,W,H,true); var x=cv.getContext('2d',{willReadFrequently:true}), im=x.getImageData(0,0,W,H), px=im.data, a=cut?200:110;
  for(var i=0;i<px.length;i+=4){ if(px[i+3]===0){ px[i]=16; px[i+1]=16; px[i+2]=18; px[i+3]=a; } }
  x.putImageData(im,0,0); var lw=Math.max(2,Math.round(Math.min(W,H)/160)); x.strokeStyle='#d98a00'; x.lineWidth=lw; x.strokeRect(lw/2,lw/2,W-lw,H-lw); }
 function p3Update(){ if(!at.v||!at.v.b||!SL.m) return; clearTimeout(P3.t); P3.t=setTimeout(function(){ var d=SL.m.dims, o=SL.m.origin;
@@ -1673,7 +1678,7 @@ var QGK='nu-guide1-seen', QG_I={move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3
  tabs:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 4v5M15 4v5"/>',
  mri:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M14 17h6M17 14v6"/>'};
 var QG=[
- {i:'move',h:'Move the brain',l:['<b>Turn:</b> drag with one finger or the mouse (or use the arrow keys).','<b>Zoom:</b> pinch or scroll.','<b>Move:</b> two fingers, or drag with the right mouse button.','<b>Lost?</b> Double-tap empty space to bring the whole brain back.']},
+ {i:'move',h:'Move the brain',l:['<b>Turn:</b> drag with one finger or the mouse (or use the arrow keys).','<b>Zoom:</b> pinch or scroll.','<b>Move:</b> two fingers, or drag with the right mouse button.','<b>Lost?</b> tap View, then Reset view (or double-tap an empty spot).']},
  {i:'tap',h:'Tap any part to learn it',l:['Its <b>name</b> appears on the model and its <b>card</b> opens: what it does, what happens when it is damaged, references.','<b>Double-tap</b> a part to fly in close to it.','Use the <b>search box</b> to find any structure, nerve or system by name.']},
  {i:'bar',h:'The bar on the 3D view',l:['<b>View:</b> look from the front, side, top or below, or reset the view.','<b>Show:</b> cranial nerves, arteries and veins, spine and nerves, skull, meninges and other layers.','<b>Tools:</b> cut the brain in half, peel it layer by layer, and change how it is drawn (including a light mode for slow connections).']},
  {i:'tabs',h:'Explore by topic',l:['<b>Structures</b>, <b>Systems</b>, <b>Pathways</b>, <b>Neurotransmitters</b>, <b>Networks</b>, <b>Functions</b> and <b>Diagnoses</b>: pick a tab and choose an item; it lights up in 3D.','<b>Select several</b> to compare structures; <b>Clear</b> to start again.']},
@@ -1689,15 +1694,14 @@ function guideOpen(){ if(document.getElementById('qGuide')||document.getElementB
  function show(k){ i=k; [].forEach.call(st,function(e,j){ e.classList.toggle('on',j===i); }); [].forEach.call(dots,function(e,j){ e.classList.toggle('on',j<=i); });
   o.setAttribute('aria-labelledby','qgT'+i); back.style.visibility=i?'visible':'hidden'; var last=i===QG.length-1;
   next.textContent=last?'Start exploring':'Next'; skip.textContent=last?'Try the hands-on tour':'Skip'; next.focus({preventScroll:true}); }
- function close(){ try{ localStorage.setItem(QGK,'1'); }catch(e){} o.classList.add('out'); setTimeout(function(){ o.remove(); },300); document.removeEventListener('keydown',key); }
+ function close(){ try{ localStorage.setItem(QGK,'1'); }catch(e){} tourDone(); o.classList.add('out'); setTimeout(function(){ o.remove(); },300); document.removeEventListener('keydown',key); }
  function key(e){ if(e.key==='Escape') close(); else if(e.key==='ArrowRight') next.click(); else if(e.key==='ArrowLeft'&&i) show(i-1); }
  back.onclick=function(){ if(i) show(i-1); };
  next.onclick=function(){ if(i<QG.length-1) show(i+1); else close(); };
  skip.onclick=function(){ var last=i===QG.length-1; close(); if(last){ tourDone(); setTimeout(tourGo,320); } };
  o.addEventListener('click',function(e){ if(e.target===o) close(); });
  document.addEventListener('keydown',key); show(0); }
-window.addEventListener('hashchange',function(){ if(location.hash.indexOf('#/atlas')===0&&!guideSeen()&&tourSeen()) setTimeout(guideOpen,700); });
-setTimeout(function(){ if(location.hash.indexOf('#/atlas')===0&&!guideSeen()) guideOpen(); },900);
+window.addEventListener('hashchange',function(){ if(location.hash.indexOf('#/atlas')===0&&!guideSeen()&&!TS.on&&!document.getElementById('tourIntro')) setTimeout(guideOpen,700); });
 /* Tools > Display > Detail: full or light 3D models (light: simplified meshes, every structure within 0.5 mm) */
 (function(){ var b=document.getElementById('aDetail'); if(!b) return;
  function lab(){ var d=window.NUBrain&&NUBrain.detail; if(!d) return; b.textContent='Detail: '+(d.lite?'light':'full')+(d.auto?' (auto)':''); b.setAttribute('aria-pressed',d.lite?'true':'false'); }
@@ -1764,7 +1768,7 @@ document.getElementById('aClear').addEventListener('click',function(){ at.sel=[]
  info(atlasIntro()); pickerRender(); slInit();
  at.v=make3D('atlas3d','atlasMsg','atlasTip',function(id){ atlasPick(id,true); },'atlasFallback','medial'); at.v.onReady=function(){ if(at.v.b){ at.v.b.setNerves(at.nerves); at.v.b.setLayers(at.layers); } atlasApply();
   };
- if(!tourSeen()&&!TS.on&&!document.getElementById('tourIntro')&&location.hash.indexOf('#/atlas')===0) tourStart();  /* first thing on a first visit */
+ if(!guideSeen()&&!TS.on&&!document.getElementById('tourIntro')&&location.hash.indexOf('#/atlas')===0) setTimeout(guideOpen,400);  /* v2.21.1: one onboarding on a first atlas visit: the quick guide (its last step offers the hands-on tour) */
  document.getElementById('aTour').addEventListener('click',function(){ try{ localStorage.removeItem(QGK); }catch(e){} guideOpen(); });
  (function(){ var h=document.getElementById('atlas3d'), d=null; h.addEventListener('pointerdown',function(e){ d={x:e.clientX,y:e.clientY}; });
   h.addEventListener('pointermove',function(e){ if(d&&Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>40){ d=null; tEmit('drag'); } }); h.addEventListener('pointerup',function(){ d=null; }); })();
@@ -2207,7 +2211,7 @@ function qDeep(q){ var R=qDeepIds(q); if(!R.s.length&&!R.d.length) return '';
   h+='<div class="qd-s"><b>'+esc(nm)+'</b>'+(st.note?'<p><span class="qd-k">What it does</span> '+qlink(firstSent(st.note))+'</p>':'')+(st.lesion?'<p><span class="qd-k">When damaged</span> '+qlink(st.lesion)+'</p>':'')+
    (sy.length?'<p><span class="qd-k">Part of</span> '+sy.map(function(k){ return esc(SYS[k].n); }).join(', ')+'</p>':'')+
    '<div class="qd-act"><button type="button" class="chip" data-qd="s:'+id+'">View in 3D</button>'+(st.spine?'':'<button type="button" class="chip" data-qd="m:'+id+'">MRI slices</button>')+
-   sy.slice(0,3).map(function(k){ return '<button type="button" class="chip" data-qd="y:'+k+'"><span>'+(SYS[k].kind==='network'?'Network':'System')+'</span>: <span translate="no">'+esc(SYS[k].n)+'</span></button>'; }).join('')+'</div></div>'; });
+   sy.slice(0,3).map(function(k){ return '<button type="button" class="chip" data-qd="y:'+k+'"><span><span>'+(SYS[k].kind==='network'?'Network':'System')+'</span>: <span translate="no">'+esc(SYS[k].n)+'</span></span></button>'; }).join('')+'</div></div>'; });
  R.d.forEach(function(id){ var d=DZ[id];
   h+='<div class="qd-s"><b>'+esc(d.name)+'</b>'+(d.intro?'<p>'+qlink(firstSent(d.intro))+'</p>':'')+
    '<div class="qd-act"><button type="button" class="chip" data-qd="d:'+id+'">Areas involved in 3D</button><a class="chip" href="#/diseases/'+id+'">Diagnosis page</a></div></div>'; });
@@ -2357,7 +2361,7 @@ function testBtn(topic,label){ return '<a class="chip tself" href="#/study/'+top
 /* ---------------- daily literature watch (home) ---------------- */
 function watchLoad(){ var t=document.getElementById('watchTxt'), l=document.getElementById('watchList'); if(!t) return;
  fetch('assets/data/updates.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(u){
-  t.innerHTML='Last check: <b>'+esc(u.checked_local||u.checked)+'</b>. '+esc(u.summary||'');
+  t.innerHTML='<span>Last check:</span> <b>'+esc(u.checked_local||u.checked)+'</b>. '+String(u.summary||'').split(/(?<=\.)\s+/).filter(Boolean).map(function(x){ return '<span>'+esc(x)+'</span>'; }).join(' ');   /* v2.21.1: one sentence per element, translated one by one */
   l.innerHTML=(u.new_papers||[]).slice(0,6).map(function(p){ return '<li><a href="https://pubmed.ncbi.nlm.nih.gov/'+esc(p.pmid)+'/" target="_blank" rel="noopener">'+esc(p.title)+'</a> <span class="mono" style="text-transform:none;letter-spacing:0">'+esc(p.topic)+' &middot; '+esc(p.date||'')+'</span></li>'; }).join('');
  }).catch(function(){ t.textContent='The daily check has not run yet. It refreshes PubMed counts for our flagged genes and looks for new papers every day at 12:00 Central European Time.'; }); }
 
@@ -2390,39 +2394,46 @@ route();
 <script>
 (function(){ var o=document.getElementById('fbOpen'), p=document.getElementById('fbPanel'); if(!o||!p) return;
  var $=function(id){ return document.getElementById(id); }, URL_=p.getAttribute('data-url'), msg=$('fbMsg'), ct=$('fbContact');
- function tog(show){ p.hidden=!show; o.setAttribute('aria-expanded',show); if(show){ msg.textContent=''; $('fbText').focus(); } }
+ var OPENED=Date.now();
+ function tog(show){ p.hidden=!show; o.setAttribute('aria-expanded',show); if(show){ OPENED=Date.now(); msg.textContent=''; $('fbText').focus(); } }
  o.addEventListener('click',function(){ tog(p.hidden); });
  $('fbCancel').addEventListener('click',function(){ tog(false); });
  function page(){ return (document.title||'')+' | '+location.pathname.split('/').pop()+location.hash; }
  function github(t){ var q='template=feedback.yml&title='+encodeURIComponent('[Feedback] '+t.slice(0,60))+'&page='+encodeURIComponent(page())+'&feedback='+encodeURIComponent(t);
-  var r=$('fbRate').value, ro=$('fbRole').value; if(r) q+='&rating='+encodeURIComponent(r); if(ro) q+='&role='+encodeURIComponent(ro);
+  var rs=$('fbRate'), r=rs.value?rs.options[rs.selectedIndex].text:'', ro=$('fbRole').value; if(r) q+='&rating='+encodeURIComponent(r); if(ro) q+='&role='+encodeURIComponent(ro);
   window.open('https://github.com/Omnivalent/neurounknown/issues/new?'+q,'_blank','noopener'); }
  if(ct) ct.addEventListener('input',function(){ $('fbConsentL').hidden=!ct.value.trim(); });
  var gh=$('fbGh'); if(gh) gh.addEventListener('click',function(e){ e.preventDefault(); var t=$('fbText').value.trim(); if(!t){ $('fbText').focus(); return; } github(t); tog(false); });
  $('fbSend').addEventListener('click',function(){
   var t=$('fbText').value.trim(); if(!t){ $('fbText').focus(); return; }
   if(!URL_){ github(t); tog(false); return; }
-  var c=ct?ct.value.trim():'', okC=!c||/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)||/^\+?[\d\s()\/.-]{7,20}$/.test(c);
-  if(!okC){ msg.textContent='Please enter a valid email address or phone number, or leave it empty.'; ct.focus(); return; }
-  if(c&&!$('fbConsent').checked){ msg.textContent='Please tick the box to agree that we may store your contact detail, or leave it empty.'; $('fbConsent').focus(); return; }
+  var c=ct?ct.value.trim():'', okC=!c||/^[^\s@'"<>]+@[^\s@'"<>]+\.[^\s@'"<>]{2,}$/.test(c);
+  if(!okC){ msg.textContent='Please enter a valid e-mail address, or leave it empty.'; ct.focus(); return; }
+  if(c&&!$('fbConsent').checked){ msg.textContent='Please tick the box to agree that we may store your e-mail address, or leave it empty.'; $('fbConsent').focus(); return; }
   var now=Date.now(), h=[]; try{ h=JSON.parse(localStorage.getItem('nu-fb')||'[]').filter(function(x){ return now-x<3600e3; }); }catch(e){}
   if(h.length>=5){ msg.textContent='Thank you! You have sent several messages in the last hour; please try again later.'; return; }
   var b=$('fbSend'); b.disabled=true; msg.textContent='Sending…';
-  var body={text:t,rating:$('fbRate').value,role:$('fbRole').value,contact:c,consent:c?'yes':'',page:page(),lang:document.documentElement.lang||'en',hp:$('fbWeb').value};
-  fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
-   .then(function(){ h.push(now); try{ localStorage.setItem('nu-fb',JSON.stringify(h)); }catch(e){}
-    $('fbText').value=''; if(ct){ ct.value=''; $('fbConsent').checked=false; $('fbConsentL').hidden=true; } msg.textContent='Thank you! Your feedback was sent.'; b.disabled=false; setTimeout(function(){ if(msg.textContent.indexOf('Thank')===0) tog(false); },2600); })
-   .catch(function(){ b.disabled=false; msg.textContent='Sending failed (no connection?). Please try again, or post it publicly on GitHub.'; }); });
+  var body={text:t,rating:$('fbRate').value,role:$('fbRole').value,contact:c,consent:c?'yes':'no',page:page().slice(0,300),lang:(document.documentElement.lang||'en').slice(0,2),hp:$('fbWeb').value,ms:Math.round(Date.now()-OPENED)};
+  function done(text,clear){ b.disabled=false; msg.textContent=text; if(!clear) return; h.push(now); try{ localStorage.setItem('nu-fb',JSON.stringify(h)); }catch(e){}
+   $('fbText').value=''; if(ct){ ct.value=''; $('fbConsent').checked=false; $('fbConsentL').hidden=true; } }
+  // v2.21.1: read the script's answer when the browser allows it; never claim "received" without it
+  fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),credentials:'omit',keepalive:true,redirect:'follow'})
+   .then(function(r){ return r.json(); })
+   .then(function(j){ if(j&&j.ok) done('Thank you, your feedback was received.',true);
+    else done('Could not send right now (too many messages). Your text is still in the box, so please try again later.',false); })
+   .catch(function(){ if(navigator.onLine===false) done('Not sent. Your device seems to be offline. Your text is still in the box, so please try again.',false);
+    else done('Sent from your browser. This page cannot confirm that it arrived. If you left an e-mail address, please write again if you have not heard back within two weeks.',true); }); });
 })();
 
 (function(){ var run=document.getElementById('nuTickerRun'); if(!run) return;
  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];}); }
  fetch('assets/data/updates.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(u){
+  // v2.21.1 every part in its own element, so each is translated on its own whatever parts a day has
   var parts=['<b>Checked '+esc(u.checked_local||u.checked)+'</b>',
-   (u.queries||0).toLocaleString('en-US')+' PubMed searches run'];
-  if(u.genes_rechecked!=null) parts.push(u.genes_rechecked+' flagged or watched genes re-counted');
-  if(u.new_in_our_diseases_24h!=null) parts.push(u.new_in_our_diseases_24h.toLocaleString('en-US')+' new records on our 7 diseases in 24 h');
-  parts.push((u.count_changes||[]).length+' gene counts changed, '+(u.unflagged||[]).length+' flags removed');
+   '<span>'+(u.queries||0).toLocaleString('en-US')+' PubMed searches run</span>'];
+  if(u.genes_rechecked!=null) parts.push('<span>'+u.genes_rechecked+' flagged or watched genes re-counted</span>');
+  if(u.new_in_our_diseases_24h!=null) parts.push('<span>'+u.new_in_our_diseases_24h.toLocaleString('en-US')+' new records on our 7 diseases in 24 h</span>');
+  parts.push('<span>'+(u.count_changes||[]).length+' gene counts changed, '+(u.unflagged||[]).length+' flags removed</span>');
   (u.new_papers||[]).slice(0,8).forEach(function(p){ parts.push('<a href="https://pubmed.ncbi.nlm.nih.gov/'+esc(p.pmid)+'/" target="_blank" rel="noopener">'+((p.topic==='Major journals'||p.topic==='Selected journals')?'<i>New in '+esc(p.journal||'a selected journal')+':</i> ':'<i>'+esc(p.topic)+':</i> ')+esc(p.title)+'</a>'); });
   var h=parts.join('<span class="tk-sep">&#9679;</span>'); run.innerHTML=h+'<span class="tk-sep">&#9679;</span>'+h;
   run.classList.add('go'); run.style.animationDuration=Math.max(30,parts.length*9)+'s';

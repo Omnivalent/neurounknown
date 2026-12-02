@@ -12,7 +12,7 @@ function detailChoice() {
   try { pref = localStorage.getItem('nu-3d-detail'); } catch (e) { /* storage blocked */ }
   try { const q = new URLSearchParams(location.search).get('detail'); if (q === 'light' || q === 'full') pref = q; } catch (e) { /* no URL */ }
   if (pref === 'light' || pref === 'full') return { lite: pref === 'light', auto: false };
-  const c = navigator.connection || {}, slow = !!c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '') || (c.downlink > 0 && c.downlink < 1.5);
+  const c = navigator.connection || {}, slow = !!c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '');   // v2.21.1: no downlink estimate (it flaps near any threshold)
   const weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   return { lite: !!(slow || weak), auto: true };
 }
@@ -30,8 +30,8 @@ async function loadData() {
   const base = DETAIL.lite ? 'brain_lite' : 'brain', pk = gunzipFetch('assets/brain3d/' + base + '.pk'); pk.catch(() => {});
   const m = await fetch('assets/brain3d/' + base + '.json').then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
   const fbp = m.fibers && m.fibers.length ? gzBin('fibers.bin').catch(() => null) : Promise.resolve(null);   // fibres are optional
-  const [b, fb] = await Promise.all([meshBin(base, base + '.bin', m.meshes, m.bytes, pk), fbp]);
-  DATA = { manifest: m, buf: b, fbuf: fb };
+  const b = await meshBin(base, base + '.bin', m.meshes, m.bytes, pk);   // v2.21.1: the brain does not wait for the fibre file
+  DATA = { manifest: m, buf: b, fibP: fbp };
   return DATA;
 }
 // MNI (x right, y anterior, z superior) -> three (x, y up, z towards the viewer at the front)
@@ -470,10 +470,14 @@ class Brain {
       const m = new THREE.Mesh(g, mat); m.userData = { id: me.id, side: me.side, real };
       group.add(m); this.meshes.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
     }
-    if (DATA.fbuf) for (const fe of manifest.fibers) {
-      const host = (this.byId[fe.id] || []).find(m => m.userData.side === fe.side); if (!host) continue;
-      const L = fiberObject(fe, DATA.fbuf); host.add(L); host.userData.fib = L; this.fibs = this.fibs || []; this.fibs.push(L);
-    }
+    DATA.fibP.then(fb => {   // v2.21.1: fibres arrive after the brain is drawn
+      if (!fb || this.disposed || this.fibsAdded) return; this.fibsAdded = true;
+      for (const fe of manifest.fibers) {
+        const host = (this.byId[fe.id] || []).find(m => m.userData.side === fe.side); if (!host) continue;
+        const L = fiberObject(fe, fb); host.add(L); host.userData.fib = L; this.fibs = this.fibs || []; this.fibs.push(L);
+      }
+      if (this.ready) this.apply();
+    });
     const box = new THREE.Box3().setFromObject(group); this.box0 = box.clone();
     this.center = box.getCenter(new THREE.Vector3()); this.radius = box.getSize(new THREE.Vector3()).length() / 2;
     // v2.11 soft contact shadow under the brain: grounds the model; fades out when the camera looks from below

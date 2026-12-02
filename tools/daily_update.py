@@ -11,7 +11,7 @@ What it does (Python standard library only, NCBI E-utilities, no API key, <= 3 r
    esummary, and counts all new records on our seven diseases in the last 24 hours (shown in the site's news ticker).
 4. Writes assets/data/updates.json (read by the home page) and updates atlas.json meta.
 Failures are recorded as NOT ACCESSED; nothing is imputed.
-Usage: python3 tools/daily_update.py [--force]   (without --force it exits unless it is 12:xx in Europe/Berlin)
+Usage: python3 tools/daily_update.py [--force]   (without --force it runs once a day, at the first run after 12:00 Europe/Berlin)
 """
 import datetime as dt
 import json
@@ -92,11 +92,19 @@ def summaries(pmids):
 
 def main():
     now = dt.datetime.now(ZoneInfo("Europe/Berlin"))
-    if "--force" not in sys.argv and now.hour != 12:
-        print("Not 12:00 in Europe/Berlin (", now.isoformat(), "); exiting. Use --force to run anyway.")
-        return
-    atlas = json.loads(ATLAS.read_text(encoding="utf-8"))
     prev = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    # v2.21.1: GitHub starts scheduled runs late or early, so "only at 12:xx" skipped every day from 23 Nov 2026. Now: the first
+    # run at or after 12:00 Europe/Berlin on a day that has no check yet does the work; later runs that day exit.
+    if "--force" not in sys.argv:
+        last = prev.get("checked")
+        try:
+            last_day = dt.datetime.fromisoformat(last).astimezone(ZoneInfo("Europe/Berlin")).date() if last else None
+        except ValueError:
+            last_day = None
+        if now.hour < 12 or last_day == now.date():
+            print("Nothing to do (", now.isoformat(), "; last check", last, "). Use --force to run anyway.")
+            return
+    atlas = json.loads(ATLAS.read_text(encoding="utf-8"))
     genes = {}
     for d in atlas["diseases"]:
         for r in d["genes"]:
