@@ -1,0 +1,55 @@
+// v2.21 unpacks the 3D files written by tools/pack3d.py back to exactly the original bytes.
+// meshes: the manifest's mesh list (block offsets), src: the gunzipped packed stream, total: original file size.
+const KEYS = ['vo', 'fo', 'xo', 'wo', 'ao', 'no', 'so', 'sdo', 'sko', 'sto'];
+export function unpack3d(meshes, src, total) {
+  const bl = [];
+  for (const me of meshes) for (const k of KEYS) if (me[k] !== undefined) bl.push([me[k], k, me]);
+  bl.sort((a, b) => a[0] - b[0]);
+  const out = new Uint8Array(total), s = new Uint8Array(src);
+  let p = 0;
+  for (let i = 0; i < bl.length; i++) {
+    const [off, k, me] = bl[i], ln = (i + 1 < bl.length ? bl[i + 1][0] : total) - off;
+    let used = 0;
+    if (k === 'vo') {              // positions: per axis, deltas modulo 2^16, low-byte plane then high-byte plane
+      const nv = me.nv, n = nv * 3;
+      for (let a = 0; a < 3; a++) {
+        let acc = 0;
+        for (let j = 0; j < nv; j++) {
+          const q = a * nv + j;
+          acc = (acc + (s[p + q] | (s[p + n + q] << 8))) & 0xffff;
+          const o = off + (j * 3 + a) * 2; out[o] = acc & 255; out[o + 1] = acc >> 8;
+        }
+      }
+      used = n * 2;
+    } else if (k === 'fo') {       // triangle indices: zigzag deltas in byte planes
+      const n = me.nf * 3, ix = me.ix;
+      let acc = 0;
+      for (let j = 0; j < n; j++) {
+        let z = 0;
+        for (let b = 0; b < ix; b++) z += s[p + b * n + j] * (1 << (8 * b));   // no sign trouble for 4 bytes
+        const d = (z >>> 1) ^ -(z & 1);                                          // zigzag back to signed
+        acc = ix === 2 ? (acc + d) & 0xffff : (acc + d) >>> 0;
+        const o = off + j * ix;
+        for (let b = 0; b < ix; b++) out[o + b] = (acc >>> (8 * b)) & 255;
+      }
+      used = n * ix;
+    } else if (k === 'xo') {       // shipped normals + shading: 4 byte planes
+      const nv = me.nv;
+      for (let c = 0; c < 4; c++) for (let j = 0; j < nv; j++) out[off + j * 4 + c] = s[p + c * nv + j];
+      used = nv * 4;
+    }
+    p += used;
+    out.set(s.subarray(p, p + ln - used), off + used); p += ln - used;
+  }
+  if (p !== s.length) throw new Error('unpack3d: size mismatch');
+  return out.buffer;
+}
+
+// Fetch a packed file (gzip bytes as served), gunzip it in the browser; returns an ArrayBuffer of the stream.
+export async function gunzipFetch(url) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('no DecompressionStream');
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const ab = await r.arrayBuffer(), u = new Uint8Array(ab, 0, 2);
+  if (!(u[0] === 0x1f && u[1] === 0x8b)) return ab;            // already decoded by the server (Content-Encoding)
+  return new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}

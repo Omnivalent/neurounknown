@@ -160,3 +160,24 @@ distributed with FSL) and the MASSP and Schaefer licences should be re-checked b
   (three.js clipping planes, intersection mode: one plane removes half, two or three remove a corner).
 - Triplanar view ("All three") with a shared crosshair; search over structures and systems; layers panel; expandable groups.
 - Rollback: version 2.3 is site commit `be31c24`.
+
+## Version 2.21 (2 Dec 2026): speed, guide, richer questions, translation review
+
+- **Packed 3D files.** After any 3D rebuild (`build_brain3d.py`), run from `NeuroUnknown/`:
+  `python3 tools/build_lite.py` (light brain: simplified meshes, every structure within 0.5 mm of the full model, report per
+  structure), then `python3 tools/pack3d.py` (lossless packing of every 3D file) and `node tools/check_pack3d.mjs` (must print
+  `RESULT: PASS`: every packed file unpacks to exactly the original bytes). The viewer (`assets/js/brain3d.js` with
+  `assets/js/unpack3d.js`) loads the packed files and falls back to the original `.bin` files if a browser cannot unpack.
+- **Detail level.** Light is chosen automatically on slow connections, data saver or low-memory devices; visitors can switch
+  in Tools > Display (saved in `localStorage` as `nu-3d-detail`); `?detail=light|full` forces it.
+- **Smoother 3D.** The viewer draws only when something changes (at most 30 frames a second for the flowing signals), pauses
+  off-screen and in hidden tabs, and lowers or raises its drawing resolution to keep moving smoothly.
+- **Quick guide** on the first visit to the atlas (`nu-guide1-seen`), reopened by "Guided tour"; it ends with the hands-on tour.
+- **Questions.** "Go deeper" panel after each answer (structures and diagnosis from the atlas data, with buttons to the 3D view,
+  the MRI slices and their systems); every option of the "Where in the brain" questions is explained.
+- **Meninges.** The dissection window of the dura and arachnoid is stored as separate pieces (`win: 1`), hidden in the
+  Meninges view and shown when peeling, so each peeled layer covers the whole brain.
+- **Translations.** Reviewed corrections go in `i18n/<set>/overrides.json` and are applied last by `tools/i18n_merge.py`.
+- **Private feedback (ready, off).** `tools/feedback_apps_script.gs` is a Google Apps Script for the owner's private Google
+  Sheet. Its web app URL goes into `FB_URL` in `src/neurounknown/site_theme.py`; then the feedback box sends privately (no
+  account needed), offers an optional e-mail or phone number with consent, and `secure_site.py` allows the script's origin.

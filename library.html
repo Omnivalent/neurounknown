@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7PnjrRWuYQiF4g9ni999CuoT4I1fvy2MnAIzaz9/LTA=' 'sha256-C5UNs2b4ceadzf9dHdLsTu1UeU3TSK5Apk8aa1p3Bww=' 'sha256-RWc3DX+pqkbB5lneN2lYx6mj/pIO8vdiFGhh8qVfTCw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-A40Zh8m4bo9BxM2NEpZE3W9dYZEwJ7xWWSaBgQk9Zwo=' 'sha256-C5UNs2b4ceadzf9dHdLsTu1UeU3TSK5Apk8aa1p3Bww=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -80,6 +80,10 @@ footer.site{border-top:1px solid var(--line);padding:24px 0 50px;color:var(--mut
  d.setAttribute('data-layout',eff);
  if(l==='phone'&&!narrow) d.classList.add('frame');
  if(l==='desktop'&&narrow){var m=document.querySelector('meta[name=viewport]'); if(m) m.setAttribute('content','width=1240');}
+ var g=null,pl=d.getAttribute('data-page-lang');try{g=localStorage.getItem('nu-lang');}catch(e){}
+ if(!/^(de|fr|es|it|ar|zh)$/.test(g||''))g='en';
+ if(pl==='en'&&g!=='en'){location.replace('index.'+g+'.html'+location.hash);}
+ var L=pl||g; if(L!=='en'){d.classList.add('i18n-wait');d.lang=L==='zh'?'zh-Hans':L;d.dir=L==='ar'?'rtl':'ltr';}
 })();
 </script>
 <meta name="color-scheme" content="light dark">
@@ -90,10 +94,10 @@ footer.site{border-top:1px solid var(--line);padding:24px 0 50px;color:var(--mut
 </head>
 <body>
 <header class="site"><div class="wrap hdr">
- <a class="brand" href="index.html#/"><i class="mark" aria-hidden="true"></i>Neuro<span>Unknown</span></a>
+ <a class="brand notranslate" href="index.html#/"><i class="mark" aria-hidden="true"></i>Neuro<span>Unknown</span></a>
  <nav class="mainnav" aria-label="Site"><a href="index.html#/" data-nav="Home">Home</a><a href="index.html#/atlas" data-nav="3D Neuroanatomy">3D Neuroanatomy</a><a href="index.html#/study" data-nav="Test yourself">Test yourself</a><a href="index.html#/diseases" data-nav="Diagnoses">Diagnoses</a><a href="index.html#/genome" data-nav="Gene atlas">Gene atlas</a><a href="index.html#/screen" data-nav="Our study">Our study</a><a href="index.html#/self" data-nav="Self-disorders">Self-disorders</a></nav><details class="more"><summary data-nav="More" aria-current="page">More</summary><div class="more-menu"><a href="findings.html" data-nav="Findings">Findings</a><a href="library.html" data-nav="Library" aria-current="page">Library</a><a href="reviews.html" data-nav="Reviews">Reviews</a><a href="cite.html" data-nav="Cite & data">Cite & data</a></div></details>
  <div class="hdr-tools"><div class="layout-seg" role="group" aria-label="Page layout"><button type="button" data-layout-set="auto" title="Layout: auto" aria-label="Layout: auto"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button><button type="button" data-layout-set="phone" title="Layout: phone" aria-label="Layout: phone"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg></button><button type="button" data-layout-set="desktop" title="Layout: desktop" aria-label="Layout: desktop"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.6"/><path d="M8.5 20h7M12 16.5V20"/></svg></button></div><button class="theme-btn" id="themeBtn" type="button" aria-label="Switch theme"></button></div>
-</div><div class="ticker" id="nuTicker"><a class="tk-live" href="index.html#/">Today</a><div class="tk-track"><div class="tk-run" id="nuTickerRun">Daily literature watch: every day at 12:00 Central European Time we re-check PubMed for our genes and diseases.</div></div></div></header><div class="fb-bar" id="nuFb"><div class="wrap fb-row"><span class="fb-t">Help improve NeuroUnknown: tell us what is wrong, unclear or missing.</span><button type="button" class="fb-btn" id="fbOpen" aria-expanded="false" aria-controls="fbPanel">Give feedback</button></div><div class="wrap fb-panel" id="fbPanel" hidden><label class="fb-l" for="fbText">Your feedback</label><textarea id="fbText" rows="4" maxlength="2000" placeholder="What is wrong, unclear or missing? If something is incorrect, what should it say (with a source if you have one)?"></textarea><div class="fb-sel"><label class="fb-l">How useful is this page? <select id="fbRate"><option value="">Choose</option><option>5 - Very useful</option><option>4 - Useful</option><option>3 - OK</option><option>2 - Not very useful</option><option>1 - Not useful</option></select></label><label class="fb-l">You are (optional) <select id="fbRole"><option value="">Choose</option><option>Medical student</option><option>Physician</option><option>Researcher</option><option>Other student</option><option>Patient or family member</option><option>Other</option></select></label></div><p class="fb-note">Your feedback opens as a <b>public</b> GitHub issue (a free GitHub account is needed); you can review it before posting. Please do not include personal, health or patient information.</p><div class="fb-act"><button type="button" class="fb-btn" id="fbSend">Continue on GitHub &rarr;</button><button type="button" class="fb-x" id="fbCancel">Cancel</button></div></div></div>
+</div><div class="ticker" id="nuTicker"><a class="tk-live" href="index.html#/">Today</a><div class="tk-track"><div class="tk-run" id="nuTickerRun">Daily literature watch: every day at 12:00 Central European Time we re-check PubMed for our genes and diseases.</div></div></div></header><div class="fb-bar" id="nuFb"><div class="wrap fb-row"><span class="fb-t">Help improve NeuroUnknown: tell us what is wrong, unclear or missing.</span><button type="button" class="fb-btn" id="fbOpen" aria-expanded="false" aria-controls="fbPanel">Give feedback</button></div><div class="wrap fb-panel" id="fbPanel" hidden><label class="fb-l" for="fbText">Your feedback</label><textarea id="fbText" rows="4" maxlength="2000" placeholder="What is wrong, unclear or missing? If something is incorrect, what should it say (with a source if you have one)?"></textarea><div class="fb-sel"><label class="fb-l">How useful is this page? <select id="fbRate"><option value="">Choose</option><option>5 - Very useful</option><option>4 - Useful</option><option>3 - OK</option><option>2 - Not very useful</option><option>1 - Not useful</option></select></label><label class="fb-l">You are (optional) <select id="fbRole"><option value="">Choose</option><option>Medical student</option><option>Physician</option><option>Researcher</option><option>Other student</option><option>Patient or family member</option><option>Other</option></select></label></div><p class="fb-note">Your feedback opens as a <b>public</b> GitHub issue (a free GitHub account is needed); you can review it before posting. Please do not include personal, health or patient information.</p><div class="fb-act"><button type="button" class="fb-btn" id="fbSend">Continue on GitHub &rarr;</button><button type="button" class="fb-x" id="fbCancel">Cancel</button></div><p class="fb-msg" id="fbMsg" role="status" aria-live="polite"></p></div></div>
 <main class="wrap">
  <p class="kicker" style="margin-top:30px">Library</p>
  <h1>Protein library</h1>
@@ -199,15 +203,30 @@ footer.site{border-top:1px solid var(--line);padding:24px 0 50px;color:var(--mut
 </script>
 <script>
 (function(){ var o=document.getElementById('fbOpen'), p=document.getElementById('fbPanel'); if(!o||!p) return;
- function tog(show){ p.hidden=!show; o.setAttribute('aria-expanded',show); if(show) document.getElementById('fbText').focus(); }
+ var $=function(id){ return document.getElementById(id); }, URL_=p.getAttribute('data-url'), msg=$('fbMsg'), ct=$('fbContact');
+ function tog(show){ p.hidden=!show; o.setAttribute('aria-expanded',show); if(show){ msg.textContent=''; $('fbText').focus(); } }
  o.addEventListener('click',function(){ tog(p.hidden); });
- document.getElementById('fbCancel').addEventListener('click',function(){ tog(false); });
- document.getElementById('fbSend').addEventListener('click',function(){
-  var t=document.getElementById('fbText').value.trim(); if(!t){ document.getElementById('fbText').focus(); return; }
-  var page=(document.title||'')+' | '+location.pathname.split('/').pop()+location.hash;
-  var q='template=feedback.yml&title='+encodeURIComponent('[Feedback] '+t.slice(0,60))+'&page='+encodeURIComponent(page)+'&feedback='+encodeURIComponent(t);
-  var r=document.getElementById('fbRate').value, ro=document.getElementById('fbRole').value; if(r) q+='&rating='+encodeURIComponent(r); if(ro) q+='&role='+encodeURIComponent(ro);
-  window.open('https://github.com/Omnivalent/neurounknown/issues/new?'+q,'_blank','noopener'); tog(false); });
+ $('fbCancel').addEventListener('click',function(){ tog(false); });
+ function page(){ return (document.title||'')+' | '+location.pathname.split('/').pop()+location.hash; }
+ function github(t){ var q='template=feedback.yml&title='+encodeURIComponent('[Feedback] '+t.slice(0,60))+'&page='+encodeURIComponent(page())+'&feedback='+encodeURIComponent(t);
+  var r=$('fbRate').value, ro=$('fbRole').value; if(r) q+='&rating='+encodeURIComponent(r); if(ro) q+='&role='+encodeURIComponent(ro);
+  window.open('https://github.com/Omnivalent/neurounknown/issues/new?'+q,'_blank','noopener'); }
+ if(ct) ct.addEventListener('input',function(){ $('fbConsentL').hidden=!ct.value.trim(); });
+ var gh=$('fbGh'); if(gh) gh.addEventListener('click',function(e){ e.preventDefault(); var t=$('fbText').value.trim(); if(!t){ $('fbText').focus(); return; } github(t); tog(false); });
+ $('fbSend').addEventListener('click',function(){
+  var t=$('fbText').value.trim(); if(!t){ $('fbText').focus(); return; }
+  if(!URL_){ github(t); tog(false); return; }
+  var c=ct?ct.value.trim():'', okC=!c||/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)||/^\+?[\d\s()\/.-]{7,20}$/.test(c);
+  if(!okC){ msg.textContent='Please enter a valid email address or phone number, or leave it empty.'; ct.focus(); return; }
+  if(c&&!$('fbConsent').checked){ msg.textContent='Please tick the box to agree that we may store your contact detail, or leave it empty.'; $('fbConsent').focus(); return; }
+  var now=Date.now(), h=[]; try{ h=JSON.parse(localStorage.getItem('nu-fb')||'[]').filter(function(x){ return now-x<3600e3; }); }catch(e){}
+  if(h.length>=5){ msg.textContent='Thank you! You have sent several messages in the last hour; please try again later.'; return; }
+  var b=$('fbSend'); b.disabled=true; msg.textContent='Sending…';
+  var body={text:t,rating:$('fbRate').value,role:$('fbRole').value,contact:c,consent:c?'yes':'',page:page(),lang:document.documentElement.lang||'en',hp:$('fbWeb').value};
+  fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+   .then(function(){ h.push(now); try{ localStorage.setItem('nu-fb',JSON.stringify(h)); }catch(e){}
+    $('fbText').value=''; if(ct){ ct.value=''; $('fbConsent').checked=false; $('fbConsentL').hidden=true; } msg.textContent='Thank you! Your feedback was sent.'; b.disabled=false; setTimeout(function(){ if(msg.textContent.indexOf('Thank')===0) tog(false); },2600); })
+   .catch(function(){ b.disabled=false; msg.textContent='Sending failed (no connection?). Please try again, or post it publicly on GitHub.'; }); });
 })();
 
 (function(){ var run=document.getElementById('nuTickerRun'); if(!run) return;

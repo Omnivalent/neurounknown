@@ -2,7 +2,7 @@
 <html lang="es" data-page-lang="es" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-7PnjrRWuYQiF4g9ni999CuoT4I1fvy2MnAIzaz9/LTA=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-CHyRxJEeidixH1gcrbv7D1JpwlWKg2AgjVUZVNdSQJc=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-A40Zh8m4bo9BxM2NEpZE3W9dYZEwJ7xWWSaBgQk9Zwo=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU=' 'sha256-qbqepNT9uV7IrkKixIZnUf3ZuaQ5Uu2jEpf6SdwjZw8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -488,6 +488,15 @@ html:not([data-layout="phone"]) .atlas-grid>div:first-child{position:sticky;top:
 .atpick .syscard{padding:7px 10px}
 .tintro{position:fixed;inset:0;z-index:9999;display:grid;place-items:safe center;overflow-y:auto;overscroll-behavior:contain;padding:12px;box-sizing:border-box;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation:tfade .35s ease}
 .tintro.out{opacity:0;transition:opacity .3s ease}
+.qg-card{width:min(520px,100%)}.qg-step{display:none}.qg-step.on{display:block;animation:tup .4s cubic-bezier(.2,.8,.2,1)}
+.qg-ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber);margin:6px 0 4px}
+.qg-ico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qg-card h2{font-size:clamp(24px,4.4vw,32px)}.qg-card ul{margin:0 0 6px;padding-left:18px;color:var(--muted);font-size:15px;line-height:1.55}.qg-card li{margin:3px 0}.qg-card li b{color:var(--ink);font-weight:600}
+.qg-dots{display:flex;gap:6px;margin:16px 0 14px}.qg-dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}.qg-dots i.on{background:var(--amber)}
+.qg-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.qg-act .sp{flex:1}
+.qg-act button{font:600 14px var(--sans);padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.qg-act button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.b3note{margin:6px 2px 0;font-size:12px;line-height:1.4;color:var(--muted);max-width:260px}
 @keyframes tfade{from{opacity:0}to{opacity:1}}
 .ti-card{box-sizing:border-box;max-width:100%;width:min(560px,100%);background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:30px 30px 24px;box-shadow:0 30px 80px -30px rgba(0,0,0,.45);animation:tup .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes tup{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
@@ -712,6 +721,9 @@ html[data-layout="phone"] .slcv{height:440px}
 .qopt .why{grid-column:2;font-size:14px;color:var(--muted);margin-top:4px}
 .qobj{border-left:3px solid var(--signal);padding:10px 14px;margin:14px 0;background:color-mix(in srgb,var(--signal) 7%,var(--surface));border-radius:0 10px 10px 0}
 .qobj b{display:block;font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:3px}
+.qdeep{margin:14px 0;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:12px}.qdeep>.mono{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em}
+.qd-s b{font-size:15px}.qd-s p{margin:4px 0;font-size:14px;line-height:1.5}.qd-k{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:4px}
+.qd-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.qd-act .chip{font-size:12.5px}
 .qnav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap}
 .exsetup h3{font:600 22px var(--serif);margin:0 0 6px}.exsetup p{margin:0 0 14px;color:var(--muted)}
 .exrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.exrow .lab{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:110px}
@@ -785,7 +797,7 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
  <a class="brand notranslate" href="index.html#/"><i class="mark" aria-hidden="true"></i>Neuro<span>Unknown</span></a>
  <nav class="mainnav" aria-label="Site"><a href="index.html#/" data-nav="Home" aria-current="page">Home</a><a href="index.html#/atlas" data-nav="3D Neuroanatomy">3D Neuroanatomy</a><a href="index.html#/study" data-nav="Test yourself">Test yourself</a><a href="index.html#/diseases" data-nav="Diagnoses">Diagnoses</a><a href="index.html#/genome" data-nav="Gene atlas">Gene atlas</a><a href="index.html#/screen" data-nav="Our study">Our study</a><a href="index.html#/self" data-nav="Self-disorders">Self-disorders</a></nav><details class="more"><summary data-nav="More">More</summary><div class="more-menu"><a href="findings.html" data-nav="Findings">Findings</a><a href="library.html" data-nav="Library">Library</a><a href="reviews.html" data-nav="Reviews">Reviews</a><a href="cite.html" data-nav="Cite & data">Cite & data</a></div></details>
  <div class="hdr-tools"><div class="layout-seg" role="group" aria-label="Page layout"><button type="button" data-layout-set="auto" title="Layout: auto" aria-label="Layout: auto"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button><button type="button" data-layout-set="phone" title="Layout: phone" aria-label="Layout: phone"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg></button><button type="button" data-layout-set="desktop" title="Layout: desktop" aria-label="Layout: desktop"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.6"/><path d="M8.5 20h7M12 16.5V20"/></svg></button></div><button class="theme-btn" id="themeBtn" type="button" aria-label="Switch theme"></button></div>
-</div><div class="ticker" id="nuTicker"><a class="tk-live" href="index.html#/">Today</a><div class="tk-track"><div class="tk-run" id="nuTickerRun">Daily literature watch: every day at 12:00 Central European Time we re-check PubMed for our genes and diseases.</div></div></div></header><div class="fb-bar" id="nuFb"><div class="wrap fb-row"><span class="fb-t">Help improve NeuroUnknown: tell us what is wrong, unclear or missing.</span><button type="button" class="fb-btn" id="fbOpen" aria-expanded="false" aria-controls="fbPanel">Give feedback</button></div><div class="wrap fb-panel" id="fbPanel" hidden><label class="fb-l" for="fbText">Your feedback</label><textarea id="fbText" rows="4" maxlength="2000" placeholder="What is wrong, unclear or missing? If something is incorrect, what should it say (with a source if you have one)?"></textarea><div class="fb-sel"><label class="fb-l">How useful is this page? <select id="fbRate"><option value="">Choose</option><option>5 - Very useful</option><option>4 - Useful</option><option>3 - OK</option><option>2 - Not very useful</option><option>1 - Not useful</option></select></label><label class="fb-l">You are (optional) <select id="fbRole"><option value="">Choose</option><option>Medical student</option><option>Physician</option><option>Researcher</option><option>Other student</option><option>Patient or family member</option><option>Other</option></select></label></div><p class="fb-note">Your feedback opens as a <b>public</b> GitHub issue (a free GitHub account is needed); you can review it before posting. Please do not include personal, health or patient information.</p><div class="fb-act"><button type="button" class="fb-btn" id="fbSend">Continue on GitHub &rarr;</button><button type="button" class="fb-x" id="fbCancel">Cancel</button></div></div></div>
+</div><div class="ticker" id="nuTicker"><a class="tk-live" href="index.html#/">Today</a><div class="tk-track"><div class="tk-run" id="nuTickerRun">Daily literature watch: every day at 12:00 Central European Time we re-check PubMed for our genes and diseases.</div></div></div></header><div class="fb-bar" id="nuFb"><div class="wrap fb-row"><span class="fb-t">Help improve NeuroUnknown: tell us what is wrong, unclear or missing.</span><button type="button" class="fb-btn" id="fbOpen" aria-expanded="false" aria-controls="fbPanel">Give feedback</button></div><div class="wrap fb-panel" id="fbPanel" hidden><label class="fb-l" for="fbText">Your feedback</label><textarea id="fbText" rows="4" maxlength="2000" placeholder="What is wrong, unclear or missing? If something is incorrect, what should it say (with a source if you have one)?"></textarea><div class="fb-sel"><label class="fb-l">How useful is this page? <select id="fbRate"><option value="">Choose</option><option>5 - Very useful</option><option>4 - Useful</option><option>3 - OK</option><option>2 - Not very useful</option><option>1 - Not useful</option></select></label><label class="fb-l">You are (optional) <select id="fbRole"><option value="">Choose</option><option>Medical student</option><option>Physician</option><option>Researcher</option><option>Other student</option><option>Patient or family member</option><option>Other</option></select></label></div><p class="fb-note">Your feedback opens as a <b>public</b> GitHub issue (a free GitHub account is needed); you can review it before posting. Please do not include personal, health or patient information.</p><div class="fb-act"><button type="button" class="fb-btn" id="fbSend">Continue on GitHub &rarr;</button><button type="button" class="fb-x" id="fbCancel">Cancel</button></div><p class="fb-msg" id="fbMsg" role="status" aria-live="polite"></p></div></div>
 
 <main id="app">
 
@@ -872,7 +884,7 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
      </div>
      <div class="b3pnl" id="pTools" hidden role="group" aria-label="Cut, peel and display tools">
       <div class="b3sec"><span class="mono">Cut and peel</span><div class="b3row"><button type="button" id="aCut" aria-pressed="false">Cut in half</button><button type="button" id="aPeel" aria-pressed="false">Peel layers</button></div></div>
-      <div class="b3sec"><span class="mono">Display</span><div class="b3row"><button type="button" id="aCortex">Cortex: solid</button><button type="button" id="aBones">Bones: solid</button></div></div>
+      <div class="b3sec"><span class="mono">Display</span><div class="b3row"><button type="button" id="aCortex">Cortex: solid</button><button type="button" id="aBones">Bones: solid</button></div><div class="b3row"><button type="button" id="aDetail" aria-describedby="aDetailN">Detail: full</button></div><p class="b3note" id="aDetailN">Light detail loads faster on slow connections and older computers.</p></div>
      </div>
      <div class="b3ctl b3nv" role="group" aria-label="Selection and peel"><div class="grp peel" id="aPeelG" hidden><button type="button" id="aPeelOut" aria-label="Put the last layer back">&lsaquo;</button><span id="aPeelL" aria-live="polite"></span><button type="button" id="aPeelIn" aria-label="Peel the next layer">&rsaquo;</button></div><div class="grp desel" id="aDeselG" hidden><button type="button" id="aDesel" aria-label="Clear selection">&#10005; Clear selection</button></div></div>
      <div class="lypop" id="lyPanel" hidden><div class="p3head"><span class="mono">Layers</span></div>
@@ -1636,7 +1648,7 @@ function tourMission(i){ TS.i=i; var m=MISSIONS[i], b=TS.box;
   '<div class="tc-row"><div class="tc-txt"><b>'+m.t+'</b><span>'+m.d+'</span></div><div class="tc-act"><button type="button" class="tc-show">Show me</button><button type="button" class="tc-skip">Skip</button></div></div><button type="button" class="tc-x" aria-label="End the tour">&times;</button>';
  b.querySelector('.tc-show').onclick=function(){ m.show(); }; b.querySelector('.tc-skip').onclick=function(){ tourMission(i+1); }; b.querySelector('.tc-x').onclick=function(){ tourEnd(true); };
  var el=document.querySelector(m.sel); if(el&&el.offsetHeight){ var r=el.getBoundingClientRect(); if(r.top<90||r.bottom>innerHeight-150) el.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'}); } }
-function tourGo(){ var it=document.getElementById('tourIntro'); if(it){ it.classList.add('out'); setTimeout(function(){ it.remove(); },350); }
+function tourGo(){ try{ localStorage.setItem('nu-guide1-seen','1'); }catch(e){} var it=document.getElementById('tourIntro'); if(it){ it.classList.add('out'); setTimeout(function(){ it.remove(); },350); }
  if(location.hash.indexOf('#/atlas')!==0){ TS.on=true; location.hash='#/atlas'; var n=0; (function wait(){ if(inited.atlas&&document.getElementById('atlas3d').offsetHeight){ TS.on=false; setTimeout(tourGo,500); } else if(n++<100) setTimeout(wait,100); })(); return; }
  TS.on=true; TS.box=document.createElement('div'); TS.box.setAttribute('role','status'); TS.box.setAttribute('aria-live','polite'); document.body.appendChild(TS.box);
  TS.ring=document.createElement('div'); TS.ring.className='tring'; document.body.appendChild(TS.ring);
@@ -1654,6 +1666,44 @@ function tourStart(){ tourEnd(); try{ localStorage.removeItem(TOURK); }catch(e){
  document.addEventListener('keydown',function esc(e){ if(e.key==='Escape'){ if(document.getElementById('tourIntro')) o.querySelector('.ti-skip').click(); else if(TS.on) tourEnd(true); document.removeEventListener('keydown',esc); } });
  setTimeout(function(){ var g=o.querySelector('.ti-go'); if(g) g.focus({preventScroll:true}); },60); }
 function tourSeen(){ try{ return !!localStorage.getItem(TOURK); }catch(e){ return true; } }
+/* ---------------- v2.21 quick guide: the first time someone opens the atlas (also from "Guided tour") ---------------- */
+var QGK='nu-guide1-seen', QG_I={move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+ tap:'<path d="M9 11V5.5a1.5 1.5 0 013 0V11M12 10.5V9a1.5 1.5 0 013 0v2M15 10.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1a6 6 0 01-5.2-3L4 14.5a1.6 1.6 0 012.6-1.8L9 15"/>',
+ bar:'<rect x="3" y="15" width="18" height="5" rx="2.5"/><path d="M7 15V9M12 15V5M17 15v-4"/>',
+ tabs:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 4v5M15 4v5"/>',
+ mri:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M14 17h6M17 14v6"/>'};
+var QG=[
+ {i:'move',h:'Move the brain',l:['<b>Turn:</b> drag with one finger or the mouse (or use the arrow keys).','<b>Zoom:</b> pinch or scroll.','<b>Move:</b> two fingers, or drag with the right mouse button.','<b>Lost?</b> Double-tap empty space to bring the whole brain back.']},
+ {i:'tap',h:'Tap any part to learn it',l:['Its <b>name</b> appears on the model and its <b>card</b> opens: what it does, what happens when it is damaged, references.','<b>Double-tap</b> a part to fly in close to it.','Use the <b>search box</b> to find any structure, nerve or system by name.']},
+ {i:'bar',h:'The bar on the 3D view',l:['<b>View:</b> look from the front, side, top or below, or reset the view.','<b>Show:</b> cranial nerves, arteries and veins, spine and nerves, skull, meninges and other layers.','<b>Tools:</b> cut the brain in half, peel it layer by layer, and change how it is drawn (including a light mode for slow connections).']},
+ {i:'tabs',h:'Explore by topic',l:['<b>Structures</b>, <b>Systems</b>, <b>Pathways</b>, <b>Neurotransmitters</b>, <b>Networks</b>, <b>Functions</b> and <b>Diagnoses</b>: pick a tab and choose an item; it lights up in 3D.','<b>Select several</b> to compare structures; <b>Clear</b> to start again.']},
+ {i:'mri',h:'MRI views and questions',l:['Add <b>Axial</b>, <b>Coronal</b> or <b>Sagittal</b> to see MRI slices next to the 3D model; click a slice to name what is under the crosshair.','<b>Test yourself</b> has exam-style questions; every explanation links back here.','Change the <b>language</b> at the top of the page.']}];
+function guideSeen(){ try{ return !!localStorage.getItem(QGK); }catch(e){ return true; } }
+function guideOpen(){ if(document.getElementById('qGuide')||document.getElementById('tourIntro')) return;
+ var o=document.createElement('div'), i=0; o.id='qGuide'; o.className='tintro'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','qgT0');
+ o.innerHTML='<div class="ti-card qg-card"><div class="ti-eye">Quick guide &middot; 3D atlas</div>'+QG.map(function(g,j){ return '<div class="qg-step'+(j?'':' on')+'"><div class="qg-ico"><svg viewBox="0 0 24 24" aria-hidden="true">'+QG_I[g.i]+'</svg></div><h2 id="qgT'+j+'">'+g.h+'</h2><ul>'+g.l.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul></div>'; }).join('')+
+  '<div class="qg-dots" aria-hidden="true">'+QG.map(function(g,j){ return '<i'+(j?'':' class="on"')+'></i>'; }).join('')+'</div>'+
+  '<div class="qg-act"><button type="button" class="qg-back">Back</button><span class="sp"></span><button type="button" class="qg-skip">Skip</button><button type="button" class="qg-next pri">Next</button></div></div>';
+ document.body.appendChild(o);
+ var st=o.querySelectorAll('.qg-step'), dots=o.querySelectorAll('.qg-dots i'), back=o.querySelector('.qg-back'), next=o.querySelector('.qg-next'), skip=o.querySelector('.qg-skip');
+ function show(k){ i=k; [].forEach.call(st,function(e,j){ e.classList.toggle('on',j===i); }); [].forEach.call(dots,function(e,j){ e.classList.toggle('on',j<=i); });
+  o.setAttribute('aria-labelledby','qgT'+i); back.style.visibility=i?'visible':'hidden'; var last=i===QG.length-1;
+  next.textContent=last?'Start exploring':'Next'; skip.textContent=last?'Try the hands-on tour':'Skip'; next.focus({preventScroll:true}); }
+ function close(){ try{ localStorage.setItem(QGK,'1'); }catch(e){} o.classList.add('out'); setTimeout(function(){ o.remove(); },300); document.removeEventListener('keydown',key); }
+ function key(e){ if(e.key==='Escape') close(); else if(e.key==='ArrowRight') next.click(); else if(e.key==='ArrowLeft'&&i) show(i-1); }
+ back.onclick=function(){ if(i) show(i-1); };
+ next.onclick=function(){ if(i<QG.length-1) show(i+1); else close(); };
+ skip.onclick=function(){ var last=i===QG.length-1; close(); if(last){ tourDone(); setTimeout(tourGo,320); } };
+ o.addEventListener('click',function(e){ if(e.target===o) close(); });
+ document.addEventListener('keydown',key); show(0); }
+window.addEventListener('hashchange',function(){ if(location.hash.indexOf('#/atlas')===0&&!guideSeen()&&tourSeen()) setTimeout(guideOpen,700); });
+setTimeout(function(){ if(location.hash.indexOf('#/atlas')===0&&!guideSeen()) guideOpen(); },900);
+/* Tools > Display > Detail: full or light 3D models (light: simplified meshes, every structure within 0.5 mm) */
+(function(){ var b=document.getElementById('aDetail'); if(!b) return;
+ function lab(){ var d=window.NUBrain&&NUBrain.detail; if(!d) return; b.textContent='Detail: '+(d.lite?'light':'full')+(d.auto?' (auto)':''); b.setAttribute('aria-pressed',d.lite?'true':'false'); }
+ lab(); window.addEventListener('nubrain-ready',lab); setTimeout(lab,1500);
+ b.addEventListener('click',function(){ var d=window.NUBrain&&NUBrain.detail; if(!d) return; NUBrain.setDetail(d.lite?'full':'light'); }); })();
+
 setTimeout(function(){ var h=location.hash; if(!tourSeen()&&(h===''||h==='#'||h==='#/')&&!document.getElementById('tourIntro')) tourStart(); },600);
 var NTD={}; (A.nt||[]).forEach(function(n){ NTD[n.id]=n; });
 function firstSent(t){ var m=(t||'').match(/^.*?[.;](\s|$)/); return m?m[0].replace(/;\s*$/,'.').trim():t; }
@@ -1715,7 +1765,7 @@ document.getElementById('aClear').addEventListener('click',function(){ at.sel=[]
  at.v=make3D('atlas3d','atlasMsg','atlasTip',function(id){ atlasPick(id,true); },'atlasFallback','medial'); at.v.onReady=function(){ if(at.v.b){ at.v.b.setNerves(at.nerves); at.v.b.setLayers(at.layers); } atlasApply();
   };
  if(!tourSeen()&&!TS.on&&!document.getElementById('tourIntro')&&location.hash.indexOf('#/atlas')===0) tourStart();  /* first thing on a first visit */
- document.getElementById('aTour').addEventListener('click',tourStart);
+ document.getElementById('aTour').addEventListener('click',function(){ try{ localStorage.removeItem(QGK); }catch(e){} guideOpen(); });
  (function(){ var h=document.getElementById('atlas3d'), d=null; h.addEventListener('pointerdown',function(e){ d={x:e.clientX,y:e.clientY}; });
   h.addEventListener('pointermove',function(e){ if(d&&Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>40){ d=null; tEmit('drag'); } }); h.addEventListener('pointerup',function(){ d=null; }); })();
  [].forEach.call(document.querySelectorAll('[data-tool]'),function(b){ b.addEventListener('click',function(){ var el=document.getElementById(b.dataset.tool), o=!el.classList.contains('open'); el.classList.toggle('open',o); b.setAttribute('aria-expanded',o); if(o) el.scrollIntoView({block:'start',behavior:RM?'auto':'smooth'}); }); });
@@ -2142,6 +2192,32 @@ function lzQuestion(){ var S=A.structures, CL=QZ.d.clash||{}, hasB=!!(QZ.lz&&QZ.
 function lzShow(sid){ if(!QZ.lz||!QZ.lz.b) return; var st=A.structures[sid], f={}; f[sid]='#e11d48'; var deep=['subcortical','basal ganglia','limbic','insula','brainstem','white matter','cranial nerves'].indexOf(st.lobe)>=0;
  QZ.lz.b.setCut(false); QZ.lz.b.setCortex(deep?0:2); QZ.lz.b.setFocus(f,sid); QZ.lz.b.view(deep?'left':(Math.random()<.5?'left':'top')); }
 function lzStart(){ QZ.topic='lesion'; QZ.round=[]; for(var i=0;i<10;i++) QZ.round.push(lzQuestion()); QZ.i=0; QZ.score=0; QZ.wrong=[]; QZ.sel=null; QZ.done=false; qTopics(); qRender(); }
+/* v2.21 "Go deeper" after each answer: the structures and diagnosis the question is about, from this atlas (what it does, the
+   effect of damage, its systems and networks), each with buttons to see it in 3D, in the MRI slices, or in its system */
+function qGo(fn){ location.hash='#/atlas'; setTimeout(function(){ fn(); var v=document.querySelector('.vpick')||document.getElementById('atlas3d'); if(v) window.scrollTo({top:v.getBoundingClientRect().top+scrollY-80,behavior:RM?'auto':'smooth'}); },inited.atlas?80:700); }
+function qDeepIds(q){ var L=qlIndex(), S=[], D=[], txt=[q.stem,q.o[q.a],q.e[q.a],q.obj].join(' ');
+ if(q.s&&A.structures[q.s]) S.push(q.s);
+ if(L.re){ var h=esc(txt), m; L.re.lastIndex=0; while((m=L.re.exec(h))){ var w=(m[2]!==undefined?m[2]:m[1]), x=L.map[w.toLowerCase()]; if(!x) continue;
+  if(x[1]==='s'&&S.indexOf(x[2])<0) S.push(x[2]); if(x[1]==='d'&&D.indexOf(x[2])<0) D.push(x[2]); } }
+ if(q.topic&&DZ[q.topic]&&D.indexOf(q.topic)<0) D.unshift(q.topic);
+ return {s:S.filter(function(id){ return !A.structures[id].spine||A.structures[id].note; }).slice(0,3), d:D.slice(0,1)}; }
+function qDeep(q){ var R=qDeepIds(q); if(!R.s.length&&!R.d.length) return '';
+ var h='<div class="qdeep"><div class="mono">Go deeper</div>';
+ R.s.forEach(function(id){ var st=A.structures[id], nm=sname(id).replace(' (approximate)',''), sy=(st.sys||[]).filter(function(k){ return SYS[k]; });
+  h+='<div class="qd-s"><b>'+esc(nm)+'</b>'+(st.note?'<p><span class="qd-k">What it does</span> '+qlink(firstSent(st.note))+'</p>':'')+(st.lesion?'<p><span class="qd-k">When damaged</span> '+qlink(st.lesion)+'</p>':'')+
+   (sy.length?'<p><span class="qd-k">Part of</span> '+sy.map(function(k){ return esc(SYS[k].n); }).join(', ')+'</p>':'')+
+   '<div class="qd-act"><button type="button" class="chip" data-qd="s:'+id+'">View in 3D</button>'+(st.spine?'':'<button type="button" class="chip" data-qd="m:'+id+'">MRI slices</button>')+
+   sy.slice(0,3).map(function(k){ return '<button type="button" class="chip" data-qd="y:'+k+'"><span>'+(SYS[k].kind==='network'?'Network':'System')+'</span>: <span translate="no">'+esc(SYS[k].n)+'</span></button>'; }).join('')+'</div></div>'; });
+ R.d.forEach(function(id){ var d=DZ[id];
+  h+='<div class="qd-s"><b>'+esc(d.name)+'</b>'+(d.intro?'<p>'+qlink(firstSent(d.intro))+'</p>':'')+
+   '<div class="qd-act"><button type="button" class="chip" data-qd="d:'+id+'">Areas involved in 3D</button><a class="chip" href="#/diseases/'+id+'">Diagnosis page</a></div></div>'; });
+ return h+'</div>'; }
+document.addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('[data-qd]'):null; if(!b) return; e.preventDefault();
+ var p=b.dataset.qd.split(':'), k=p[0], id=p.slice(1).join(':');
+ if(k==='s') qGo(function(){ setMode('struct',true); at.multi=false; atlasPick(id); });
+ else if(k==='m') qGo(function(){ setMode('struct',true); at.multi=false; atlasPick(id); var pr=document.querySelector('[data-preset=all]'); if(pr) pr.click(); });
+ else if(k==='y') qGo(function(){ atlasSystem(id); });
+ else if(k==='d') qGo(function(){ atlasDisease(id); }); });
 function qRender(){ var c=document.getElementById('qCard'), n=QZ.round.length;
  if(QZ.i>=n){ var pct=Math.round(100*QZ.score/n); try{ var h=JSON.parse(localStorage.getItem('nu-quiz')||'[]'); h.unshift({b:QZ.bank,t:QZ.topic,s:QZ.score,n:n,d:Date.now()}); localStorage.setItem('nu-quiz',JSON.stringify(h.slice(0,20))); }catch(_){}
   c.innerHTML='<div class="qres"><b>'+QZ.score+' / '+n+'</b>'+pct+'% correct.</div><div class="qnav">'+(QZ.wrong.length&&QZ.bank!=='lesion'?'<button class="btn ghost" type="button" id="qRetry">Retry the '+QZ.wrong.length+' missed</button>':'<span></span>')+'<button class="btn" type="button" id="qAgain">New round &rarr;</button></div>';
@@ -2152,7 +2228,7 @@ function qRender(){ var c=document.getElementById('qCard'), n=QZ.round.length;
  c.innerHTML='<div class="qmeta"><span>Question '+(QZ.i+1)+' of '+n+'</span><span>'+esc(tlabel)+' &middot; score '+QZ.score+'</span></div><div class="qbar"><i style="width:'+(100*QZ.i/n)+'%"></i></div>'+
   '<p class="stem">'+(QZ.done?qlink(q.stem):esc(q.stem))+'</p>'+qFig(q)+it.ord.map(function(k,j){ var cls=QZ.done?(k===q.a?' ok':(k===QZ.sel?' bad':'')):'';
    return '<button type="button" class="qopt'+cls+'" data-k="'+k+'" aria-pressed="'+(QZ.sel===k)+'"'+(QZ.done?' disabled':'')+'><span class="k">'+'ABCDE'[j]+'</span><span>'+esc(q.o[k])+'</span>'+(QZ.done?'<span class="why">'+(k===q.a?'<b>Correct.</b> ':'')+qlink(String(q.e[k]).replace(CORRECT_RE,''))+'</span>':'')+'</button>'; }).join('')+
-  (QZ.done?'<div class="qobj"><b>Educational objective</b>'+qlink(q.obj)+'</div>'+(q.refs.length?'<p style="font-size:13px;color:var(--muted)">Sources: '+qRefs(q.refs)+'</p>':'<p style="font-size:13px;color:var(--muted)">Source: '+(q.kind&&q.kind.indexOf('dz-')===0?'this site&rsquo;s disease pages (see their references).':'standard textbook neuroanatomy, as summarised in this site&rsquo;s atlas.')+'</p>'):'')+
+  (QZ.done?'<div class="qobj"><b>Educational objective</b>'+qlink(q.obj)+'</div>'+(q.refs.length?'<p style="font-size:13px;color:var(--muted)">Sources: '+qRefs(q.refs)+'</p>':'<p style="font-size:13px;color:var(--muted)">Source: '+(q.kind&&q.kind.indexOf('dz-')===0?'this site&rsquo;s disease pages (see their references).':'standard textbook neuroanatomy, as summarised in this site&rsquo;s atlas.')+'</p>')+qDeep(q):'')+
   '<div class="qnav">'+(q.s?'<button type="button" class="chip" id="qBrain">Show the '+esc(lc(sname(q.s).replace(' (approximate)','')))+' in 3D and slices</button>':'<span></span>')+
   (QZ.done?'<button class="btn" type="button" id="qNext">'+(QZ.i+1<n?'Next question &rarr;':'See my score &rarr;')+'</button>':'<button class="btn" type="button" id="qOk"'+(QZ.sel==null?' disabled style="opacity:.4"':'')+'>Confirm answer</button>')+'</div>';
  [].forEach.call(c.querySelectorAll('.qopt'),function(b){ b.addEventListener('click',function(){ if(QZ.done) return; QZ.sel=+b.dataset.k; qRender(); }); });
@@ -2313,15 +2389,30 @@ route();
 </script>
 <script>
 (function(){ var o=document.getElementById('fbOpen'), p=document.getElementById('fbPanel'); if(!o||!p) return;
- function tog(show){ p.hidden=!show; o.setAttribute('aria-expanded',show); if(show) document.getElementById('fbText').focus(); }
+ var $=function(id){ return document.getElementById(id); }, URL_=p.getAttribute('data-url'), msg=$('fbMsg'), ct=$('fbContact');
+ function tog(show){ p.hidden=!show; o.setAttribute('aria-expanded',show); if(show){ msg.textContent=''; $('fbText').focus(); } }
  o.addEventListener('click',function(){ tog(p.hidden); });
- document.getElementById('fbCancel').addEventListener('click',function(){ tog(false); });
- document.getElementById('fbSend').addEventListener('click',function(){
-  var t=document.getElementById('fbText').value.trim(); if(!t){ document.getElementById('fbText').focus(); return; }
-  var page=(document.title||'')+' | '+location.pathname.split('/').pop()+location.hash;
-  var q='template=feedback.yml&title='+encodeURIComponent('[Feedback] '+t.slice(0,60))+'&page='+encodeURIComponent(page)+'&feedback='+encodeURIComponent(t);
-  var r=document.getElementById('fbRate').value, ro=document.getElementById('fbRole').value; if(r) q+='&rating='+encodeURIComponent(r); if(ro) q+='&role='+encodeURIComponent(ro);
-  window.open('https://github.com/Omnivalent/neurounknown/issues/new?'+q,'_blank','noopener'); tog(false); });
+ $('fbCancel').addEventListener('click',function(){ tog(false); });
+ function page(){ return (document.title||'')+' | '+location.pathname.split('/').pop()+location.hash; }
+ function github(t){ var q='template=feedback.yml&title='+encodeURIComponent('[Feedback] '+t.slice(0,60))+'&page='+encodeURIComponent(page())+'&feedback='+encodeURIComponent(t);
+  var r=$('fbRate').value, ro=$('fbRole').value; if(r) q+='&rating='+encodeURIComponent(r); if(ro) q+='&role='+encodeURIComponent(ro);
+  window.open('https://github.com/Omnivalent/neurounknown/issues/new?'+q,'_blank','noopener'); }
+ if(ct) ct.addEventListener('input',function(){ $('fbConsentL').hidden=!ct.value.trim(); });
+ var gh=$('fbGh'); if(gh) gh.addEventListener('click',function(e){ e.preventDefault(); var t=$('fbText').value.trim(); if(!t){ $('fbText').focus(); return; } github(t); tog(false); });
+ $('fbSend').addEventListener('click',function(){
+  var t=$('fbText').value.trim(); if(!t){ $('fbText').focus(); return; }
+  if(!URL_){ github(t); tog(false); return; }
+  var c=ct?ct.value.trim():'', okC=!c||/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)||/^\+?[\d\s()\/.-]{7,20}$/.test(c);
+  if(!okC){ msg.textContent='Please enter a valid email address or phone number, or leave it empty.'; ct.focus(); return; }
+  if(c&&!$('fbConsent').checked){ msg.textContent='Please tick the box to agree that we may store your contact detail, or leave it empty.'; $('fbConsent').focus(); return; }
+  var now=Date.now(), h=[]; try{ h=JSON.parse(localStorage.getItem('nu-fb')||'[]').filter(function(x){ return now-x<3600e3; }); }catch(e){}
+  if(h.length>=5){ msg.textContent='Thank you! You have sent several messages in the last hour; please try again later.'; return; }
+  var b=$('fbSend'); b.disabled=true; msg.textContent='Sending…';
+  var body={text:t,rating:$('fbRate').value,role:$('fbRole').value,contact:c,consent:c?'yes':'',page:page(),lang:document.documentElement.lang||'en',hp:$('fbWeb').value};
+  fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+   .then(function(){ h.push(now); try{ localStorage.setItem('nu-fb',JSON.stringify(h)); }catch(e){}
+    $('fbText').value=''; if(ct){ ct.value=''; $('fbConsent').checked=false; $('fbConsentL').hidden=true; } msg.textContent='Thank you! Your feedback was sent.'; b.disabled=false; setTimeout(function(){ if(msg.textContent.indexOf('Thank')===0) tog(false); },2600); })
+   .catch(function(){ b.disabled=false; msg.textContent='Sending failed (no connection?). Please try again, or post it publicly on GitHub.'; }); });
 })();
 
 (function(){ var run=document.getElementById('nuTickerRun'); if(!run) return;
