@@ -244,7 +244,7 @@ async function loadSkull(m) {
   SKL = { mf: m.skull, buf: await meshBin('skull', m.skull.file, m.skull.meshes, m.skull.bytes) }; return SKL;
 }
 // v2.19: bone of a varnished teaching skull (warm, darker than ivory, not caramel)
-const BONE_COL = '#5e3f22'; // v2.23.1: darker bronze so the ivory nerves stand out against bone
+const BONE_COL = '#7f5f3a'; // v2.23.1: darker bronze so the ivory nerves stand out against bone
 const SKULL_COL = { sclera: '#f3efe6', cornea: '#dfeef5', iris: '#5e4630', pupil: '#0d0d0f', tooth: '#e2d5b8', bone: BONE_COL };
 // v2.19 meninges: dura, arachnoid and pia mater, falx and tentorium, arachnoid granulations, CSF flow lines, and the needles of a
 // lumbar puncture and an epidural injection; separate file, loaded the first time the Meninges layer is shown
@@ -308,7 +308,7 @@ function spineMaterial(me) {
 // mottling; on the skull the sutures are drawn from baked per-vertex data (signed distance to the suture line and position along
 // it), serrated like real sutures: deeply interdigitated (sagittal, lambdoid), moderately (coronal), nearly straight (squamous, face)
 function boneMaterial(sut) {
-  const mat = new THREE.MeshPhysicalMaterial({ color: BONE_COL, roughness: 0.52, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.32, sheen: 0.12, sheenColor: new THREE.Color('#e0b070'), transparent: true, opacity: 1 });
+  const mat = new THREE.MeshPhysicalMaterial({ color: BONE_COL, roughness: 0.52, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.32, sheen: 0.12, sheenColor: new THREE.Color('#fff4e0'), transparent: true, opacity: 1 });
   mat.userData.selAmp = { value: 0 }; mat.userData.bone = true;
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = TS_U.uTime; sh.uniforms.uSel = mat.userData.selAmp;
