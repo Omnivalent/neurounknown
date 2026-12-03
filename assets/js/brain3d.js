@@ -244,7 +244,7 @@ async function loadSkull(m) {
   SKL = { mf: m.skull, buf: await meshBin('skull', m.skull.file, m.skull.meshes, m.skull.bytes) }; return SKL;
 }
 // v2.19: bone of a varnished teaching skull (warm, darker than ivory, not caramel)
-const BONE_COL = '#7f5f3a'; // v2.23.1: darker bronze so the ivory nerves stand out against bone
+const BONE_COL = '#957852'; // v2.23.1: darker bronze so the ivory nerves stand out against bone
 const SKULL_COL = { sclera: '#f3efe6', cornea: '#dfeef5', iris: '#5e4630', pupil: '#0d0d0f', tooth: '#e2d5b8', bone: BONE_COL };
 // v2.19 meninges: dura, arachnoid and pia mater, falx and tentorium, arachnoid granulations, CSF flow lines, and the needles of a
 // lumbar puncture and an epidural injection; separate file, loaded the first time the Meninges layer is shown
