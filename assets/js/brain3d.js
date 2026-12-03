@@ -441,7 +441,7 @@ const ISO = { midbrain: 1, pons: 1, medulla: 1, ventral_dc: 1, optic_chiasm: 1, 
 class Brain {
   constructor(el, opts) {
     this.el = el; this.opts = opts || {}; this.meshes = []; this.byId = {};
-    this.focus = {}; this.sel = null; this.cut = false; this.cortexMode = 2; this.nerveMode = (opts && opts.nerves) || 'hide';
+    this.focus = {}; this.sel = null; this.cut = false; this.cortexMode = 2; this.nerveMode = (opts && opts.nerves) || 'hide'; this.nOrig = true; this.nBr = false;
     this.info = this.opts.structures || {}; // id -> {lobe, tint}
   }
   async init() {
@@ -750,7 +750,7 @@ class Brain {
         if (me.sdo !== undefined) { const a = new Int16Array(S.buf, me.sdo, me.nv), b = new Uint16Array(S.buf, me.sto, me.nv), c = new Uint8Array(S.buf, me.sko, me.nv);
           const A = new Float32Array(me.nv), B = new Float32Array(me.nv), C = new Float32Array(me.nv); for (let i = 0; i < me.nv; i++) { A[i] = a[i] / 100; B[i] = b[i] / 10; C[i] = c[i]; }
           g.setAttribute('aSd', new THREE.BufferAttribute(A, 1)); g.setAttribute('aSt', new THREE.BufferAttribute(B, 1)); g.setAttribute('aSk', new THREE.BufferAttribute(C, 1)); }
-        const m = new THREE.Mesh(g, skullMaterial(me)); m.userData = { id: me.id, side: me.side, skull: me.kind };
+        const m = new THREE.Mesh(g, skullMaterial(me)); m.userData = { id: me.id, side: me.side, skull: me.kind, grp: me.grp, bn: me.bn };
         if (me.kind === 'cornea') m.renderOrder = 5;
         m.visible = false; this.group.add(m); this.meshes.push(m); this.skl.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
@@ -759,6 +759,8 @@ class Brain {
     return this.sklLoading;
   }
   setBones(mode) { this.boneMode = mode; this.apply(); }
+  // v2.23 cranial nerves: show the origins (brainstem to the skull openings), the branches outside the skull, or both
+  setNerveParts(orig, br) { this.nOrig = orig !== false; this.nBr = !!br; if (this.nBr) this.ensureSkull(); this.apply(); }
   ensureVeins() {
     if (this.vns || !this.mf.veins) return Promise.resolve();
     if (this.vnsLoading) return this.vnsLoading;
@@ -1090,6 +1092,12 @@ class Brain {
       const f = this.focus[id + '@' + m.userData.side] || this.focus[id];
       const isNerve = inf.lobe === 'cranial nerves', nm = this.nerveMode, isArt = m.userData.art;
       if (isNerve && nm === 'hide' && !f) { m.visible = false; continue; }
+      // v2.23 cranial nerves in two parts: origins (brainstem to and through the skull openings) and branches (outside the skull)
+      if (isNerve && m.userData.skull === 'nerve') {
+        const br = m.userData.grp === 'br';
+        if (br ? !this.nBr : !this.nOrig) { m.visible = false; continue; }
+        if (br && nm === 'hide' && !this.nBr) { m.visible = false; continue; }
+      } else if (isNerve && !this.nOrig && !f) { m.visible = false; continue; }
       if (isArt && !f && !Lz.arteries) { m.visible = false; continue; }
       const sk = m.userData.spine, bm = this.boneMode == null ? 2 : this.boneMode;
       if (sk && !f) { // v2.16 spine meshes: only with the Spine layer; bones and discs follow the bone mode; dura and grey matter only when chosen
@@ -1193,12 +1201,13 @@ class Brain {
     const foc = hits.find(h => this.focus[h.object.userData.id] || this.focus[h.object.userData.id + '@' + h.object.userData.side]);
     const h = foc || hits.find(h => h.object.material.opacity > 0.2) || hits[0];
     const id = h ? h.object.userData.id : null;
+    this.hoverName = h ? h.object.userData.bn || null : null;   // v2.23: name of a cranial nerve branch under the pointer
     if (click) { if (id) this.lastHit = { id, point: h.point.clone(), t: performance.now() }; if (id && this.opts.onPick) this.opts.onPick(id); }
     else this.hover(id, e);
   }
   hover(id, e) {
     this.renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
-    if (this.opts.onHover) this.opts.onHover(id, e);
+    if (this.opts.onHover) this.opts.onHover(id, e, this.hoverName);
   }
   pause(p) { this.paused = p; }
   dispose() {
