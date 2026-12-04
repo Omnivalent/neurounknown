@@ -115,6 +115,17 @@ function nodeTex(col) {
   g.fillStyle = col; g.beginPath(); g.arc(32, 32, 13, 0, 7); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (NODE_TEX[col] = t);
 }
+// v2.27 small text tags in 3D (electrode names, evoked potential waves); sized in screen pixels
+function textSprite(txt, fg, bg, k) {
+  const f = 30, cv = document.createElement('canvas'), x = cv.getContext('2d'); x.font = '700 ' + f + 'px system-ui, sans-serif';
+  const w = Math.ceil(x.measureText(txt).width) + 22, h = f + 16; cv.width = w; cv.height = h;
+  x.font = '700 ' + f + 'px system-ui, sans-serif'; x.fillStyle = bg; const r = h / 2;
+  x.beginPath(); x.moveTo(r, 0); x.lineTo(w - r, 0); x.arc(w - r, r, r, -Math.PI / 2, Math.PI / 2); x.lineTo(r, h); x.arc(r, r, r, Math.PI / 2, 1.5 * Math.PI); x.fill();
+  x.fillStyle = fg; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(txt, w / 2, h / 2 + 1);
+  const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true, sizeAttenuation: false }));
+  const sc = 0.0009 * (k || 1); sp.scale.set(w * sc, h * sc, 1); sp.renderOrder = 13; return sp;
+}
 function glowTex(col) {
   const key = 'g' + col; if (NODE_TEX[key]) return NODE_TEX[key];
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -644,7 +655,7 @@ class Brain {
       c.autoRotate = this.idleOK && !this.holdRotate && now - this.lastTouch > 5000 && !document.hidden;
       c.update(dt);
       const pOn = !!this.pfx && Object.values(this.pfx).some(P => P.tgt > 0 || P.obj.visible);
-      const busy = this.dirty || c.autoRotate || this.flows || this.arc || this.tweening || this.assembling || this.flight || this.nodeGroup || this.netTw;
+      const busy = this.dirty || c.autoRotate || this.flows || this.arc || this.tweening || this.assembling || this.flight || this.nodeGroup || this.netTw || this.eeg;
       const vis = o => o && o.visible !== false, anyVis = a => !!a && a.some(x => x.visible);
       const signals = pOn || this.nerveMode !== 'hide' || anyVis(this.arts) || anyVis(this.spn) || anyVis(this.vns) || anyVis(this.men) || anyVis(this.fibs) ||
         (vis(this.pathMarks) && anyVis(this.pathMarks.children));
@@ -665,6 +676,7 @@ class Brain {
       if (this.assembling) this.tickAssemble(now);
       if (this.flight) this.tickFly(now);
       if (this.nodeGroup) this.tickNodes(now);
+      if (this.eeg) this.tickEEG(now);
       if (this.pathMarks) this.tickMarks(now);
       if (this.fibs) this.tickFibs(now, dt);
       if (this.arts || this.spn) ART_U.uTime.value = now / 1000;
@@ -855,15 +867,23 @@ class Brain {
   }
   // v2.25 animated reflex arc: a light runs from the receptor through the afferent limb and the centre to the effector, and each
   // limb glows as the light passes. stages: [[structure ids], ...] in order; cols: one colour per stage. null stops it.
-  playArc(stages, cols) {
+  playArc(stages, cols, labels) {
     if (this.arcSpark) { this.group.remove(this.arcSpark); this.arcSpark.material.map.dispose(); this.arcSpark.material.dispose(); this.arcSpark = null; }
+    if (this.arcTags) { this.arcTags.forEach(t => { this.group.remove(t); t.material.map.dispose(); t.material.dispose(); }); this.arcTags = null; }
     const had = !!this.arc; this.arc = null;
     if (!stages) { if (had) this.apply(); return; }
     const vis = m => m.userData.tw ? m.userData.tw.to.v : m.visible;
-    const cen = id => { const ms = (this.byId[id] || []).filter(m => m.userData.side !== 'L' && vis(m)); if (!ms.length) return null;
-      const b = new THREE.Box3(); ms.forEach(m => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); }); return b.getCenter(new THREE.Vector3()); };
-    const pts = [], brk = [0];
-    stages.forEach(st => { st.forEach(id => { const c = cen(id); if (c && (!pts.length || pts[pts.length - 1].distanceTo(c) > 2)) pts.push(c); }); brk.push(pts.length); });
+    // v2.27: 'id@L' / 'id@R' = one side; 'id~near' = the vertex of id closest to the centre of structure near (e.g. the cord at C6)
+    const box = (id, side) => { const ms = (this.byId[id] || []).filter(m => (side ? m.userData.side === side || m.userData.side === 'M' : m.userData.side !== 'L') && vis(m)); if (!ms.length) return null;
+      const b = new THREE.Box3(); ms.forEach(m => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); }); return b; };
+    const cen = key => { const [k1, near] = key.split('~'), [id, side] = k1.split('@');
+      if (near) { const nb = box(near); if (!nb) return null; const t = nb.getCenter(new THREE.Vector3()); let best = null, bd = 1e9;
+        for (const m of (this.byId[id] || []).filter(vis)) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 3) { const d = (P.getX(i) - t.x) ** 2 + (P.getY(i) - t.y) ** 2 + (P.getZ(i) - t.z) ** 2; if (d < bd) { bd = d; best = new THREE.Vector3(P.getX(i), P.getY(i), P.getZ(i)); } } }
+        return best; }
+      const b = box(id, side); return b ? b.getCenter(new THREE.Vector3()) : null; };
+    const meshesOf = key => { const [k1] = key.split('~'), [id, side] = k1.split('@'); return (this.byId[id] || []).filter(m => !side || m.userData.side === side || m.userData.side === 'M'); };
+    const pts = [], brk = [0], first = [];
+    stages.forEach(st => { let f0 = null; st.forEach(id => { const c = cen(id); if (c && !f0) f0 = c; if (c && (!pts.length || pts[pts.length - 1].distanceTo(c) > 2)) pts.push(c); }); first.push(f0); brk.push(pts.length); });
     if (pts.length < 2) return;
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
     // where each stage begins along the curve (fraction of its length), from the control points
@@ -872,7 +892,9 @@ class Brain {
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,200,0.9)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     const sp = this.arcSpark = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true, blending: THREE.AdditiveBlending }));
     sp.scale.set(9, 9, 1); sp.renderOrder = 12; this.group.add(sp);
-    this.arc = { curve, stages: stages.map(st => st.flatMap(id => this.byId[id] || [])), cols: cols.map(c => new THREE.Color(c)),
+    if (labels) this.arcTags = labels.map((tx, i) => { if (!tx || !first[i]) return null; const t = textSprite(tx, '#ffffff', 'rgba(20,24,32,0.82)');
+      t.position.copy(first[i]); t.userData.k = i; this.group.add(t); return t; }).filter(Boolean);
+    this.arc = { curve, stages: stages.map(st => st.flatMap(meshesOf)), cols: cols.map(c => new THREE.Color(c)),
                  starts: brk.slice(0, -1).map(i => ui(Math.min(i, pts.length - 1))), t0: performance.now() };
     this.dirty = true;
   }
@@ -880,6 +902,7 @@ class Brain {
     const A = this.arc, T = 4.2, ph = ((now - A.t0) / 1000 % T) / T, u = Math.min(1, ph / 0.82);
     this.arcSpark.position.copy(A.curve.getPointAt(u)); this.arcSpark.material.opacity = ph < 0.86 ? 1 : Math.max(0, 1 - (ph - 0.86) / 0.1);
     let k = 0; A.starts.forEach((s0, i) => { if (u >= s0) k = i; });
+    if (this.arcTags) this.arcTags.forEach(t => { t.material.opacity = t.userData.k <= k ? 1 : 0.25; });
     A.stages.forEach((ms, i) => { const on = i === k ? 0.85 : i < k ? 0.3 : 0.08;
       for (const m of ms) { const mt = m.material; if (!mt || !mt.emissive) continue; mt.emissive.copy(A.cols[i]); mt.emissiveIntensity = on; } });
   }
@@ -1204,6 +1227,52 @@ class Brain {
     if (tgt.distanceTo(this.controls.target) < 2 && Math.abs(dist - this.camera.position.distanceTo(this.controls.target)) < 4) return;
     this.framed = true; this.fly(tgt, dist);
   }
+  // v2.27 EEG: electrodes on the template scalp (MNI mm), montage links along the scalp, the scalp itself as glass
+  // cfg: {elec: {name: {s, nrm}}, show: [names], col: {name: css colour}, est: {name: true}, links: [[a, b]], hl: [a, b], scalp: bool}
+  async ensureScalp() {
+    if (this.scalp || this.scalpLoading) return; this.scalpLoading = true;
+    try { const buf = await rawBin('scalp.bin'), nv = 14826, q = new Int16Array(buf, 0, nv * 3), pos = new Float32Array(nv * 3);
+      for (let i = 0; i < nv; i++) { pos[3 * i] = q[3 * i] / 20; pos[3 * i + 1] = q[3 * i + 2] / 20; pos[3 * i + 2] = -q[3 * i + 1] / 20; }
+      const idx = new Uint16Array(buf, nv * 6, (buf.byteLength - nv * 6) / 2), g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({ color: '#e9d3c2', roughness: 0.55, metalness: 0, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.FrontSide });
+      this.scalp = new THREE.Mesh(g, mat); this.scalp.renderOrder = 6; this.scalp.visible = !!(this.eeg && this.eeg.cfg.scalp); this.group.add(this.scalp); this.dirty = true;
+    } catch (e) { /* the glass scalp is optional */ }
+  }
+  setEEG(cfg) {
+    const old = this.eeg;
+    if (old) { old.G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); this.group.remove(old.G); }
+    this.eeg = null; if (this.scalp) this.scalp.visible = false; this.dirty = true;
+    if (!cfg) return;
+    if (cfg.scalp) { this.ensureScalp(); if (this.scalp) this.scalp.visible = true; }
+    const G = new THREE.Group(), disc = [], face = [], V = p => new THREE.Vector3(p[0], p[2], -p[1]);
+    const C = new THREE.Vector3(0, 20, 18), up = new THREE.Vector3(0, 1, 0);
+    const dg = new THREE.CylinderGeometry(3.3, 3.3, 1.4, 24), rg = new THREE.TorusGeometry(3.9, 0.45, 8, 28);
+    for (const n of cfg.show) { const e = cfg.elec[n]; if (!e) continue;
+      const col = (cfg.col || {})[n], on = !!col, p = V(e.s), nr = V(e.nrm).normalize();
+      const m = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: on ? col : '#cfd6df', emissive: on ? col : '#000000', emissiveIntensity: on ? 0.35 : 0, roughness: 0.35, metalness: 0.2, transparent: true }));
+      m.position.copy(p); m.quaternion.setFromUnitVectors(up, nr); m.userData = { n, base: on ? 1 : 0, col, nrm: nr, at: p }; m.renderOrder = 7; G.add(m); disc.push(m); face.push(m);
+      if (e.est) { const r = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: '#8a94a6', transparent: true, opacity: 0.8 })); r.position.copy(p).add(nr.clone().multiplyScalar(0.8)); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nr); r.userData = { nrm: nr, at: p, op: 0.8 }; G.add(r); face.push(r); }
+      if (cfg.labels !== false) { const t = textSprite(n, on ? '#ffffff' : '#1d2430', on ? col : 'rgba(255,255,255,0.86)', 0.75); t.position.copy(p).add(nr.clone().multiplyScalar(6.5)); t.userData = { lab: n, nrm: nr, at: p }; G.add(t); face.push(t); }
+    }
+    const arc = (a, b) => { const A = V(cfg.elec[a].s), B = V(cfg.elec[b].s), ra = A.distanceTo(C), rb = B.distanceTo(C), pts = [];
+      for (let i = 0; i <= 24; i++) { const t = i / 24, d = A.clone().lerp(B, t).sub(C).normalize(); pts.push(C.clone().add(d.multiplyScalar(ra + (rb - ra) * t + 1.6))); } return new THREE.CatmullRomCurve3(pts); };
+    for (const [a, b] of cfg.links || []) { if (!cfg.elec[a] || !cfg.elec[b]) continue;
+      const hl = cfg.hl && ((cfg.hl[0] === a && cfg.hl[1] === b) || (cfg.hl[0] === b && cfg.hl[1] === a));
+      const cu = arc(a, b), mid = cu.getPoint(0.5), t = new THREE.Mesh(new THREE.TubeGeometry(cu, 24, hl ? 1.0 : 0.45, 6, false), new THREE.MeshBasicMaterial({ color: hl ? '#f5b400' : '#6f7d91', transparent: true, opacity: hl ? 1 : 0.75 }));
+      t.userData = { nrm: mid.clone().sub(C).normalize(), at: mid, op: hl ? 1 : 0.75 }; t.renderOrder = 7; G.add(t); face.push(t); }
+    this.group.add(G); this.eeg = { G, disc, face, cfg, lv: {} }; this.dirty = true;
+  }
+  // per-frame activity of each electrode (0..1, from the trace simulator) makes the active discs pulse
+  eegLevels(lv) { if (this.eeg) this.eeg.lv = lv || {}; }
+  tickEEG(now) {
+    const E = this.eeg; for (const m of E.disc) { const v = Math.min(1, Math.abs(E.lv[m.userData.n] || 0)), s = 1 + 0.45 * v;
+      m.scale.set(s, 1, s); if (m.userData.col) m.material.emissiveIntensity = 0.3 + 0.9 * v; }
+    // electrodes, names and links on the far side of the head fade, so the near side reads clearly
+    const cam = this.group.worldToLocal(this.camera.position.clone()), d = new THREE.Vector3();
+    for (const o of E.face) { const u = o.userData; d.copy(cam).sub(u.at).normalize(); const f = u.nrm.dot(d), k = f > 0.12 ? 1 : f < -0.08 ? 0.1 : 0.1 + 0.9 * (f + 0.08) / 0.2;
+      o.material.opacity = (u.op || 1) * k; o.visible = k > 0.02; }
+  }
   // glowing circuit nodes at structure centres: [{id, side, color} | {p:[x,y,z] MNI, color}]
   setNodes(list) {
     if (this.nodeGroup) { this.nodeGroup.traverse(o => { if (o.material) o.material.dispose(); }); if (this.nodeGroup.parent) this.nodeGroup.parent.remove(this.nodeGroup); this.nodeGroup = null; }
@@ -1376,6 +1445,11 @@ class Brain {
     const b = this.renderer.domElement.getBoundingClientRect();
     this.ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
     this.ray.setFromCamera(this.ptr, this.camera);
+    if (this.eeg && this.eeg.disc.length) {           // v2.27 EEG electrodes are clickable
+      const eh = this.ray.intersectObjects(this.eeg.disc.filter(o => o.visible), false)[0];
+      if (eh) { const id = 'eeg:' + eh.object.userData.n; this.hoverName = eh.object.userData.n;
+        if (click) { if (this.opts.onPick) this.opts.onPick(id); } else this.hover(id, e); return; }
+    }
     if (this.cordSec && this.cordSec.visible) {        // v2.25 the 3D cord cross-section: tracts are clickable on their own
       const ch = this.ray.intersectObjects(this.cordSec.children.filter(o => o.userData.id), false)[0];
       if (ch) { const id = ch.object.userData.id; this.hoverName = ch.object.userData.name || null;
