@@ -1026,7 +1026,8 @@ class Brain {
   // centre of a structure (three coords); side 'L'/'R'/'M' or any
   centroid(id, side) {
     const box = new THREE.Box3(); let n = 0;
-    for (const m of this.byId[id] || []) if (!side || m.userData.side === side || m.userData.side === 'M') { box.expandByObject(m); n++; }
+    // v2.26 resting centre: meshes rest at position (0,0,0); ignore the temporary offset of the assemble animation
+    for (const m of this.byId[id] || []) if (!side || m.userData.side === side || m.userData.side === 'M') { const b = new THREE.Box3().setFromObject(m); b.translate(m.position.clone().negate()); box.union(b); n++; }
     return n ? box.getCenter(new THREE.Vector3()) : null;
   }
   // animated pathway lines. flows: [{a: {id, side} | {p:[x,y,z] MNI}, b: same, color}], markers: [{p:[x,y,z] MNI, color}]
@@ -1205,11 +1206,13 @@ class Brain {
   }
   // glowing circuit nodes at structure centres: [{id, side, color} | {p:[x,y,z] MNI, color}]
   setNodes(list) {
-    if (this.nodeGroup) { this.nodeGroup.traverse(o => { if (o.material) o.material.dispose(); }); this.scene.remove(this.nodeGroup); this.nodeGroup = null; }
+    if (this.nodeGroup) { this.nodeGroup.traverse(o => { if (o.material) o.material.dispose(); }); if (this.nodeGroup.parent) this.nodeGroup.parent.remove(this.nodeGroup); this.nodeGroup = null; }
     if (!list || !list.length) return;
-    const G = this.nodeGroup = new THREE.Group(); this.scene.add(G);
+    // v2.26 nodes live inside the brain group (model coordinates), so they sit on their structures and move with the brain
+    const G = this.nodeGroup = new THREE.Group(); this.group.add(G); this.group.updateMatrixWorld(true);
     for (const nd of list) {
-      const p = nd.p ? new THREE.Vector3(nd.p[0], nd.p[2], -nd.p[1]) : this.centroid(nd.id, nd.side); if (!p) continue;
+      let p = nd.p ? new THREE.Vector3(nd.p[0], nd.p[2], -nd.p[1]) : this.centroid(nd.id, nd.side); if (!p) continue;
+      if (!nd.p) p = this.group.worldToLocal(p);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: nodeTex(nd.color), depthTest: false, transparent: true, sizeAttenuation: false }));
       sp.scale.set(0.036, 0.036, 1); sp.position.copy(p); sp.renderOrder = 9; sp.userData.ph = Math.random() * 6.28; G.add(sp);
     }
