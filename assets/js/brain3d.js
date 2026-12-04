@@ -357,6 +357,12 @@ function skullMaterial(me) {
   if (k === 'cornea') { const m = new THREE.MeshPhysicalMaterial({ color: SKULL_COL.cornea, roughness: 0.05, metalness: 0, clearcoat: 1, transmission: 0, transparent: true, opacity: 0.28, depthWrite: false }); m.userData.glass = 0.28; return m; }
   if (k === 'iris' || k === 'pupil') return new THREE.MeshPhysicalMaterial({ color: SKULL_COL[k], roughness: 0.6, metalness: 0, transparent: true, opacity: 1, side: THREE.DoubleSide });
   if (k === 'sclera') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: SKULL_COL.sclera, roughness: 0.35, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, transparent: true, opacity: 1 }), { relief: 0.05, scale: 1.5 });
+  // v2.25 organs and muscles shown with the cranial nerve branches
+  if (k === 'muscle' && me.id === 'm_orbicularis_oculi') { const m = tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#c0604f', roughness: 0.5, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), { relief: 0.3, scale: 1.6 }); m.userData.glass = 0.55; return m; }
+  if (k === 'muscle') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#b4554a', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1 }), { relief: 0.25, scale: 1.6, tone: '1.0, 0.92, 0.9' });
+  if (k === 'gland') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#e3a08a', roughness: 0.55, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffd7c8'), transparent: true, opacity: 1 }), { relief: 0.3, scale: 2.2 });
+  if (k === 'organ') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#efe1b8', roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0.3, sheenColor: new THREE.Color('#fff6dc'), transparent: true, opacity: 1 }), { relief: 0.08, scale: 3.0 });
+  if (k === 'cartilage') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
   if (k === 'tooth') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: SKULL_COL.tooth, roughness: 0.25, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.15, transparent: true, opacity: 1 }), { relief: 0.05, scale: 2.0 });
   return boneMaterial(me.sdo !== undefined);
 }
@@ -638,7 +644,7 @@ class Brain {
       c.autoRotate = this.idleOK && !this.holdRotate && now - this.lastTouch > 5000 && !document.hidden;
       c.update(dt);
       const pOn = !!this.pfx && Object.values(this.pfx).some(P => P.tgt > 0 || P.obj.visible);
-      const busy = this.dirty || c.autoRotate || this.flows || this.tweening || this.assembling || this.flight || this.nodeGroup || this.netTw;
+      const busy = this.dirty || c.autoRotate || this.flows || this.arc || this.tweening || this.assembling || this.flight || this.nodeGroup || this.netTw;
       const vis = o => o && o.visible !== false, anyVis = a => !!a && a.some(x => x.visible);
       const signals = pOn || this.nerveMode !== 'hide' || anyVis(this.arts) || anyVis(this.spn) || anyVis(this.vns) || anyVis(this.men) || anyVis(this.fibs) ||
         (vis(this.pathMarks) && anyVis(this.pathMarks.children));
@@ -650,6 +656,7 @@ class Brain {
       this.dirty = false; lastDraw = now;
       this.key.position.copy(this.camera.position).add(this.camera.up.clone().multiplyScalar(this.radius * 1.2)); this.key.target.position.copy(c.target);
       if (this.flows) this.tickFlows(dt);
+      if (this.arc) this.tickArc(now);
       if (pOn) { const sc = r.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
         const cam = this.group.worldToLocal(this.camera.position.clone());
         const dp = Math.min(0.1, (now - (this.pLast || now)) / 1000); this.pLast = now;
@@ -845,6 +852,68 @@ class Brain {
   addParticles(key, lines, kind, cap) {
     if (!lines.length) return; this.pfx = this.pfx || {};
     const P = new Particles(lines, kind, cap); this.pfx[key] = P; this.group.add(P.obj);
+  }
+  // v2.25 animated reflex arc: a light runs from the receptor through the afferent limb and the centre to the effector, and each
+  // limb glows as the light passes. stages: [[structure ids], ...] in order; cols: one colour per stage. null stops it.
+  playArc(stages, cols) {
+    if (this.arcSpark) { this.group.remove(this.arcSpark); this.arcSpark.material.map.dispose(); this.arcSpark.material.dispose(); this.arcSpark = null; }
+    const had = !!this.arc; this.arc = null;
+    if (!stages) { if (had) this.apply(); return; }
+    const vis = m => m.userData.tw ? m.userData.tw.to.v : m.visible;
+    const cen = id => { const ms = (this.byId[id] || []).filter(m => m.userData.side !== 'L' && vis(m)); if (!ms.length) return null;
+      const b = new THREE.Box3(); ms.forEach(m => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); }); return b.getCenter(new THREE.Vector3()); };
+    const pts = [], brk = [0];
+    stages.forEach(st => { st.forEach(id => { const c = cen(id); if (c && (!pts.length || pts[pts.length - 1].distanceTo(c) > 2)) pts.push(c); }); brk.push(pts.length); });
+    if (pts.length < 2) return;
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+    // where each stage begins along the curve (fraction of its length), from the control points
+    const L = curve.getLengths(400), tot = L[L.length - 1], ui = i => { const u = i / Math.max(1, pts.length - 1); return L[Math.round(u * 400)] / tot; };
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,200,0.9)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const sp = this.arcSpark = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true, blending: THREE.AdditiveBlending }));
+    sp.scale.set(9, 9, 1); sp.renderOrder = 12; this.group.add(sp);
+    this.arc = { curve, stages: stages.map(st => st.flatMap(id => this.byId[id] || [])), cols: cols.map(c => new THREE.Color(c)),
+                 starts: brk.slice(0, -1).map(i => ui(Math.min(i, pts.length - 1))), t0: performance.now() };
+    this.dirty = true;
+  }
+  tickArc(now) {
+    const A = this.arc, T = 4.2, ph = ((now - A.t0) / 1000 % T) / T, u = Math.min(1, ph / 0.82);
+    this.arcSpark.position.copy(A.curve.getPointAt(u)); this.arcSpark.material.opacity = ph < 0.86 ? 1 : Math.max(0, 1 - (ph - 0.86) / 0.1);
+    let k = 0; A.starts.forEach((s0, i) => { if (u >= s0) k = i; });
+    A.stages.forEach((ms, i) => { const on = i === k ? 0.85 : i < k ? 0.3 : 0.08;
+      for (const m of ms) { const mt = m.material; if (!mt || !mt.emissive) continue; mt.emissive.copy(A.cols[i]); mt.emissiveIntensity = on; } });
+  }
+  // v2.25 cross-section of the cord in 3D at one segment: outline, grey matter and the tracts (each clickable: its pathway)
+  // L: a level of cord_sections.json (p, eu, ev: where the section lies; outline, grey, tracts in mm), tmap: tract id -> {id, c, name}
+  setCordSection(L, tmap) {
+    if (this.cordSec) { this.cordSec.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.group.remove(this.cordSec); this.cordSec = null; }
+    if (!L) { this.dirty = true; return; }
+    const G = this.cordSec = new THREE.Group(); G.renderOrder = 8;
+    const o = new THREE.Vector3(L.p[0], L.p[2], -L.p[1]), eu = new THREE.Vector3(L.eu[0], L.eu[2], -L.eu[1]), ev = new THREE.Vector3(L.ev[0], L.ev[2], -L.ev[1]);
+    const nrm = new THREE.Vector3().crossVectors(eu, ev).normalize();
+    const at = (x, y, d) => o.clone().addScaledVector(eu, x).addScaledVector(ev, y).addScaledVector(nrm, d || 0);
+    let nOrd = 0;   // drawn in order: outline, grey matter, tracts, ring
+    const flat = (pts, col, d, op, id, name) => {
+      const sh = new THREE.Shape(pts.map(q => new THREE.Vector2(q[0], q[1])));
+      const g = new THREE.ShapeGeometry(sh, 2), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const w = at(pos.getX(i), pos.getY(i), d); pos.setXYZ(i, w.x, w.y, w.z); }
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
+      m.renderOrder = 8 + (++nOrd); if (id) m.userData = { id, name }; G.add(m); return m;
+    };
+    const ell = (cx, cy, rx, ry) => { const P = []; for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; P.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return P; };
+    // drawn a little larger than life (x2.2) and lifted off the cord so it can be read and tapped
+    const S = 2.2, sc = P => P.map(q => [q[0] * S, q[1] * S]);
+    flat(sc(L.outline), '#efe7da', 0.0, 0.96);
+    flat(sc(L.grey), '#bf927c', 0.02, 1);
+    for (const tr of L.tracts) { const t = tmap[tr.id]; if (!t) continue;
+      for (const sx of [-1, 1]) flat(sc(ell(sx * tr.cu, tr.cv, tr.ru, tr.rv)), t.c, 0.04, 0.9, t.id, t.name); }
+    const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(sc(L.outline).map(q => at(q[0], q[1], 0.05))), new THREE.LineBasicMaterial({ color: '#7d7264', depthTest: false }));
+    ring.renderOrder = 9 + (++nOrd); G.add(ring);
+    this.group.add(G); this.dirty = true; this.cordSecAt = o.clone();
+    // v2.25 frame the section face-on from above and a little in front, close enough to read the tracts
+    const up = nrm.y < 0 ? nrm.clone().negate() : nrm.clone(), dir = up.multiplyScalar(0.85).add(new THREE.Vector3(0, 0, -0.45)).normalize();
+    this.group.updateMatrixWorld(); this.fly(this.group.localToWorld(o.clone()), 70, dir, 1100);
   }
   setNerveParts(orig, br) { this.nOrig = orig !== false; this.nBr = !!br; if (this.nBr) this.ensureSkull(); this.apply(); }
   ensureVeins() {
@@ -1199,7 +1268,9 @@ class Brain {
             || (periph && !Lz.peripheral) || (sk === 'artery' && !Lz.arteries)) { m.visible = false; continue; }
       }
       const kk = m.userData.skull;
-      if (kk && !f) { // v2.18 skull and teeth with the Skull layer and the bone mode; eyes and orbital optic nerves with the nerves or the skull
+      if (kk && !f && kk !== 'nerve' && m.userData.grp === 'br') { // v2.25 inner ear, eye and reflex muscles, glands: with the nerve branches
+        if (!this.nBr) { m.visible = false; continue; }
+      } else if (kk && !f) { // v2.18 skull and teeth with the Skull layer and the bone mode; eyes and orbital optic nerves with the nerves or the skull
         if (kk === 'bone' || kk === 'tooth') { if ((!Lz.skull && this.peel == null) || bm === 0) { m.visible = false; continue; } }
         else if (nm === 'hide' && !Lz.skull) { m.visible = false; continue; }
       }
@@ -1300,6 +1371,11 @@ class Brain {
     const b = this.renderer.domElement.getBoundingClientRect();
     this.ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
     this.ray.setFromCamera(this.ptr, this.camera);
+    if (this.cordSec && this.cordSec.visible) {        // v2.25 the 3D cord cross-section: tracts are clickable on their own
+      const ch = this.ray.intersectObjects(this.cordSec.children.filter(o => o.userData.id), false)[0];
+      if (ch) { const id = ch.object.userData.id; this.hoverName = ch.object.userData.name || null;
+        if (click) { if (this.opts.onPick) this.opts.onPick(id); } else this.hover(id, e); return; }
+    }
     let hits = this.ray.intersectObjects(this.meshes.filter(m => m.visible && m.material.opacity > 0.05), false);
     if (this.cut && !(this.clipPlanes || []).length) hits = hits.filter(h => h.object.userData.side !== 'M' || h.point.x <= 0.5);
     if ((this.clipPlanes || []).length) hits = hits.filter(h => !this.clipPlanes.every(pl => pl.distanceToPoint(h.point) < 0));
