@@ -521,7 +521,7 @@ const ISO = { midbrain: 1, pons: 1, medulla: 1, ventral_dc: 1, optic_chiasm: 1, 
 class Brain {
   constructor(el, opts) {
     this.el = el; this.opts = opts || {}; this.meshes = []; this.byId = {};
-    this.focus = {}; this.sel = null; this.cut = false; this.cortexMode = 2; this.nerveMode = (opts && opts.nerves) || 'hide'; this.nOrig = true; this.nBr = false;
+    this.focus = {}; this.sel = null; this.cut = false; this.cortexMode = 2; this.nerveMode = (opts && opts.nerves) || 'hide'; this.nOrig = true; this.nBr = false; this.face = false;
     this.info = this.opts.structures || {}; // id -> {lobe, tint}
   }
   async init() {
@@ -916,6 +916,8 @@ class Brain {
     this.group.updateMatrixWorld(); this.fly(this.group.localToWorld(o.clone()), 70, dir, 1100);
   }
   setNerveParts(orig, br) { this.nOrig = orig !== false; this.nBr = !!br; if (this.nBr) this.ensureSkull(); this.apply(); }
+  // v2.26 eyes, inner ear, face and neck muscles and glands: their own switch, independent of the nerve branches
+  setFace(on) { this.face = !!on; if (this.face) this.ensureSkull(); this.apply(); }
   ensureVeins() {
     if (this.vns || !this.mf.veins) return Promise.resolve();
     if (this.vnsLoading) return this.vnsLoading;
@@ -1268,8 +1270,8 @@ class Brain {
             || (periph && !Lz.peripheral) || (sk === 'artery' && !Lz.arteries)) { m.visible = false; continue; }
       }
       const kk = m.userData.skull;
-      if (kk && !f && kk !== 'nerve' && m.userData.grp === 'br') { // v2.25 inner ear, eye and reflex muscles, glands: with the nerve branches
-        if (!this.nBr) { m.visible = false; continue; }
+      if (kk && !f && kk !== 'nerve' && m.userData.grp === 'br') { // v2.26 inner ear, eyes, muscles and glands: with the Face switch
+        if (!this.face) { m.visible = false; continue; }
       } else if (kk && !f) { // v2.18 skull and teeth with the Skull layer and the bone mode; eyes and orbital optic nerves with the nerves or the skull
         if (kk === 'bone' || kk === 'tooth') { if ((!Lz.skull && this.peel == null) || bm === 0) { m.visible = false; continue; } }
         else if (nm === 'hide' && !Lz.skull) { m.visible = false; continue; }
