@@ -2,7 +2,7 @@
 <html lang="ar" data-page-lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-HgxxHZtfxFNBuloMfJC7Sg8YpiGsNi95lbkyIPfUZ3I=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-hhg2CfczNMCSOmV0yUxyVqFZO4e/JZWg0TCQyXS1eko=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -521,6 +521,14 @@ html:not([data-layout="phone"]) .atlas-grid>div:first-child{position:sticky;top:
 @media (max-width:480px){.ti-card{padding:20px 16px 12px;border-radius:18px}.ti-card h2{font-size:28px;margin:8px 0}.ti-card p{font-size:14px;margin-bottom:10px}.ti-list{margin-bottom:10px;gap:5px}.ti-list li{grid-template-columns:24px 70px 1fr;gap:8px;padding:6px 8px;font-size:13px}}
 .ti-go{background:var(--amber);color:#111;border:0;border-radius:999px;padding:12px 22px;font:700 15px var(--sans);cursor:pointer}
 .ti-skip{background:none;border:0;color:var(--muted);font:500 14px var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.stoffer{position:fixed;z-index:9999;right:18px;bottom:22px;width:min(360px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.35);animation:panein .3s ease;font:14px/1.45 var(--sans)}
+.stoffer.out{opacity:0;transition:opacity .25s}.stoffer b,.stbox b{font:600 16px var(--sans);display:block;margin:0 0 4px}.stoffer p,.stbox p{margin:0 0 12px;opacity:.88}
+html[data-layout="phone"] .stoffer{right:12px;left:12px;width:auto;bottom:86px}
+.stbox{position:fixed;z-index:9999;left:50%;transform:translateX(-50%);top:120px;width:min(420px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.35);font:14px/1.45 var(--sans);transition:top .25s ease}
+.stbox.fin{top:auto;bottom:22px}html[data-layout="phone"] .stbox.fin{bottom:86px}.stbox .st-n{font:600 11px var(--mono);letter-spacing:.08em;opacity:.7;margin:0 0 4px}
+.st-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.st-act .sp{flex:1}.st-act button{font:600 13px var(--sans);border-radius:999px;padding:7px 14px;border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);background:transparent;color:var(--bg);cursor:pointer}
+.st-act button.pri{background:var(--amber,#f2a93b);border-color:var(--amber,#f2a93b);color:#111}
+.st-act button:focus-visible{outline:2px solid var(--amber,#f2a93b);outline-offset:2px}
 .tcoach{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9998;width:min(600px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 16px 14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.55);animation:tcin .45s cubic-bezier(.2,.8,.2,1)}
 html[data-layout="phone"] .tcoach{bottom:86px}
 @keyframes tcin{from{transform:translate(-50%,24px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
@@ -856,7 +864,7 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
     <h1 class="display">Find the <em>lesion</em>. Learn the brain.</h1>
    </div>
    <p class="hero-aside">One brain in standard MRI space: 132 structures with the arteries and cranial nerves, MRI slices and exam-style questions.
-   Pick a structure, see what happens when it is damaged, then test yourself. <span class="hero-cta"><a class="btn-cta" href="#/atlas">Open the 3D atlas &rarr;</a><a class="btn-cta ghost" href="#/study">Test yourself</a></span></p>
+   Pick a structure, see what happens when it is damaged, then test yourself. <span class="hero-cta"><a class="btn-cta" href="#/atlas">Open the 3D atlas &rarr;</a><a class="btn-cta ghost" href="#/study">Test yourself</a><button type="button" class="btn-cta ghost" id="stStart">Take the tour</button></span></p>
   </div>
  </div>
  <div class="wrap"><div class="doors doors-learn">
@@ -1828,7 +1836,7 @@ var QG=[
  {i:'tabs',h:'Explore by topic',l:['<b>Structures</b>, <b>Systems</b>, <b>Pathways</b>, <b>Nerves and vessels</b>, <b>Neurotransmitters</b>, <b>Networks</b>, <b>Functions</b>, <b>Diagnoses</b> and <b>Reflexes</b>: pick a tab and choose an item; it lights up in 3D.','<b>Select several</b> to compare structures; <b>Clear</b> to start again.','<b>Tools:</b> cut in half, peel the layers off one by one, or switch to light detail.']},
  {i:'mri',h:'MRI views, questions, languages',l:['Add <b>Axial</b>, <b>Coronal</b> or <b>Sagittal</b> to see MRI slices next to the 3D model; click a slice to name what is under the crosshair.','<b>Test yourself</b> has exam-style questions; every explanation links back here.','Change the <b>language</b> at the top of the page: English, German, French, Spanish, Italian, Arabic and Chinese.']}];
 function guideSeen(){ try{ return !!localStorage.getItem(QGK); }catch(e){ return true; } }
-function guideOpen(){ if(document.getElementById('qGuide')||document.getElementById('tourIntro')) return;
+function guideOpen(){ if(document.getElementById('qGuide')||document.getElementById('tourIntro')||document.getElementById('stOffer')||(window.NUsiteTour&&!stSeen())||(typeof ST!=='undefined'&&ST.on)) return;
  var o=document.createElement('div'), i=0; o.id='qGuide'; o.className='tintro'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','qgT0');
  o.innerHTML='<div class="ti-card qg-card"><div class="ti-eye">Quick guide &middot; 3D atlas</div>'+QG.map(function(g,j){ return '<div class="qg-step'+(j?'':' on')+'"><div class="qg-ico"><svg viewBox="0 0 24 24" aria-hidden="true">'+QG_I[g.i]+'</svg></div><h2 id="qgT'+j+'">'+g.h+'</h2><ul>'+g.l.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul></div>'; }).join('')+
   '<div class="qg-dots" aria-hidden="true">'+QG.map(function(g,j){ return '<i'+(j?'':' class="on"')+'></i>'; }).join('')+'</div>'+
@@ -1852,7 +1860,7 @@ window.addEventListener('hashchange',function(){ if(location.hash.indexOf('#/atl
  lab(); window.addEventListener('nubrain-ready',lab); setTimeout(lab,1500);
  b.addEventListener('click',function(){ var d=window.NUBrain&&NUBrain.detail; if(!d) return; NUBrain.setDetail(d.lite?'full':'light'); }); })();
 
-setTimeout(function(){ var h=location.hash; if(!tourSeen()&&(h===''||h==='#'||h==='#/')&&!document.getElementById('tourIntro')) tourStart(); },600);
+/* v2.29: the first visit now offers the site tour (stOffer); the hands-on atlas tour stays reachable from the atlas quick guide */
 var NTD={}; (A.nt||[]).forEach(function(n){ NTD[n.id]=n; });
 function firstSent(t){ var m=(t||'').match(/^.*?[.;](\s|$)/); return m?m[0].replace(/;\s*$/,'.').trim():t; }
 function mk(id,sign){ var p=A.markers[id].p; return [sign*p[0],p[1],p[2]]; }
@@ -1924,7 +1932,7 @@ document.getElementById('aClear').addEventListener('click',function(){ at.sel=[]
  at.v=make3D('atlas3d','atlasMsg','atlasTip',function(id){ atlasPick(id,true); },'atlasFallback','medial'); at.v.onReady=function(){ if(at.v.b){ at.v.b.setNerves(at.nerves); at.v.b.setLayers(at.layers); if(at.v.b.setNerveParts) at.v.b.setNerveParts(at.nOrig!==false,!!at.nBr); if(at.v.b.setArteryParts) at.v.b.setArteryParts(at.aMain!==false,!!at.aBr); if(at.v.b.setFlow) at.v.b.setFlow(at.flow!==false); if(at.v.b.setFace) at.v.b.setFace(!!at.face); } atlasApply();
   };
  if(!guideSeen()&&!TS.on&&!document.getElementById('tourIntro')&&location.hash.indexOf('#/atlas')===0) setTimeout(guideOpen,400);  /* v2.21.1: one onboarding on a first atlas visit: the quick guide (its last step offers the hands-on tour) */
- document.getElementById('aTour').addEventListener('click',function(){ try{ localStorage.removeItem(QGK); }catch(e){} guideOpen(); });
+ document.getElementById('aTour').addEventListener('click',function(){ try{ localStorage.removeItem(QGK); }catch(e){} stMark(); stOfferClose(); guideOpen(); });
  (function(){ var h=document.getElementById('atlas3d'), d=null; h.addEventListener('pointerdown',function(e){ d={x:e.clientX,y:e.clientY}; });
   h.addEventListener('pointermove',function(e){ if(d&&Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>40){ d=null; tEmit('drag'); } }); h.addEventListener('pointerup',function(){ d=null; }); })();
  [].forEach.call(document.querySelectorAll('[data-tool]'),function(b){ b.addEventListener('click',function(){ var el=document.getElementById(b.dataset.tool), o=!el.classList.contains('open'); el.classList.toggle('open',o); b.setAttribute('aria-expanded',o); if(o) el.scrollIntoView({block:'start',behavior:RM?'auto':'smooth'}); }); });
@@ -2813,6 +2821,50 @@ function dxInit(){ dxReset(); window.NUdx=DX;
  dxRenderAll(); window.addEventListener('resize',function(){ if(DX.tab==='ep') dxDrawEP(); }); }
 window.addEventListener('hashchange',function(){ if(location.hash.indexOf('#/diagnostics')===0) dxKick(); });
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) dxKick(); });
+/* ---------------- v2.29 site tour: offered once on the first visit (any page), in the page language; restart from Home ---------------- */
+var STK='nu-site-tour1', ST={on:false,i:0,box:null,ring:null,raf:0};
+var STS=[
+ {sel:['#langSel'],t:'Choose your language',d:'The whole site is available in English, German, French, Spanish, Italian, Arabic and Chinese. Your choice is remembered.'},
+ {sel:['#tabbar [data-tab=atlas]','.mainnav [data-nav="3D Neuroanatomy"]'],t:'3D Neuroanatomy',d:'A 3D atlas of the brain, brainstem, cranial nerves, spinal cord, arteries and veins, with MRI slices. Tabs for systems, pathways, nerves and vessels, neurotransmitters, networks, functions, diagnoses and reflexes.'},
+ {sel:['#tabbar [data-tab=study]','.mainnav [data-nav="Test yourself"]'],t:'Test yourself',d:'Exam-style questions on anatomy and clinical cases, each answer explained and linked to the 3D atlas. Your score stays on your device.'},
+ {sel:['#tabbar [data-tab=diseases]','.mainnav [data-nav="Diagnoses"]'],t:'Diagnoses',d:'Neurological, psychiatric and neurodevelopmental conditions: where they affect the brain, causes, guideline treatment and where each drug acts.'},
+ {sel:['#tabbar [data-tab=diagnostics]','.mainnav [data-nav="Diagnostic tests"]'],t:'Diagnostic tests',d:'EEG with electrodes on a 3D head, evoked potentials (VEP, SEP, BAEP) and nuclear imaging (DaTscan, FDG-PET), with case questions.'},
+ {sel:['#tabbar [data-tab=genome]','.mainnav [data-nav="Gene atlas"]'],t:'Gene atlas',d:'Every human gene on its chromosome, with its links to brain disease.'},
+ {sel:['#tabbar [data-tab=screen]','.mainnav [data-nav="Our study"]'],t:'Our study',d:'Our research section: an open screen for brain-disease genes that few have studied. Hypothesis-generating only.'},
+ {sel:['#fbOpen'],t:'Tell us what to improve',d:'Spotted a mistake or something unclear? Send feedback from any page.'},
+ {sel:['details.more > summary'],t:'Sources and more',d:'Under More: the page with every source and the version history, the library and the reviews. Medical statements on the site cite the sources they rest on.'}];
+function stSeen(){ try{ return !!localStorage.getItem(STK); }catch(e){ return true; } }
+function stMark(){ try{ localStorage.setItem(STK,'1'); }catch(e){} }
+function stEl(st){ for(var j=0;j<st.sel.length;j++){ var e=document.querySelector(st.sel[j]); if(e&&e.offsetParent!==null&&e.getBoundingClientRect().width) return e; } return null; }
+function stAfter(){ if(location.hash.indexOf('#/atlas')===0&&!guideSeen()) setTimeout(guideOpen,400); }
+function stOfferClose(){ var o=document.getElementById('stOffer'); if(o){ o.classList.add('out'); setTimeout(function(){ o.remove(); },250); } }
+function stOffer(){ if(stSeen()||ST.on||document.getElementById('stOffer')||document.getElementById('qGuide')||document.getElementById('tourIntro')) return;
+ var o=document.createElement('div'); o.id='stOffer'; o.className='stoffer'; o.setAttribute('role','dialog'); o.setAttribute('aria-labelledby','stOT');
+ o.innerHTML='<b id="stOT">New here?</b><p>Take a one-minute tour of the site: where everything is and how to use it.</p><div class="st-act"><button type="button" class="pri" id="stGo">Start the tour</button><button type="button" id="stNo">Not now</button></div>';
+ document.body.appendChild(o); document.getElementById('stGo').onclick=function(){ stOfferClose(); stStart(); };
+ document.getElementById('stNo').onclick=function(){ stMark(); stOfferClose(); stAfter(); }; }
+function stTrack(){ if(!ST.on) return; ST.raf=requestAnimationFrame(stTrack); var st=STS[ST.i], el=st&&stEl(st); if(!el){ ST.ring.style.opacity=0; return; }
+ var r=el.getBoundingClientRect(), p=5; ST.ring.style.opacity=1; ST.ring.style.left=(r.left-p)+'px'; ST.ring.style.top=(r.top-p)+'px'; ST.ring.style.width=(r.width+2*p)+'px'; ST.ring.style.height=(r.height+2*p)+'px';
+ var bh=ST.box.offsetHeight, top=r.bottom+14; if(top+bh>innerHeight-10) top=Math.max(10,r.top-bh-14); ST.box.style.top=top+'px'; }
+function stEnd(){ ST.on=false; cancelAnimationFrame(ST.raf); [ST.box,ST.ring].forEach(function(e){ if(e) e.remove(); }); ST.box=ST.ring=null; stMark(); document.removeEventListener('keydown',stKey); }
+function stKey(e){ if(!ST.on) return; if(e.key==='Escape'){ stEnd(); stAfter(); } else if(e.key==='ArrowRight') stStep(ST.i+1); else if(e.key==='ArrowLeft'&&ST.i>0) stStep(ST.i-1); }
+function stStep(i){ ST.i=i; var b=ST.box, n=STS.length;
+ if(i>=n){ ST.ring.style.opacity=0; b.style.top=''; b.className='stbox fin'; b.innerHTML='<b>That was the tour.</b><p>Start with the 3D atlas, or pick any section. You can take the tour again from the Home page.</p><div class="st-act"><button type="button" class="pri" id="stAtlas">Open the 3D atlas</button><button type="button" id="stDone">Close</button></div>';
+  document.getElementById('stAtlas').onclick=function(){ stEnd(); if(location.hash.indexOf('#/atlas')===0) stAfter(); else location.hash='#/atlas'; };
+  document.getElementById('stDone').onclick=function(){ stEnd(); stAfter(); }; document.getElementById('stAtlas').focus({preventScroll:true}); return; }
+ var st=STS[i]; b.className='stbox';
+ b.innerHTML='<div class="st-n">'+(i+1)+' / '+n+'</div><b>'+st.t+'</b><p>'+st.d+'</p><div class="st-act">'+(i?'<button type="button" id="stBack">Back</button>':'')+'<span class="sp"></span><button type="button" id="stSkip">End tour</button><button type="button" class="pri" id="stNext">Next</button></div>';
+ if(i) document.getElementById('stBack').onclick=function(){ stStep(i-1); };
+ document.getElementById('stSkip').onclick=function(){ stEnd(); stAfter(); }; document.getElementById('stNext').onclick=function(){ stStep(i+1); };
+ var el=stEl(st); if(el){ var r=el.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight) window.scrollTo({top:0,behavior:'auto'}); }
+ document.getElementById('stNext').focus({preventScroll:true}); }
+function stStart(){ if(ST.on) return; stOfferClose(); var q=document.getElementById('qGuide'); if(q) q.remove(); var d=document.querySelector('details.more'); if(d) d.open=false;
+ ST.on=true; ST.box=document.createElement('div'); ST.box.setAttribute('role','dialog'); ST.box.setAttribute('aria-live','polite'); ST.box.setAttribute('aria-label','Site tour'); document.body.appendChild(ST.box);
+ ST.ring=document.createElement('div'); ST.ring.className='tring'; document.body.appendChild(ST.ring);
+ document.addEventListener('keydown',stKey); stStep(0); stTrack(); }
+window.NUsiteTour=stStart;
+var st0=document.getElementById('stStart'); if(st0) st0.addEventListener('click',stStart);
+if(!stSeen()) setTimeout(stOffer,1200);
 var INIT={atlas:function(){ atlasInit(); if(pendingFilter){ atlasDisease(pendingFilter); pendingFilter=null; } if(pendingRegion){ atlasRegions([pendingRegion]); pendingRegion=null; } },
  diseases:dzInit, genome:genomeInit, self:selfInit, screen:screenInit, study:studyInit, diagnostics:dxInit};
 watchLoad();
