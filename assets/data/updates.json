@@ -1,227 +1,26 @@
 {
- "checked": "2026-12-05T19:27+00:00",
- "checked_local": "05 Dec 2026, 20:22 CET",
+ "checked": "2026-12-06T19:25+00:00",
+ "checked_local": "06 Dec 2026, 20:22 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 37 gene counts changed; 0 flag(s) removed; 20 new records listed. 170 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 1 gene counts changed; 0 flag(s) removed; 4 new records listed. 95 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 20,
- "new_in_our_diseases_24h": 170,
+ "records_in_topics": 4,
+ "new_in_our_diseases_24h": 95,
  "count_changes": [
   {
-   "gene": "ACTL6B",
-   "before": 28,
-   "now": 29
-  },
-  {
-   "gene": "ANKLE2",
-   "before": 35,
-   "now": 37
-  },
-  {
-   "gene": "ASCC3",
-   "before": 52,
-   "now": 53
-  },
-  {
-   "gene": "BRWD3",
-   "before": 43,
-   "now": 44
-  },
-  {
-   "gene": "CERT1",
-   "before": 36,
-   "now": 37
-  },
-  {
-   "gene": "CLIC2",
-   "before": 60,
-   "now": 61
-  },
-  {
-   "gene": "CSTF2",
-   "before": 57,
-   "now": 58
-  },
-  {
    "gene": "DHX30",
-   "before": 45,
-   "now": 46
-  },
-  {
-   "gene": "DMXL2",
-   "before": 55,
-   "now": 56
-  },
-  {
-   "gene": "EEFSEC",
-   "before": 53,
-   "now": 54
-  },
-  {
-   "gene": "FRRS1L",
-   "before": 20,
-   "now": 21
-  },
-  {
-   "gene": "HIVEP2",
-   "before": 58,
-   "now": 59
-  },
-  {
-   "gene": "LIPT2",
-   "before": 32,
-   "now": 33
-  },
-  {
-   "gene": "LMAN2L",
-   "before": 18,
-   "now": 19
-  },
-  {
-   "gene": "NCDN",
-   "before": 45,
-   "now": 46
-  },
-  {
-   "gene": "NEXMIF",
-   "before": 49,
-   "now": 50
-  },
-  {
-   "gene": "OTUD7A",
-   "before": 40,
-   "now": 42
-  },
-  {
-   "gene": "PI4K2A",
-   "before": 54,
-   "now": 55
-  },
-  {
-   "gene": "PPFIBP1",
-   "before": 44,
-   "now": 45
-  },
-  {
-   "gene": "PRKAR1B",
-   "before": 50,
-   "now": 51
-  },
-  {
-   "gene": "PRSS12",
-   "before": 42,
-   "now": 43
-  },
-  {
-   "gene": "PSMD12",
-   "before": 56,
-   "now": 57
-  },
-  {
-   "gene": "PYCR2",
-   "before": 58,
-   "now": 61
-  },
-  {
-   "gene": "QRICH1",
-   "before": 37,
-   "now": 38
-  },
-  {
-   "gene": "RSRC1",
-   "before": 31,
-   "now": 32
-  },
-  {
-   "gene": "SCAF4",
-   "before": 31,
-   "now": 32
-  },
-  {
-   "gene": "SPOUT1",
-   "before": 9,
-   "now": 10
-  },
-  {
-   "gene": "SRPK3",
-   "before": 33,
-   "now": 34
-  },
-  {
-   "gene": "TRAPPC10",
-   "before": 14,
-   "now": 15
-  },
-  {
-   "gene": "TTC5",
-   "before": 26,
-   "now": 28
-  },
-  {
-   "gene": "TTI1",
-   "before": 54,
-   "now": 55
-  },
-  {
-   "gene": "TUBGCP6",
-   "before": 22,
-   "now": 23
-  },
-  {
-   "gene": "UFSP2",
-   "before": 55,
-   "now": 57
-  },
-  {
-   "gene": "VPS50",
-   "before": 11,
-   "now": 12
-  },
-  {
-   "gene": "ZNF699",
-   "before": 13,
-   "now": 14
-  },
-  {
-   "gene": "ZNF711",
-   "before": 31,
-   "now": 32
-  },
-  {
-   "gene": "ZSWIM6",
-   "before": 29,
-   "now": 30
+   "before": 46,
+   "now": 47
   }
  ],
  "unflagged": [],
  "new_papers": [
   {
-   "pmid": "43132084",
-   "topic": "Selected journals",
-   "title": "Autism.",
-   "journal": "Lancet",
-   "date": "2026 Dec 3"
-  },
-  {
-   "pmid": "43126987",
-   "topic": "Selected journals",
-   "title": "Early life adversity and pregenual ACC glucose metabolism in depression: a longitudinal J-resolved MRS and psychotherapy study.",
-   "journal": "Mol Psychiatry",
-   "date": "2026 Dec 2"
-  },
-  {
-   "pmid": "43136656",
-   "topic": "BRWD3",
-   "title": "Abstract Supplement: Basic Science and Pathogenesis.",
-   "journal": "Alzheimers Dement",
-   "date": "2026 Dec"
-  },
-  {
-   "pmid": "43135499",
-   "topic": "CLIC2",
-   "title": "Chloride intracellular channels engage in head and neck squamous cell carcinoma pathogenesis: a bioinformatic exploration of expression patterns, immune interactions, and oncogenic pathways.",
-   "journal": "Contemp Oncol (Pozn)",
-   "date": "2026"
+   "pmid": "43143261",
+   "topic": "DHX30",
+   "title": "ALKBH5 deficiency aggravates dopaminergic neurodegeneration by impairing m(6)A-DHX30-mediated mitochondrial metabolism.",
+   "journal": "Free Radic Biol Med",
+   "date": "2026 Dec 5"
   },
   {
    "pmid": "43130498",
@@ -229,90 +28,6 @@
    "title": "DHX30 is a replication stress-responsive R-loop helicase that safeguards genome stability.",
    "journal": "Nucleic Acids Res",
    "date": "2026 Nov 23"
-  },
-  {
-   "pmid": "43137244",
-   "topic": "DMXL2",
-   "title": "Spatial regulation of lysosomal vesicle acidification along the axon via mRAVE-dependent v-ATPase assembly.",
-   "journal": "J Cell Biol",
-   "date": "2027 Feb 1"
-  },
-  {
-   "pmid": "43120072",
-   "topic": "HIVEP2",
-   "title": "The Shared Molecular Mechanisms and Intervention of Schizophrenia and Brain Aging.",
-   "journal": "Cell Mol Neurobiol",
-   "date": "2026 Sep 8"
-  },
-  {
-   "pmid": "43134657",
-   "topic": "LMAN2L",
-   "title": "When cargo matters: selective ER-to-golgi trafficking in neurological disorders.",
-   "journal": "Front Cell Dev Biol",
-   "date": "2026"
-  },
-  {
-   "pmid": "43135097",
-   "topic": "NCDN",
-   "title": "Case Report: Autoimmune cerebellar ataxia with anti-neurochondrin antibodies following herpes simplex virus encephalitis: two cases and literature review.",
-   "journal": "Front Immunol",
-   "date": "2026"
-  },
-  {
-   "pmid": "43138685",
-   "topic": "NEXMIF",
-   "title": "Fenfluramine for the acute treatment of nonconvulsive status epilepticus in a young adult with Lennox-Gastaut syndrome.",
-   "journal": "Seizure",
-   "date": "2026 Dec 1"
-  },
-  {
-   "pmid": "43137450",
-   "topic": "PRSS12",
-   "title": "Abstract Supplement: Basic Science and Pathogenesis.",
-   "journal": "Alzheimers Dement",
-   "date": "2026 Dec"
-  },
-  {
-   "pmid": "43122176",
-   "topic": "PYCR2",
-   "title": "Targeting PYCR2-PP2Ac-eIF2α Axis Enhances the Efficacy of KRAS(G12D) Inhibition in Cholangiocarcinoma.",
-   "journal": "Int J Biol Sci",
-   "date": "2027"
-  },
-  {
-   "pmid": "43137130",
-   "topic": "RSRC1",
-   "title": "Abstract Supplement: Basic Science and Pathogenesis.",
-   "journal": "Alzheimers Dement",
-   "date": "2026 Dec"
-  },
-  {
-   "pmid": "43134380",
-   "topic": "SRPK3",
-   "title": "Parent-of-origin classification for diploid genomes using Pooch.",
-   "journal": "bioRxiv",
-   "date": "2026 Nov 26"
-  },
-  {
-   "pmid": "43134614",
-   "topic": "TTC5",
-   "title": "Loss of TTC5 impairs cortical development, disrupts tubulin homeostasis and progenitor mitosis in vivo.",
-   "journal": "bioRxiv",
-   "date": "2026 Nov 26"
-  },
-  {
-   "pmid": "43136469",
-   "topic": "UFSP2",
-   "title": "Abstract Supplement: Basic Science and Pathogenesis.",
-   "journal": "Alzheimers Dement",
-   "date": "2026 Dec"
-  },
-  {
-   "pmid": "43132362",
-   "topic": "ZNF711",
-   "title": "SUMOylation regulates transcriptional activity of the zinc finger protein ZNF711.",
-   "journal": "Biochim Biophys Acta Gen Subj",
-   "date": "2026 Dec 3"
   },
   {
    "pmid": "43138187",
@@ -327,16 +42,15 @@
    "title": "Epstein-Barr Virus Load in Lymphoblastoid Cell Lines and Its Association with Schizophrenia.",
    "journal": "bioRxiv",
    "date": "2026 Nov 26"
-  },
-  {
-   "pmid": "43131498",
-   "topic": "ALS genetics",
-   "title": "Expanding Access to Genetic Diagnosis in Amyotrophic Lateral Sclerosis in the Age of Gene-Targeted Therapy.",
-   "journal": "Neurol Clin Pract",
-   "date": "2027 Feb"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-06",
+   "changes": 1,
+   "new": 4,
+   "diseases_24h": 95
+  },
   {
    "date": "2026-12-05",
    "changes": 37,
