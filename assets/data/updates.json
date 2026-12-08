@@ -1,50 +1,102 @@
 {
- "checked": "2026-12-06T19:25+00:00",
- "checked_local": "06 Dec 2026, 20:22 CET",
+ "checked": "2026-12-08T22:32+00:00",
+ "checked_local": "08 Dec 2026, 23:28 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 1 gene counts changed; 0 flag(s) removed; 4 new records listed. 95 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 6 gene counts changed; 0 flag(s) removed; 7 new records listed. 184 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 4,
- "new_in_our_diseases_24h": 95,
+ "records_in_topics": 9,
+ "new_in_our_diseases_24h": 184,
  "count_changes": [
   {
-   "gene": "DHX30",
-   "before": 46,
-   "now": 47
+   "gene": "CFAP410",
+   "before": 23,
+   "now": 24
+  },
+  {
+   "gene": "LAS1L",
+   "before": 27,
+   "now": 28
+  },
+  {
+   "gene": "PPP1R21",
+   "before": 27,
+   "now": 28
+  },
+  {
+   "gene": "PRSS12",
+   "before": 43,
+   "now": 44
+  },
+  {
+   "gene": "SLC25A19",
+   "before": 52,
+   "now": 53
+  },
+  {
+   "gene": "SLC25A22",
+   "before": 43,
+   "now": 44
   }
  ],
  "unflagged": [],
  "new_papers": [
   {
-   "pmid": "43143261",
-   "topic": "DHX30",
-   "title": "ALKBH5 deficiency aggravates dopaminergic neurodegeneration by impairing m(6)A-DHX30-mediated mitochondrial metabolism.",
-   "journal": "Free Radic Biol Med",
-   "date": "2026 Dec 5"
+   "pmid": "43152665",
+   "topic": "Selected journals",
+   "title": "Icerguastat in bulbar-onset amyotrophic lateral sclerosis: an exploratory phase 2 study of safety and biomarkers.",
+   "journal": "Brain",
+   "date": "2026 Dec 8"
   },
   {
-   "pmid": "43130498",
-   "topic": "DHX30",
-   "title": "DHX30 is a replication stress-responsive R-loop helicase that safeguards genome stability.",
-   "journal": "Nucleic Acids Res",
-   "date": "2026 Nov 23"
+   "pmid": "43149784",
+   "topic": "Selected journals",
+   "title": "A potential mechanism for sex bias in autism spectrum disorder.",
+   "journal": "Nat Genet",
+   "date": "2026 Dec 7"
   },
   {
-   "pmid": "43138187",
-   "topic": "Schizophrenia genetics",
-   "title": "Gene-level pleiotropy scores as a reference framework for cross-disease genetic overlap in schizophrenia.",
-   "journal": "PLoS One",
-   "date": "2026"
+   "pmid": "43150867",
+   "topic": "CFAP410",
+   "title": "Primary cilia in motor neuron diseases: amyotrophic lateral sclerosis and spinal muscular atrophy.",
+   "journal": "Brain",
+   "date": "2026 Dec 8"
   },
   {
-   "pmid": "43134528",
-   "topic": "Schizophrenia genetics",
-   "title": "Epstein-Barr Virus Load in Lymphoblastoid Cell Lines and Its Association with Schizophrenia.",
-   "journal": "bioRxiv",
-   "date": "2026 Nov 26"
+   "pmid": "43150960",
+   "topic": "LAS1L",
+   "title": "YM155 inhibits ribosome biogenesis and suppresses breast cancer cell growth by inhibiting USP36 and inducing ribotoxic stress response.",
+   "journal": "iScience",
+   "date": "2026 Dec 22"
+  },
+  {
+   "pmid": "43146280",
+   "topic": "PPP1R21",
+   "title": "Late-presenting Leigh disease with catastrophic brainstem failure and central apnea: a case report.",
+   "journal": "Oxf Med Case Reports",
+   "date": "2026 Dec"
+  },
+  {
+   "pmid": "43147452",
+   "topic": "PRSS12",
+   "title": "High-Altitude Hypoxia Limits the Neuroprotective Efficacy of PRSS12: From Proteomic Screening and Clinical Validation to a Mechanistic Mouse Study.",
+   "journal": "Neurochem Res",
+   "date": "2026 Dec 7"
+  },
+  {
+   "pmid": "43149548",
+   "topic": "SLC25A19",
+   "title": "Mitochondrial carrier family (SLC25): bridging mitochondrial metabolism and therapeutic innovation in colorectal cancer.",
+   "journal": "Acta Biochim Biophys Sin (Shanghai)",
+   "date": "2026 Dec 3"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-08",
+   "changes": 6,
+   "new": 7,
+   "diseases_24h": 184
+  },
   {
    "date": "2026-12-06",
    "changes": 1,
