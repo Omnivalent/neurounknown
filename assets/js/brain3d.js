@@ -590,7 +590,9 @@ class Brain {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; // v2.10: filmic response, no blown-out whites
     // v2.31 soft shadows from the key light on the skull and the head layers (full detail only): the orbits, the zygomatic arch
     // and the nose cast real shadows, and the light on the bone changes as layers come off
-    if (!DETAIL.lite) { r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = true; }
+    // v2.31.1: the shadow map is drawn again only when the view, the light or the scene changes (not for frames that only
+    // animate the blood flow or the nerve signals)
+    if (!DETAIL.lite) { r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; }
     this.el.appendChild(r.domElement); r.domElement.style.touchAction = 'none';
     if (this.opts.labels) { const lb = this.lab = document.createElement('div'); lb.className = 'b3lab'; lb.innerHTML = '<i></i><b></b><span></span>'; this.el.appendChild(lb); }
     const s = this.scene = new THREE.Scene();
@@ -715,12 +717,20 @@ class Brain {
         if (gap > 26) { fastN = 0; if (++slowN > 20 && pr > PR_MIN) { pr = Math.max(PR_MIN, pr - 0.25); r.setPixelRatio(pr); slowN = 0; } }
         else if (gap < 14) { slowN = 0; if (++fastN > 180 && pr < PR_MAX) { pr = Math.min(PR_MAX, pr + 0.25); r.setPixelRatio(pr); fastN = 0; } }
       }
+      const wasDirty = this.dirty;
       this.dirty = false; lastDraw = now;
       // key light above and a little to the right of the camera, so surfaces facing the viewer are modelled, not flat
       const kd = this.camera.getWorldDirection(new THREE.Vector3()), kr = kd.cross(this.camera.up).normalize();
       this.key.position.copy(this.camera.position).add(this.camera.up.clone().multiplyScalar(this.radius * 1.2)).addScaledVector(kr, this.radius * 0.6); this.key.target.position.copy(c.target);
       if (this.key.castShadow) { const sc = this.key.shadow.camera, R = this.radius * 1.8;
         sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = this.key.position.distanceTo(c.target) + R * 2; sc.updateProjectionMatrix(); }
+      if (r.shadowMap.enabled) {
+        const kp = this.key.position, kt = this.key.target.position;
+        if (!this.shK) { this.shK = new THREE.Vector3(Infinity, 0, 0); this.shT = new THREE.Vector3(); }
+        if (wasDirty || this.assembling || this.tweening || this.flight || this.netTw || this.shK.distanceToSquared(kp) > 1e-8 || this.shT.distanceToSquared(kt) > 1e-8) {
+          r.shadowMap.needsUpdate = true; this.shK.copy(kp); this.shT.copy(kt);
+        }
+      }
       if (this.flows) this.tickFlows(dt);
       if (this.arc) this.tickArc(now);
       if (pOn) { const sc = r.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
@@ -835,7 +845,7 @@ class Brain {
     const was = !!this.spineOn; this.layers = L || {}; this.spineOn = !!(this.layers.spine || this.layers.peripheral); if (this.layers.arteries) this.ensureArteries();
     if (this.layers.skull) this.ensureSkull();
     if (this.layers.skin || this.layers.fat || this.layers.muscles) this.ensureSoft();
-    if (this.layers.muscles) this.ensureSkull();
+    if (this.layers.skin || this.layers.fat || this.layers.muscles) this.ensureSkull();   // v2.31.1: the eyes fill the openings of the skin
     if (this.layers.meninges) this.ensureMeninges();
     if (this.layers.veins) this.ensureVeins(); if (this.layers.ventricles && this.flowOn !== false) this.ensureMeninges();
     if (this.spineOn && !was) this.ensureSpine().then(() => { if (this.spineOn) { this.spineView(true); this.frameFocus(); } }); else if (!this.spineOn && was) this.spineView(false);
@@ -1445,7 +1455,8 @@ class Brain {
       }
       const kk = m.userData.skull;
       if (kk && !f && kk !== 'nerve' && m.userData.grp === 'br') { // v2.26 inner ear, eyes, muscles and glands: with the Face switch
-        if (!this.face && !(HEAD_MUS[id] && (Lz.muscles || this.peel != null))) { m.visible = false; continue; }
+        const headEye = id === 'eye' && (Lz.skin || Lz.fat || Lz.muscles || (this.peel != null && this.peel <= 2));   // v2.31.1
+        if (!this.face && !headEye && !(HEAD_MUS[id] && (Lz.muscles || this.peel != null))) { m.visible = false; continue; }
       } else if (kk && !f) { // v2.18 skull and teeth with the Skull layer and the bone mode; eyes and orbital optic nerves with the nerves or the skull
         if (kk === 'bone' || kk === 'tooth') { if ((!Lz.skull && this.peel == null) || bm === 0) { m.visible = false; continue; } }
         else if (nm === 'hide' && !Lz.skull) { m.visible = false; continue; }
@@ -1495,15 +1506,32 @@ class Brain {
       if (this.net != null && m.userData.real && !any) { mat.color.set(isCortex ? '#ffffff' : (inf.tint || '#bbb')); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; m.visible = isCortex || inf.lobe === 'cerebellum'; }
       mat.needsUpdate = true;
     }
+    // v2.31.1: what the closed skin (or fat) and the skull hide is not drawn: with both opaque and no cut, the brain, meninges,
+    // intracranial vessels and their tracts inside the cranial cavity cannot be seen from any side (same picture, far less to draw)
+    const opq = m => m.visible && !m.material.transparent && m.material.opacity >= 0.99;
+    const sealed = !this.noCull && !this.cut && !cp.length && !planeView && !this.assembling &&
+      (this.skullSeals || this.meshes.some(m => (m.userData.soft === 'skin' || m.userData.soft === 'fat') && opq(m) && !(m.material.clippingPlanes || []).length)) &&
+      this.meshes.some(m => m.userData.id === 'skull' && m.userData.skull === 'bone' && opq(m) && !(m.material.clippingPlanes || []).length);
+    if (sealed) for (const m of this.meshes) {
+      const u = m.userData;
+      if (!m.visible || !('real' in u || u.men || u.art === true || u.vein)) continue;
+      if (u.inCranium === undefined) {
+        const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox;   // three (x, y, z) = MNI (x, z, -y)
+        u.inCranium = !/ophthalmic/.test(u.id) && bb.min.x > -72 && bb.max.x < 72 && bb.min.y > -52 && bb.max.y < 85 && bb.min.z > -75 && bb.max.z < 110;
+      }
+      if (u.inCranium) m.visible = false;
+    }
     // v2.31 shadows: opaque bone and head layers cast; everything solid receives. Off when nothing casts (no cost for the brain alone)
     if (this.renderer.shadowMap.enabled) {
       let cast = false;
       for (const m of this.meshes) {
         const u = m.userData, solid = m.visible && !m.material.transparent && m.material.opacity >= 0.99;
         m.castShadow = solid && !!(u.soft || u.skull === 'bone' || u.skull === 'tooth' || (u.skull === 'muscle' && HEAD_MUS[u.id]));
-        m.receiveShadow = solid && !u.fib; if (m.castShadow) cast = true;
+        // v2.31.1: only the layers of the head receive (they are the only surfaces the casters shade); the brain, vessels and
+        // nerves skip the shadow lookup in every pixel
+        m.receiveShadow = m.castShadow || (solid && u.id === 'eye'); if (m.castShadow) cast = true;
       }
-      if (this.key.castShadow !== cast) { this.key.castShadow = cast; for (const m of this.meshes) m.material.needsUpdate = true; }
+      if (!this.key.castShadow) { this.key.castShadow = true; for (const m of this.meshes) m.material.needsUpdate = true; }   // once: no recompiling on every switch
     }
     // fibre lines (tracts: streamlines inside the atlas mask; nerves: strands, shown in the nerve view) and their faint sheath
     const Lyr = this.layers || {}, nmode = this.nerveMode, dark = document.documentElement.getAttribute('data-theme') === 'dark';
