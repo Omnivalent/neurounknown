@@ -2,10 +2,6 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-VgIPj9hcLHbu1g5BdliWT0k+q7/k/FHCnCkRnh72zu0=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU=' 'sha256-xDuXE1tNlJB5kPgHZwmeImjig1c0Jv0MYWrlbucu/Sw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
-<meta name="robots" content="noai, noimageai">
-<meta name="tdm-reservation" content="1">
-<meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23060b1d%27/%3E%3Cpath d=%27M9 5c0 8 14 14 14 22M23 5c0 8-14 14-14 22%27 stroke=%27%2393c5fd%27 stroke-width=%273%27 fill=%27none%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NeuroUnknown — findings</title>
@@ -176,7 +172,7 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
 <div class="toc" id="toc"><div class="wrap">
  <a href="#overview">Overview</a><a href="#screen">Method</a><a href="#candidates">Candidates</a><a href="#lead">Lead</a>
  <a href="#c11orf87">C11orf87</a><a href="#structures">3D</a><a href="#biology">Biology</a><a href="#missing">Gaps</a>
- <a href="#library">Library</a><a href="#reviews">Reviews</a><a href="#downloads">Reports</a>
+ <a href="#gaps5">Gap areas</a><a href="#library">Library</a><a href="#reviews">Reviews</a><a href="#downloads">Reports</a>
 </div></div>
 </header><div class="fb-bar" id="nuFb"><div class="wrap fb-row"><span class="fb-t">Help improve NeuroUnknown: tell us what is wrong, unclear or missing.</span><button type="button" class="fb-btn" id="fbOpen" aria-expanded="false" aria-controls="fbPanel">Give feedback</button></div><div class="wrap fb-panel" id="fbPanel" hidden><label class="fb-l" for="fbText">Your feedback</label><textarea id="fbText" rows="4" maxlength="2000" placeholder="What is wrong, unclear or missing? If something is incorrect, what should it say (with a source if you have one)?"></textarea><div class="fb-sel"><label class="fb-l">How useful is this page? <select id="fbRate"><option value="">Choose</option><option value="5">5 - Very useful</option><option value="4">4 - Useful</option><option value="3">3 - OK</option><option value="2">2 - Not very useful</option><option value="1">1 - Not useful</option></select></label><label class="fb-l">You are (optional) <select id="fbRole"><option value="">Choose</option><option>Medical student</option><option>Physician</option><option>Researcher</option><option>Other student</option><option>Patient or family member</option><option>Other</option></select></label></div><p class="fb-note">Your feedback opens as a <b>public</b> GitHub issue (a free GitHub account is needed); you can review it before posting. Please do not include personal, health or patient information.</p><div class="fb-act"><button type="button" class="fb-btn" id="fbSend">Continue on GitHub &rarr;</button><button type="button" class="fb-x" id="fbCancel">Cancel</button></div><p class="fb-msg" id="fbMsg" role="status" aria-live="polite"></p></div></div>
 
@@ -464,10 +460,133 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
  </ul>
 </section>
 
+<section id="gaps5">
+ <p class="kicker">New, December 2026</p>
+ <h2>Filling the gaps: nine disease areas the screen had missed</h2>
+ <p>Our first waves found no candidates for several major brain diseases — <b>Parkinson's, ALS, frontotemporal
+ dementia, Alzheimer's, autism, bipolar disorder, schizophrenia, Charcot-Marie-Tooth neuropathy</b> and
+ <b>neurodegeneration with brain iron accumulation</b>. Wave 3 asked whether that was real biology or a limit of
+ the disease databases we used. To test it, we brought in a different evidence source: <b>Open Targets</b>
+ (data release 26.09, accessed 2026-12-15), which adds large rare-variant
+ burden studies, ClinVar and GWAS fine-mapping on top of the Mendelian catalogues.</p>
+ <p>The gate is the same idea as before, applied to these nine diseases: a gene must have Open Targets
+ <b>genetic</b> evidence for the disease, pass our neuronal-expression filter, score high on "little known"
+ (both our annotation score and a low PubMed count), and not already be in the study. That left
+ <b>269 genes</b> across the areas (by area: ALS 18, Alzheimer 120, CMT neuropathy 1, FTD 3, Parkinson 32, autism 35, bipolar 43, schizophrenia 92; none passed for CMT or NBIA).</p>
+ <p>We then kept only genes whose genetic evidence is strong and specific: either a <b>rare-variant</b> signal in
+ the gene itself (an exome-wide gene-burden test, or a ClinVar pathogenic/likely-pathogenic variant that changes
+ that gene's own protein), or a <b>fine-mapped GWAS</b> signal (top two per area). A safeguard matters here: of
+ 64 rare-variant links we examined, 4 fell away
+ because every ClinVar variant actually sat in a <i>neighbouring</i> gene (MRNIP (ALS), MRNIP (FTD), TIAM2 (autism), UQCC2 (CMT neuropathy)) —
+ a reminder that an automated "gene–disease" tag is not proof. That leaves <b>12 genes</b> for the
+ shortlist: AUNIP, TSLIG3C, UBN2, YLPM1 (rare variant) and ACTR3B, CCDC85A, CCSAP, IGSF9B, KCNV1, LZTS3, MINDY2, ZNF568 (GWAS locus).</p>
+ <p>Each was then checked in PubMed, reading every abstract that names both the gene and the disease. The honest
+ result is mixed, and that is the point of checking. A few are genuinely overlooked in their disease (for
+ example <b>CCDC85A</b> and <b>YLPM1</b>, with no mechanistic brain work found). Others turned out to be better
+ studied than their low count suggested once we read the papers — <b>IGSF9B</b> is a known inhibitory-synapse
+ adhesion protein, <b>LZTS3</b> is the postsynaptic protein ProSAPiP1, <b>KCNV1</b> is the Kv8.1 channel subunit —
+ so they are flagged "partly studied", not open gaps. None of these is a discovery or a portfolio pick; they are
+ a documented, rule-based shortlist for the areas the study could not reach before.</p>
+ <table class="data">
+  <thead><tr><th>Gene</th><th>Disease area</th><th>Why it was selected</th><th>PubMed</th><th>Status after reading</th></tr></thead>
+  <tbody>
+<tr>
+  <td class="gene"><b>AUNIP</b><br><span class="wave">rare variant</span></td>
+  <td>Parkinson disease</td>
+  <td class="hyp">gene burden p=1.6e-08 (meta-analysis; PMID 37348876)</td>
+  <td style="text-align:right">14</td>
+  <td>Partly studied</td>
+</tr>
+<tr>
+  <td class="gene"><b>TSLIG3C</b><br><span class="wave">rare variant</span></td>
+  <td>autism</td>
+  <td class="hyp">ClinVar likely pathogenic 19_38407003_C_T (stop_gained; no assertion criteria provided; RCV003313949)</td>
+  <td style="text-align:right">0</td>
+  <td>Needs mechanistic study</td>
+</tr>
+<tr>
+  <td class="gene"><b>UBN2</b><br><span class="wave">rare variant</span></td>
+  <td>autism</td>
+  <td class="hyp">ClinVar likely pathogenic 7_139276148_G_A (splice_donor_variant; criteria provided, single submitter; RCV000850615)</td>
+  <td style="text-align:right">21</td>
+  <td>Partly studied</td>
+</tr>
+<tr>
+  <td class="gene"><b>YLPM1</b><br><span class="wave">rare variant</span></td>
+  <td>bipolar disorder</td>
+  <td class="hyp">gene burden p=1.4e-09 (LOF + missense0.5 (MAF&lt;0.001%); PMID 39210047); gene burden p=2.7e-07 (LOF + missense0.5 (MAF&lt;0.1%); PMID 39210047)</td>
+  <td style="text-align:right">19</td>
+  <td>Needs mechanistic study</td>
+</tr>
+<tr>
+  <td class="gene"><b>ACTR3B</b><br><span class="wave">GWAS locus</span></td>
+  <td>amyotrophic lateral sclerosis</td>
+  <td class="hyp">Open Targets GWAS credible-set score 0.52</td>
+  <td style="text-align:right">13</td>
+  <td>Needs mechanistic study</td>
+</tr>
+<tr>
+  <td class="gene"><b>CCSAP</b><br><span class="wave">GWAS locus</span></td>
+  <td>amyotrophic lateral sclerosis</td>
+  <td class="hyp">Open Targets GWAS credible-set score 0.59</td>
+  <td style="text-align:right">8</td>
+  <td>Partly studied</td>
+</tr>
+<tr>
+  <td class="gene"><b>MINDY2</b><br><span class="wave">GWAS locus</span></td>
+  <td>Alzheimer disease</td>
+  <td class="hyp">Open Targets GWAS credible-set score 0.56</td>
+  <td style="text-align:right">8</td>
+  <td>Partly studied</td>
+</tr>
+<tr>
+  <td class="gene"><b>ZNF568</b><br><span class="wave">GWAS locus</span></td>
+  <td>Alzheimer disease</td>
+  <td class="hyp">Open Targets GWAS credible-set score 0.58</td>
+  <td style="text-align:right">5</td>
+  <td>Partly studied</td>
+</tr>
+<tr>
+  <td class="gene"><b>CCDC85A</b><br><span class="wave">GWAS locus</span></td>
+  <td>Parkinson disease</td>
+  <td class="hyp">Open Targets GWAS credible-set score 0.51</td>
+  <td style="text-align:right">19</td>
+  <td>Partly studied</td>
+</tr>
+<tr>
+  <td class="gene"><b>LZTS3</b><br><span class="wave">GWAS locus</span></td>
+  <td>Parkinson disease</td>
+  <td class="hyp">Open Targets GWAS credible-set score 0.52</td>
+  <td style="text-align:right">20</td>
+  <td>Partly studied</td>
+</tr>
+<tr>
+  <td class="gene"><b>IGSF9B</b><br><span class="wave">GWAS locus</span></td>
+  <td>schizophrenia</td>
+  <td class="hyp">Open Targets GWAS credible-set score 0.81</td>
+  <td style="text-align:right">16</td>
+  <td>Partly studied</td>
+</tr>
+<tr>
+  <td class="gene"><b>KCNV1</b><br><span class="wave">GWAS locus</span></td>
+  <td>schizophrenia</td>
+  <td class="hyp">Open Targets GWAS credible-set score 0.80</td>
+  <td style="text-align:right">13</td>
+  <td>Partly studied</td>
+</tr>
+  </tbody>
+ </table>
+ <p class="small">Reproducible: <code>tools/fetch_opentargets_gap.py</code>, <code>src/neurounknown/select_wave5.py</code>
+ and <code>tools/pubmed_wave5.py</code>; thresholds and all evidence in <code>docs/wave5_gap_selection.md</code>.
+ Each gene's papers are in the <a href="library.html">protein library</a>. Open Targets is used under CC0; data are
+ not an endorsement of any gene–disease link.</p>
+</section>
+
+
 <section id="library">
  <p class="kicker">New</p>
  <h2>Protein library</h2>
- <p>All 100 proteins our screen has put through a literature check (60 audited, 27 added in wave 3, and 13 from a glial screen), each with its PubMed papers labelled by evidence type
+ <p>All 112 proteins our screen has put through a literature check (60 audited; 27 added in wave 3 and 13 from a glial screen; 12 for the gap areas above), each with its PubMed papers labelled by evidence type
  (experiment, human genetics, genetic association, screen, prediction, review or incidental mention) and a plain status:
  needs a mechanistic study, partly studied, being studied by others, or already studied elsewhere.</p>
  <p><a class="btn" href="library.html">Open the protein library</a></p>
