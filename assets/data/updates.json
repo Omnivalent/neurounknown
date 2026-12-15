@@ -1,16 +1,91 @@
 {
- "checked": "2026-12-08T22:32+00:00",
- "checked_local": "08 Dec 2026, 23:28 CET",
+ "checked": "2026-12-15T11:30+00:00",
+ "checked_local": "15 Dec 2026, 12:25 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 6 gene counts changed; 0 flag(s) removed; 7 new records listed. 184 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 55 gene counts changed; 0 flag(s) removed; 14 new records listed. 117 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 9,
- "new_in_our_diseases_24h": 184,
+ "records_in_topics": 14,
+ "new_in_our_diseases_24h": 117,
  "count_changes": [
+  {
+   "gene": "ACTL6B",
+   "before": 28,
+   "now": 30
+  },
+  {
+   "gene": "ANKLE2",
+   "before": 35,
+   "now": 37
+  },
+  {
+   "gene": "ASCC3",
+   "before": 52,
+   "now": 53
+  },
+  {
+   "gene": "ATP6V0A1",
+   "before": 55,
+   "now": 57
+  },
+  {
+   "gene": "BRWD3",
+   "before": 43,
+   "now": 44
+  },
+  {
+   "gene": "CDH15",
+   "before": 58,
+   "now": 59
+  },
+  {
+   "gene": "CERT1",
+   "before": 36,
+   "now": 37
+  },
   {
    "gene": "CFAP410",
    "before": 23,
    "now": 24
+  },
+  {
+   "gene": "CLIC2",
+   "before": 60,
+   "now": 61
+  },
+  {
+   "gene": "CSTF2",
+   "before": 57,
+   "now": 58
+  },
+  {
+   "gene": "DHX30",
+   "before": 45,
+   "now": 47
+  },
+  {
+   "gene": "DMXL2",
+   "before": 55,
+   "now": 56
+  },
+  {
+   "gene": "EEFSEC",
+   "before": 53,
+   "now": 54
+  },
+  {
+   "gene": "FAM120A",
+   "before": 29,
+   "now": 30
+  },
+  {
+   "gene": "FRRS1L",
+   "before": 20,
+   "now": 21
+  },
+  {
+   "gene": "HIVEP2",
+   "before": 58,
+   "now": 59
   },
   {
    "gene": "LAS1L",
@@ -18,14 +93,104 @@
    "now": 28
   },
   {
+   "gene": "LIPT2",
+   "before": 32,
+   "now": 33
+  },
+  {
+   "gene": "LMAN2L",
+   "before": 18,
+   "now": 19
+  },
+  {
+   "gene": "MAST3",
+   "before": 44,
+   "now": 45
+  },
+  {
+   "gene": "METTL23",
+   "before": 24,
+   "now": 25
+  },
+  {
+   "gene": "NCAPD2",
+   "before": 49,
+   "now": 50
+  },
+  {
+   "gene": "NCAPD3",
+   "before": 36,
+   "now": 37
+  },
+  {
+   "gene": "NCDN",
+   "before": 45,
+   "now": 47
+  },
+  {
+   "gene": "NEXMIF",
+   "before": 49,
+   "now": 50
+  },
+  {
+   "gene": "OTUD7A",
+   "before": 40,
+   "now": 42
+  },
+  {
+   "gene": "PI4K2A",
+   "before": 54,
+   "now": 55
+  },
+  {
+   "gene": "PPFIBP1",
+   "before": 44,
+   "now": 45
+  },
+  {
    "gene": "PPP1R21",
    "before": 27,
    "now": 28
   },
   {
+   "gene": "PRKAR1B",
+   "before": 50,
+   "now": 51
+  },
+  {
    "gene": "PRSS12",
-   "before": 43,
+   "before": 42,
    "now": 44
+  },
+  {
+   "gene": "PSMD12",
+   "before": 56,
+   "now": 57
+  },
+  {
+   "gene": "PYCR2",
+   "before": 58,
+   "now": 62
+  },
+  {
+   "gene": "QRICH1",
+   "before": 37,
+   "now": 38
+  },
+  {
+   "gene": "RSRC1",
+   "before": 31,
+   "now": 32
+  },
+  {
+   "gene": "SARS1",
+   "before": 47,
+   "now": 48
+  },
+  {
+   "gene": "SCAF4",
+   "before": 31,
+   "now": 32
   },
   {
    "gene": "SLC25A19",
@@ -36,61 +201,196 @@
    "gene": "SLC25A22",
    "before": 43,
    "now": 44
+  },
+  {
+   "gene": "SLC9A7",
+   "before": 20,
+   "now": 21
+  },
+  {
+   "gene": "SPOUT1",
+   "before": 9,
+   "now": 10
+  },
+  {
+   "gene": "SRPK3",
+   "before": 33,
+   "now": 34
+  },
+  {
+   "gene": "TAF8",
+   "before": 23,
+   "now": 24
+  },
+  {
+   "gene": "TANC2",
+   "before": 45,
+   "now": 46
+  },
+  {
+   "gene": "TECR",
+   "before": 37,
+   "now": 38
+  },
+  {
+   "gene": "TRAPPC10",
+   "before": 14,
+   "now": 15
+  },
+  {
+   "gene": "TRMT1",
+   "before": 26,
+   "now": 27
+  },
+  {
+   "gene": "TTC5",
+   "before": 26,
+   "now": 28
+  },
+  {
+   "gene": "TTI1",
+   "before": 54,
+   "now": 55
+  },
+  {
+   "gene": "TUBGCP6",
+   "before": 22,
+   "now": 23
+  },
+  {
+   "gene": "UFSP2",
+   "before": 55,
+   "now": 57
+  },
+  {
+   "gene": "VPS50",
+   "before": 11,
+   "now": 12
+  },
+  {
+   "gene": "ZNF699",
+   "before": 13,
+   "now": 14
+  },
+  {
+   "gene": "ZNF711",
+   "before": 31,
+   "now": 32
+  },
+  {
+   "gene": "ZSWIM6",
+   "before": 29,
+   "now": 30
   }
  ],
  "unflagged": [],
  "new_papers": [
   {
-   "pmid": "43152665",
+   "pmid": "43186250",
    "topic": "Selected journals",
-   "title": "Icerguastat in bulbar-onset amyotrophic lateral sclerosis: an exploratory phase 2 study of safety and biomarkers.",
+   "title": "LARGE-PD genome-wide association study and admixture mapping identify new loci in Parkinson's disease.",
    "journal": "Brain",
-   "date": "2026 Dec 8"
+   "date": "2026 Dec 14"
   },
   {
-   "pmid": "43149784",
+   "pmid": "43183191",
    "topic": "Selected journals",
-   "title": "A potential mechanism for sex bias in autism spectrum disorder.",
-   "journal": "Nat Genet",
-   "date": "2026 Dec 7"
+   "title": "Metoclopramide-Induced Parkinsonism.",
+   "journal": "N Engl J Med",
+   "date": "2026 Dec 12"
   },
   {
-   "pmid": "43150867",
-   "topic": "CFAP410",
-   "title": "Primary cilia in motor neuron diseases: amyotrophic lateral sclerosis and spinal muscular atrophy.",
-   "journal": "Brain",
-   "date": "2026 Dec 8"
-  },
-  {
-   "pmid": "43150960",
-   "topic": "LAS1L",
-   "title": "YM155 inhibits ribosome biogenesis and suppresses breast cancer cell growth by inhibiting USP36 and inducing ribotoxic stress response.",
-   "journal": "iScience",
-   "date": "2026 Dec 22"
-  },
-  {
-   "pmid": "43146280",
-   "topic": "PPP1R21",
-   "title": "Late-presenting Leigh disease with catastrophic brainstem failure and central apnea: a case report.",
-   "journal": "Oxf Med Case Reports",
+   "pmid": "43185799",
+   "topic": "ATP6V0A1",
+   "title": "Abstract Supplement: Biomarkers.",
+   "journal": "Alzheimers Dement",
    "date": "2026 Dec"
   },
   {
-   "pmid": "43147452",
-   "topic": "PRSS12",
-   "title": "High-Altitude Hypoxia Limits the Neuroprotective Efficacy of PRSS12: From Proteomic Screening and Clinical Validation to a Mechanistic Mouse Study.",
-   "journal": "Neurochem Res",
-   "date": "2026 Dec 7"
+   "pmid": "43183685",
+   "topic": "CDH15",
+   "title": "Abstract Supplement: Biomarkers.",
+   "journal": "Alzheimers Dement",
+   "date": "2026 Dec"
   },
   {
-   "pmid": "43149548",
-   "topic": "SLC25A19",
-   "title": "Mitochondrial carrier family (SLC25): bridging mitochondrial metabolism and therapeutic innovation in colorectal cancer.",
-   "journal": "Acta Biochim Biophys Sin (Shanghai)",
-   "date": "2026 Dec 3"
+   "pmid": "43178122",
+   "topic": "MAST3",
+   "title": "Integrative phosphoproteomic mapping of site-specific co-regulation networks of STK26 (MST4).",
+   "journal": "Front Syst Biol",
+   "date": "2026"
+  },
+  {
+   "pmid": "43173819",
+   "topic": "METTL23",
+   "title": "METTL23-Mediated Chromatin Remodeling Drives Hepatocellular Carcinoma Progression and Is Targetable by Solasodine.",
+   "journal": "Cancers (Basel)",
+   "date": "2026 Nov 25"
+  },
+  {
+   "pmid": "43184295",
+   "topic": "NCDN",
+   "title": "Abstract Supplement: Biomarkers.",
+   "journal": "Alzheimers Dement",
+   "date": "2026 Dec"
+  },
+  {
+   "pmid": "43181246",
+   "topic": "PYCR2",
+   "title": "Sacral neuromodulation alleviates interstitial cystitis in rats by targeting a glutamate-proline-glutathione metabolic axis through PYCR2 and CUL2-associated MGST3 regulation to mitigate mitochondrial oxidative stress.",
+   "journal": "Redox Biol",
+   "date": "2026 Dec 10"
+  },
+  {
+   "pmid": "43176210",
+   "topic": "SARS1",
+   "title": "Integrated Analysis of Acute Sorafenib Response and Acquired Resistance Transcriptomes Identifies Early Resistance-Associated Genes and Their Prognostic Significance in Hepatocellular Carcinoma.",
+   "journal": "Int J Mol Sci",
+   "date": "2026 Nov 27"
+  },
+  {
+   "pmid": "43177051",
+   "topic": "TECR",
+   "title": "Reference-Conditioned Deviation Learning with Sparse Evidence Bottleneck for Multimodal Cross-Border Risk Sensing.",
+   "journal": "Sensors (Basel)",
+   "date": "2026 Nov 25"
+  },
+  {
+   "pmid": "43185953",
+   "topic": "Self-disorders",
+   "title": "Anomalous Self-Experience in Cannabis-Associated First-Episode Psychosis: a Comparative Phenomenological Study with First-Episode Schizophrenia-Spectrum Psychosis.",
+   "journal": "Schizophr Bull",
+   "date": "2026 Oct 27"
+  },
+  {
+   "pmid": "43185936",
+   "topic": "Schizophrenia genetics",
+   "title": "Population- and Lethality-Specific Polygenic Risk Scores for Suicidality Show Improved Association of Suicidal Behavior in Schizophrenia.",
+   "journal": "Schizophr Bull",
+   "date": "2026 Oct 27"
+  },
+  {
+   "pmid": "43179290",
+   "topic": "Schizophrenia genetics",
+   "title": "Mendelian Randomization and Multi-Omics Prioritize CTSS with Enriched Microglial Expression as a Candidate Risk Gene for Schizophrenia.",
+   "journal": "Schizophr Bull",
+   "date": "2026 Oct 27"
+  },
+  {
+   "pmid": "43186979",
+   "topic": "ALS genetics",
+   "title": "Amyotrophic lateral sclerosis at the intersection of genetics, environment, and infection.",
+   "journal": "Neurobiol Dis",
+   "date": "2026 Dec 14"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-15",
+   "changes": 55,
+   "new": 14,
+   "diseases_24h": 117
+  },
   {
    "date": "2026-12-08",
    "changes": 6,
