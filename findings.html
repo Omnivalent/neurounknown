@@ -473,13 +473,20 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
  <b>genetic</b> evidence for the disease, pass our neuronal-expression filter, score high on "little known"
  (both our annotation score and a low PubMed count), and not already be in the study. That left
  <b>269 genes</b> across the areas (by area: ALS 18, Alzheimer 120, CMT neuropathy 1, FTD 3, Parkinson 32, autism 35, bipolar 43, schizophrenia 92; none passed for CMT or NBIA).</p>
+ <p>The two empty areas are a result in themselves, not a failure of the search. When we looked, the neuronal,
+ genetically-supported genes for <b>Charcot-Marie-Tooth neuropathy</b> turned out to be almost all <i>already well
+ studied</i> — the classic disease genes (GDAP1, NEFL, MFN2, GARS1, DYNC1H1 and the like, each with hundreds of
+ papers) — so an "overlooked gene" filter correctly finds nothing left to add; and <b>NBIA</b> has only a handful
+ of neuronal risk genes at all, the main ones already known. These two diseases' neuronal genetics is mature.</p>
  <p>We then kept only genes whose genetic evidence is strong and specific: either a <b>rare-variant</b> signal in
  the gene itself (an exome-wide gene-burden test, or a ClinVar pathogenic/likely-pathogenic variant that changes
  that gene's own protein), or a <b>fine-mapped GWAS</b> signal (top two per area). A safeguard matters here: of
  64 rare-variant links we examined, 4 fell away
  because every ClinVar variant actually sat in a <i>neighbouring</i> gene (MRNIP (ALS), MRNIP (FTD), TIAM2 (autism), UQCC2 (CMT neuropathy)) —
  a reminder that an automated "gene–disease" tag is not proof. That leaves <b>12 genes</b> for the
- shortlist: AUNIP, TSLIG3C, UBN2, YLPM1 (rare variant) and ACTR3B, CCDC85A, CCSAP, IGSF9B, KCNV1, LZTS3, MINDY2, ZNF568 (GWAS locus).</p>
+ shortlist: AUNIP, TSLIG3C, UBN2, YLPM1 (rare variant) and ACTR3B, CCDC85A, CCSAP, IGSF9B, KCNV1, LZTS3, MINDY2, ZNF568 (GWAS locus). For the GWAS picks, Open Targets'
+ locus-to-gene model rates our gene as the likely causal one at its locus for seven of the eight (score 0.73–0.97;
+ MINDY2 lower, 0.65) — the model's best guess, though still a prediction that needs brain-eQTL confirmation.</p>
  <p>Each was then checked in PubMed, reading every abstract that names both the gene and the disease. The honest
  result is mixed, and that is the point of checking. A few are genuinely overlooked in their disease (for
  example <b>CCDC85A</b> and <b>YLPM1</b>, with no mechanistic brain work found). Others turned out to be better
