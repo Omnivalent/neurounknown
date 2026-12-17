@@ -1,50 +1,89 @@
 {
- "checked": "2026-12-16T20:23+00:00",
- "checked_local": "16 Dec 2026, 21:20 CET",
+ "checked": "2026-12-17T17:17+00:00",
+ "checked_local": "17 Dec 2026, 18:15 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 7 gene counts changed; 0 flag(s) removed; 12 new records listed. 245 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 5 gene counts changed; 0 flag(s) removed; 9 new records listed. 254 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 12,
- "new_in_our_diseases_24h": 245,
+ "records_in_topics": 9,
+ "new_in_our_diseases_24h": 254,
  "count_changes": [
   {
-   "gene": "EXOSC5",
-   "before": 34,
-   "now": 35
+   "gene": "BRWD3",
+   "before": 44,
+   "now": 43
   },
   {
-   "gene": "HIVEP2",
-   "before": 59,
-   "now": 60
+   "gene": "PRSS12",
+   "before": 44,
+   "now": 43
   },
   {
-   "gene": "LNPK",
-   "before": 12,
-   "now": 13
+   "gene": "RSRC1",
+   "before": 32,
+   "now": 31
   },
   {
-   "gene": "RBSN",
-   "before": 25,
-   "now": 26
+   "gene": "TMX2",
+   "before": 49,
+   "now": 50
   },
   {
-   "gene": "TANC2",
-   "before": 46,
-   "now": 47
-  },
-  {
-   "gene": "TCF20",
-   "before": 59,
-   "now": 60
-  },
-  {
-   "gene": "THOC2",
-   "before": 46,
-   "now": 47
+   "gene": "UFSP2",
+   "before": 57,
+   "now": 56
   }
  ],
  "unflagged": [],
  "new_papers": [
+  {
+   "pmid": "43198569",
+   "topic": "Selected journals",
+   "title": "England's ADHD and autism prevalence review: key messages.",
+   "journal": "Lancet Psychiatry",
+   "date": "2027 Jan"
+  },
+  {
+   "pmid": "43198560",
+   "topic": "Selected journals",
+   "title": "Alzheimer's disease prevention: planning for success.",
+   "journal": "Lancet Neurol",
+   "date": "2027 Jan"
+  },
+  {
+   "pmid": "43198543",
+   "topic": "Selected journals",
+   "title": "A balancing act for amyotrophic lateral sclerosis research.",
+   "journal": "Lancet Neurol",
+   "date": "2027 Jan"
+  },
+  {
+   "pmid": "43199634",
+   "topic": "Selected journals",
+   "title": "Prenatal stress induces depression-like behaviors through epigenetic repression of galanin type 2 receptor in the ventral hippocampus of offspring rats.",
+   "journal": "Mol Psychiatry",
+   "date": "2026 Dec 16"
+  },
+  {
+   "pmid": "43199574",
+   "topic": "Selected journals",
+   "title": "TDP-43 toxic gain of function links ALS, FTD and Alzheimer's disease via mis-splicing.",
+   "journal": "Nature",
+   "date": "2026 Dec 16"
+  },
+  {
+   "pmid": "43199540",
+   "topic": "Selected journals",
+   "title": "Gene therapy improves signs of a severe genetic form of autism in animal models.",
+   "journal": "Nature",
+   "date": "2026 Dec 16"
+  },
+  {
+   "pmid": "43197459",
+   "topic": "Selected journals",
+   "title": "Inflammatory and Anhedonic Response to Immune Challenge in Major Depression: A Randomized Clinical Trial.",
+   "journal": "JAMA Psychiatry",
+   "date": "2026 Dec 16"
+  },
   {
    "pmid": "43187732",
    "topic": "Selected journals",
@@ -53,84 +92,20 @@
    "date": "2026 Dec 14"
   },
   {
-   "pmid": "43186250",
-   "topic": "Selected journals",
-   "title": "LARGE-PD genome-wide association study and admixture mapping identify new loci in Parkinson's disease.",
-   "journal": "Brain",
-   "date": "2026 Dec 14"
-  },
-  {
-   "pmid": "43183191",
-   "topic": "Selected journals",
-   "title": "Metoclopramide-Induced Parkinsonism.",
-   "journal": "N Engl J Med",
-   "date": "2026 Dec 12"
-  },
-  {
-   "pmid": "43189174",
-   "topic": "EXOSC5",
-   "title": "EXOSC5 promotes malignant behavior and PD-L1-associated immune evasion in cervical cancer cells through regulation of PDIA6.",
-   "journal": "Front Oncol",
+   "pmid": "43201322",
+   "topic": "TMX2",
+   "title": "The effects of cadmium exposure and/or Aronia melanocarpa L. berries extract supplementation on the thioredoxin system in a female rat experimental model.",
+   "journal": "Front Pharmacol",
    "date": "2026"
-  },
-  {
-   "pmid": "43190733",
-   "topic": "HIVEP2",
-   "title": "HIVEP2 regulates beta cell susceptibility to inflammatory stress through TNFRSF14-CLIC4 signalling in primary human islets.",
-   "journal": "Diabetologia",
-   "date": "2026 Dec 15"
-  },
-  {
-   "pmid": "43189381",
-   "topic": "LNPK",
-   "title": "SSR fluorescence-based development of molecular identification cards using core germplasm broomcorn millet (Panicum miliaceum L.) from Northwestern China agroecologies.",
-   "journal": "Front Plant Sci",
-   "date": "2026"
-  },
-  {
-   "pmid": "43195699",
-   "topic": "RBSN",
-   "title": "Diagnosing degradation mechanisms in lead-free RbSn(0.5)Ge(0.5)I(3) perovskite solar cells using temperature- and light-dependent open-circuit voltage measurements with interpretable machine learning.",
-   "journal": "RSC Adv",
-   "date": "2026 Dec 15"
-  },
-  {
-   "pmid": "43193657",
-   "topic": "TCF20",
-   "title": "Therapeutic targeting of the SLC39A13-AS1/TCF20/RUNX1 axis inhibits glutamine metabolism and ovarian cancer progression.",
-   "journal": "Cell Mol Life Sci",
-   "date": "2026 Sep 25"
-  },
-  {
-   "pmid": "43188224",
-   "topic": "THOC2",
-   "title": "XIST Self-regulates its association with THOC2 and the nuclear epigenetic machinery via miR-186 in Alzheimer's disease.",
-   "journal": "Cell Commun Signal",
-   "date": "2026 Sep 23"
-  },
-  {
-   "pmid": "43185953",
-   "topic": "Self-disorders",
-   "title": "Anomalous Self-Experience in Cannabis-Associated First-Episode Psychosis: a Comparative Phenomenological Study with First-Episode Schizophrenia-Spectrum Psychosis.",
-   "journal": "Schizophr Bull",
-   "date": "2026 Oct 27"
-  },
-  {
-   "pmid": "43185936",
-   "topic": "Schizophrenia genetics",
-   "title": "Population- and Lethality-Specific Polygenic Risk Scores for Suicidality Show Improved Association of Suicidal Behavior in Schizophrenia.",
-   "journal": "Schizophr Bull",
-   "date": "2026 Oct 27"
-  },
-  {
-   "pmid": "43186979",
-   "topic": "ALS genetics",
-   "title": "Amyotrophic lateral sclerosis at the intersection of genetics, environment, and infection.",
-   "journal": "Neurobiol Dis",
-   "date": "2026 Dec 14"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-17",
+   "changes": 5,
+   "new": 9,
+   "diseases_24h": 254
+  },
   {
    "date": "2026-12-16",
    "changes": 7,
