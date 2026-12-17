@@ -172,7 +172,7 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
 <div class="toc" id="toc"><div class="wrap">
  <a href="#overview">Overview</a><a href="#screen">Method</a><a href="#candidates">Candidates</a><a href="#lead">Lead</a>
  <a href="#c11orf87">C11orf87</a><a href="#structures">3D</a><a href="#biology">Biology</a><a href="#missing">Gaps</a>
- <a href="#gaps5">Gap areas</a><a href="#library">Library</a><a href="#reviews">Reviews</a><a href="#downloads">Reports</a>
+ <a href="#gaps5">Gap areas</a><a href="#library">Library</a><a href="#reviews">Reviews</a><a href="#tumours">Tumours</a><a href="#downloads">Reports</a>
 </div></div>
 </header><div class="fb-bar" id="nuFb"><div class="wrap fb-row"><span class="fb-t">Help improve NeuroUnknown: tell us what is wrong, unclear or missing.</span><button type="button" class="fb-btn" id="fbOpen" aria-expanded="false" aria-controls="fbPanel">Give feedback</button></div><div class="wrap fb-panel" id="fbPanel" hidden><label class="fb-l" for="fbText">Your feedback</label><textarea id="fbText" rows="4" maxlength="2000" placeholder="What is wrong, unclear or missing? If something is incorrect, what should it say (with a source if you have one)?"></textarea><div class="fb-sel"><label class="fb-l">How useful is this page? <select id="fbRate"><option value="">Choose</option><option value="5">5 - Very useful</option><option value="4">4 - Useful</option><option value="3">3 - OK</option><option value="2">2 - Not very useful</option><option value="1">1 - Not useful</option></select></label><label class="fb-l">You are (optional) <select id="fbRole"><option value="">Choose</option><option>Medical student</option><option>Physician</option><option>Researcher</option><option>Other student</option><option>Patient or family member</option><option>Other</option></select></label></div><p class="fb-note">Your feedback opens as a <b>public</b> GitHub issue (a free GitHub account is needed); you can review it before posting. Please do not include personal, health or patient information.</p><div class="fb-act"><button type="button" class="fb-btn" id="fbSend">Continue on GitHub &rarr;</button><button type="button" class="fb-x" id="fbCancel">Cancel</button></div><p class="fb-msg" id="fbMsg" role="status" aria-live="polite"></p></div></div>
 
@@ -608,6 +608,39 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
  <p><a class="btn" href="reviews.html">Read the reviews</a></p>
 </section>
 
+<section id="tumours">
+ <p class="kicker">New — December 2026</p>
+ <h2>A companion search: brain &amp; CNS tumours</h2>
+ <p>A separate module from the main (neuronal) screen. Brain and spinal-cord tumours arise mostly from glial and
+ progenitor cells, so the neuronal filter does not apply; instead we used public cancer genetics
+ (<b>Open Targets</b>), PubMed and the <b>2021 WHO classification</b> to do two things: map the <b>established
+ drivers</b> of each tumour family, and — separately — shortlist proteins that genetics implicates yet almost no
+ one has studied. Every protein was checked against the primary literature before naming it.</p>
+ <div class="caution">
+  <b>Nearest-gene is not causal.</b> A gene can sit at a tumour-risk signal simply because a DNA change lies
+  <i>near</i> it. Our clearest example: the mystery gene <b>C2orf80</b> scores top at a glioma risk locus but lies
+  only ~70&nbsp;kb from <b>IDH1</b>, the most important glioma gene — so that signal almost certainly belongs to
+  IDH1. We flag this rather than oversell C2orf80. No discovery claims; these are leads to check, not conclusions.
+ </div>
+ <p><b>The overlooked leads.</b> At glioma risk loci: <b>HEATR3, VTI1A, ZBTB16</b> (barely studied in glioma).
+ From an independent Mendelian-randomisation study (Thornton 2025): <b>CEP192, FAIM</b>. A recurrently-mutated,
+ under-studied medulloblastoma chromatin regulator: <b>ZMYM3</b>. Under-studied structural-driver proteins behind
+ recently named tumour types: <b>PLAGL1, PLAGL2, PATZ1</b>.</p>
+ <p><b>Challenged by outside review.</b> Two independent AI systems (Grok and ChatGPT) reviewed a draft; their
+ comments were treated as leads and re-verified in PubMed. As a result we removed <b>STAG2</b> and <b>KBTBD4</b>
+ from the shortlist (both already have solid recent lab work — they are "known", not overlooked), demoted C2orf80
+ as above, softened unsupported claims, added several missing WHO entities — and <b>kept ZBTB16</b> against a
+ reviewer's push to drop it, because the literature did not support the claim that it is already well studied.</p>
+ <div class="dl">
+  <a href="assets/reports/NeuroUnknown_CNS_tumor_public.pdf">
+   <b>Tumours — plain-language summary (PDF)</b>
+   <span>3 pages, for a general audience. The known map, the overlooked leads, and what review changed.</span></a>
+  <a href="assets/reports/NeuroUnknown_CNS_tumor_detailed.pdf">
+   <b>Tumours — detailed, referenced report (PDF)</b>
+   <span>9 pages. Method, honest limits, the WHO-family landscape, the shortlist by track, and 18 references with PMIDs/DOIs.</span></a>
+ </div>
+</section>
+
 <div class="note"><b>In one line:</b> out of ~19,000 human genes, a careful, honest filter points to a
  handful of overlooked brain proteins worth a real experiment, and TMEM222 is first in line. Nothing here is a
  discovery: these are the best-justified next experiments, chosen from public data.</div>
@@ -622,6 +655,12 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
   <a href="assets/reports/NeuroUnknown_detailed_report.pdf">
    <b>Detailed technical report (PDF)</b>
    <span>16 pages. Methods, the full PubMed audit with DOIs, per-gene findings, the C11orf87 analysis.</span></a>
+  <a href="assets/reports/NeuroUnknown_CNS_tumor_public.pdf">
+   <b>Brain &amp; CNS tumours — plain-language summary (PDF)</b>
+   <span>3 pages. The companion tumour search: the known map and the overlooked leads.</span></a>
+  <a href="assets/reports/NeuroUnknown_CNS_tumor_detailed.pdf">
+   <b>Brain &amp; CNS tumours — detailed report (PDF)</b>
+   <span>9 pages. WHO-family landscape, the shortlist by track, honest limits, 18 references with PMIDs/DOIs.</span></a>
  </div>
 </section>
 
