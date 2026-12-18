@@ -1,36 +1,36 @@
 {
- "checked": "2026-12-17T17:17+00:00",
- "checked_local": "17 Dec 2026, 18:15 CET",
+ "checked": "2026-12-18T16:52+00:00",
+ "checked_local": "18 Dec 2026, 17:49 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 5 gene counts changed; 0 flag(s) removed; 9 new records listed. 254 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 5 gene counts changed; 0 flag(s) removed; 12 new records listed. 1,184 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 9,
- "new_in_our_diseases_24h": 254,
+ "records_in_topics": 12,
+ "new_in_our_diseases_24h": 1184,
  "count_changes": [
   {
-   "gene": "BRWD3",
-   "before": 44,
-   "now": 43
+   "gene": "AGTPBP1",
+   "before": 53,
+   "now": 54
   },
   {
-   "gene": "PRSS12",
-   "before": 44,
-   "now": 43
+   "gene": "AHDC1",
+   "before": 60,
+   "now": 61
   },
   {
-   "gene": "RSRC1",
+   "gene": "DHX30",
+   "before": 47,
+   "now": 48
+  },
+  {
+   "gene": "SCAF4",
    "before": 32,
-   "now": 31
+   "now": 33
   },
   {
-   "gene": "TMX2",
-   "before": 49,
-   "now": 50
-  },
-  {
-   "gene": "UFSP2",
-   "before": 57,
-   "now": 56
+   "gene": "SHQ1",
+   "before": 39,
+   "now": 40
   }
  ],
  "unflagged": [],
@@ -85,21 +85,48 @@
    "date": "2026 Dec 16"
   },
   {
-   "pmid": "43187732",
-   "topic": "Selected journals",
-   "title": "A multi-regional single-cell transcriptomic atlas of Parkinson's disease.",
-   "journal": "Nat Genet",
-   "date": "2026 Dec 14"
+   "pmid": "43203390",
+   "topic": "AGTPBP1",
+   "title": "A Review of Climbing Responses in Cerebellar Atrophy and their Therapeutic Potential.",
+   "journal": "Cerebellum",
+   "date": "2026 Dec 17"
   },
   {
-   "pmid": "43201322",
-   "topic": "TMX2",
-   "title": "The effects of cadmium exposure and/or Aronia melanocarpa L. berries extract supplementation on the thioredoxin system in a female rat experimental model.",
-   "journal": "Front Pharmacol",
-   "date": "2026"
+   "pmid": "43206671",
+   "topic": "AHDC1",
+   "title": "Genomic signatures of diversity, adaptation and selection in indigenous Central Plains cattle in China.",
+   "journal": "BMC Genomics",
+   "date": "2026 Sep 29"
+  },
+  {
+   "pmid": "43206397",
+   "topic": "DHX30",
+   "title": "ZC3HAV1 promotes osteosarcoma metastasis through TSC1 mRNA destabilization and mTORC1 pathway activation.",
+   "journal": "Cell Death Dis",
+   "date": "2026 Sep 29"
+  },
+  {
+   "pmid": "43207229",
+   "topic": "SCAF4",
+   "title": "Proteomic and Metabolomic Sequencing Reveals the Regulatory Mechanism of circCOL1A1 in High-Quality Brush Hair Formation in Yangtze River Delta White Goats.",
+   "journal": "Anim Biosci",
+   "date": "2026 Dec 16"
+  },
+  {
+   "pmid": "43205850",
+   "topic": "SHQ1",
+   "title": "Shared genomic alterations in different components of composite pheochromocytoma/paraganglioma-ganglioneuroma: a clinicopathological and molecular study.",
+   "journal": "Hum Pathol",
+   "date": "2026 Dec 17"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-18",
+   "changes": 5,
+   "new": 12,
+   "diseases_24h": 1184
+  },
   {
    "date": "2026-12-17",
    "changes": 5,
