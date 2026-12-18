@@ -2,7 +2,7 @@
 <html lang="fr" data-page-lang="fr" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-jPnT+ycfbRjUSJP1dRYrhWR5bZurokbQ7a5qUnx2SnI=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-bCApN+HG1mC5/MKTI9BjoE+ilT/11WDFtnDY3gQOVxc=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -68,7 +68,7 @@ main#app{min-height:calc(100vh - 60px)}
 html[data-layout="phone"] .vhead{padding:26px 0 16px}
 
 /* HOME */
-.hero{padding:44px 0 0}
+.hero{padding:44px 0 0}.hero{position:relative;isolation:isolate}html[data-theme="dark"] .hero::before{content:"";position:absolute;top:0;right:0;width:min(56%,760px);height:100%;background:url(assets/img/hero_bg.webp) right center/cover no-repeat;opacity:.2;z-index:-1;pointer-events:none;-webkit-mask-image:radial-gradient(130% 115% at 100% 0,#000 26%,transparent 72%);mask-image:radial-gradient(130% 115% at 100% 0,#000 26%,transparent 72%)}html[data-theme="dark"][data-layout="phone"] .hero::before{opacity:0}
 html[data-layout="phone"] .hero{padding:22px 0 0}
 .hero-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:40px;align-items:end}
 html[data-layout="phone"] .hero-top{grid-template-columns:minmax(0,1fr);gap:4px}
@@ -851,6 +851,10 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
 <link rel="stylesheet" href="assets/css/site.css">
 <script src="assets/js/i18n.js" defer></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%2314161b%27/%3E%3Cpath d=%27M10 5c0 8 12 14 12 22M22 5c0 8-12 14-12 22%27 stroke=%27%23f5b544%27 stroke-width=%272.6%27 fill=%27none%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#14161b">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
 <script type="importmap">{"imports":{"three":"./assets/js/three/three.module.min.js"}}</script>
 <script type="module" src="assets/js/brain3d.js"></script>
 </head>
@@ -1436,7 +1440,7 @@ function structHTML(id){ var s=A.structures[id]; if(!s) return regionHTML(id); v
 
 /* ---------------- slice viewer ---------------- */
 var SL={m:null,t:null,l:null,h:null,hn:0,pos:{ax:null,co:null,sa:null},loading:false};
-function slImg(src){ return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){ res(im); }; im.onerror=rej; im.src=src; }); }
+function slImg(src){ var webp=src.replace(/\.png$/,".webp"); return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){ res(im); }; im.onerror=function(){ if(webp===src){ rej(); return; } var p=new Image(); p.onload=function(){ res(p); }; p.onerror=rej; p.src=src; }; im.src=webp; }); }
 function slUnpack(im,X,Y,cols,out,z0,nz){ var c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; var x=c.getContext('2d',{willReadFrequently:true}); x.imageSmoothingEnabled=false; x.drawImage(im,0,0);
  var d=x.getImageData(0,0,c.width,c.height).data, W=c.width;
  for(var j=0;j<nz;j++){ var r0=Math.floor(j/cols)*Y, c0=(j%cols)*X, z=z0+j; for(var y=0;y<Y;y++){ var o=4*((r0+y)*W+c0), t=X*(y+Y*z); for(var xx=0;xx<X;xx++) out[t+xx]=d[o+4*xx]; } }

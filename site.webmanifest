@@ -1,0 +1,15 @@
+{
+  "name": "NeuroUnknown — 3D brain atlas",
+  "short_name": "NeuroUnknown",
+  "description": "A free, open 3D atlas of the brain and spinal cord for medical students and trainees.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14161b",
+  "theme_color": "#14161b",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
