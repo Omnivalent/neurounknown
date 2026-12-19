@@ -1,60 +1,58 @@
 {
- "checked": "2026-12-18T16:52+00:00",
- "checked_local": "18 Dec 2026, 17:49 CET",
+ "checked": "2026-12-19T16:00+00:00",
+ "checked_local": "19 Dec 2026, 16:57 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 5 gene counts changed; 0 flag(s) removed; 12 new records listed. 1,184 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 6 gene counts changed; 0 flag(s) removed; 8 new records listed. 122 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 12,
- "new_in_our_diseases_24h": 1184,
+ "records_in_topics": 8,
+ "new_in_our_diseases_24h": 122,
  "count_changes": [
   {
-   "gene": "AGTPBP1",
-   "before": 53,
-   "now": 54
+   "gene": "ATP6V0A1",
+   "before": 57,
+   "now": 56
   },
   {
-   "gene": "AHDC1",
+   "gene": "CDH15",
+   "before": 59,
+   "now": 58
+  },
+  {
+   "gene": "NCDN",
+   "before": 47,
+   "now": 46
+  },
+  {
+   "gene": "OTUD7A",
+   "before": 42,
+   "now": 43
+  },
+  {
+   "gene": "PGM2L1",
+   "before": 25,
+   "now": 26
+  },
+  {
+   "gene": "PSMC3",
    "before": 60,
    "now": 61
-  },
-  {
-   "gene": "DHX30",
-   "before": 47,
-   "now": 48
-  },
-  {
-   "gene": "SCAF4",
-   "before": 32,
-   "now": 33
-  },
-  {
-   "gene": "SHQ1",
-   "before": 39,
-   "now": 40
   }
  ],
  "unflagged": [],
  "new_papers": [
   {
-   "pmid": "43198569",
+   "pmid": "43212067",
    "topic": "Selected journals",
-   "title": "England's ADHD and autism prevalence review: key messages.",
-   "journal": "Lancet Psychiatry",
-   "date": "2027 Jan"
+   "title": "Casey's interim report on the adult social care system in England paints a familiar and depressing picture of a system that is not fit for purpose.",
+   "journal": "BMJ",
+   "date": "2026 Dec 18"
   },
   {
-   "pmid": "43198560",
+   "pmid": "43210524",
    "topic": "Selected journals",
-   "title": "Alzheimer's disease prevention: planning for success.",
-   "journal": "Lancet Neurol",
-   "date": "2027 Jan"
-  },
-  {
-   "pmid": "43198543",
-   "topic": "Selected journals",
-   "title": "A balancing act for amyotrophic lateral sclerosis research.",
-   "journal": "Lancet Neurol",
-   "date": "2027 Jan"
+   "title": "Agent Orange Exposure Linked to Parkinson Disease in US Veterans.",
+   "journal": "JAMA",
+   "date": "2026 Dec 18"
   },
   {
    "pmid": "43199634",
@@ -78,49 +76,34 @@
    "date": "2026 Dec 16"
   },
   {
-   "pmid": "43197459",
-   "topic": "Selected journals",
-   "title": "Inflammatory and Anhedonic Response to Immune Challenge in Major Depression: A Randomized Clinical Trial.",
-   "journal": "JAMA Psychiatry",
-   "date": "2026 Dec 16"
+   "pmid": "43211463",
+   "topic": "OTUD7A",
+   "title": "A novel homozygous OTUD7A variant (p.T595S) expands the clinical and genetic spectrum of OTUD7A-associated neurodevelopmental disorders.",
+   "journal": "Seizure",
+   "date": "2026 Dec 8"
   },
   {
-   "pmid": "43203390",
-   "topic": "AGTPBP1",
-   "title": "A Review of Climbing Responses in Cerebellar Atrophy and their Therapeutic Potential.",
-   "journal": "Cerebellum",
-   "date": "2026 Dec 17"
+   "pmid": "43213256",
+   "topic": "PGM2L1",
+   "title": "Neuronal PGM2L1 Modulates Seizure Susceptibility in Temporal Lobe Epilepsy.",
+   "journal": "CNS Neurosci Ther",
+   "date": "2026 Dec"
   },
   {
-   "pmid": "43206671",
-   "topic": "AHDC1",
-   "title": "Genomic signatures of diversity, adaptation and selection in indigenous Central Plains cattle in China.",
-   "journal": "BMC Genomics",
-   "date": "2026 Sep 29"
-  },
-  {
-   "pmid": "43206397",
-   "topic": "DHX30",
-   "title": "ZC3HAV1 promotes osteosarcoma metastasis through TSC1 mRNA destabilization and mTORC1 pathway activation.",
-   "journal": "Cell Death Dis",
-   "date": "2026 Sep 29"
-  },
-  {
-   "pmid": "43207229",
-   "topic": "SCAF4",
-   "title": "Proteomic and Metabolomic Sequencing Reveals the Regulatory Mechanism of circCOL1A1 in High-Quality Brush Hair Formation in Yangtze River Delta White Goats.",
-   "journal": "Anim Biosci",
-   "date": "2026 Dec 16"
-  },
-  {
-   "pmid": "43205850",
-   "topic": "SHQ1",
-   "title": "Shared genomic alterations in different components of composite pheochromocytoma/paraganglioma-ganglioneuroma: a clinicopathological and molecular study.",
-   "journal": "Hum Pathol",
-   "date": "2026 Dec 17"
+   "pmid": "43213204",
+   "topic": "PSMC3",
+   "title": "Abstract Supplement: Drug Development.",
+   "journal": "Alzheimers Dement",
+   "date": "2026 Dec"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-19",
+   "changes": 6,
+   "new": 8,
+   "diseases_24h": 122
+  },
   {
    "date": "2026-12-18",
    "changes": 5,
