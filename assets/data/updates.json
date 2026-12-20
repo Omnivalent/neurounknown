@@ -1,41 +1,16 @@
 {
- "checked": "2026-12-19T16:00+00:00",
- "checked_local": "19 Dec 2026, 16:57 CET",
+ "checked": "2026-12-20T16:15+00:00",
+ "checked_local": "20 Dec 2026, 17:13 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 6 gene counts changed; 0 flag(s) removed; 8 new records listed. 122 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 1 gene counts changed; 0 flag(s) removed; 5 new records listed. 101 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 8,
- "new_in_our_diseases_24h": 122,
+ "records_in_topics": 5,
+ "new_in_our_diseases_24h": 101,
  "count_changes": [
   {
-   "gene": "ATP6V0A1",
-   "before": 57,
-   "now": 56
-  },
-  {
-   "gene": "CDH15",
-   "before": 59,
-   "now": 58
-  },
-  {
-   "gene": "NCDN",
-   "before": 47,
-   "now": 46
-  },
-  {
-   "gene": "OTUD7A",
-   "before": 42,
-   "now": 43
-  },
-  {
-   "gene": "PGM2L1",
-   "before": 25,
-   "now": 26
-  },
-  {
    "gene": "PSMC3",
-   "before": 60,
-   "now": 61
+   "before": 61,
+   "now": 62
   }
  ],
  "unflagged": [],
@@ -55,39 +30,11 @@
    "date": "2026 Dec 18"
   },
   {
-   "pmid": "43199634",
-   "topic": "Selected journals",
-   "title": "Prenatal stress induces depression-like behaviors through epigenetic repression of galanin type 2 receptor in the ventral hippocampus of offspring rats.",
-   "journal": "Mol Psychiatry",
-   "date": "2026 Dec 16"
-  },
-  {
-   "pmid": "43199574",
-   "topic": "Selected journals",
-   "title": "TDP-43 toxic gain of function links ALS, FTD and Alzheimer's disease via mis-splicing.",
-   "journal": "Nature",
-   "date": "2026 Dec 16"
-  },
-  {
-   "pmid": "43199540",
-   "topic": "Selected journals",
-   "title": "Gene therapy improves signs of a severe genetic form of autism in animal models.",
-   "journal": "Nature",
-   "date": "2026 Dec 16"
-  },
-  {
-   "pmid": "43211463",
-   "topic": "OTUD7A",
-   "title": "A novel homozygous OTUD7A variant (p.T595S) expands the clinical and genetic spectrum of OTUD7A-associated neurodevelopmental disorders.",
-   "journal": "Seizure",
-   "date": "2026 Dec 8"
-  },
-  {
-   "pmid": "43213256",
-   "topic": "PGM2L1",
-   "title": "Neuronal PGM2L1 Modulates Seizure Susceptibility in Temporal Lobe Epilepsy.",
-   "journal": "CNS Neurosci Ther",
-   "date": "2026 Dec"
+   "pmid": "43216701",
+   "topic": "PSMC3",
+   "title": "SUMOylation-primed ubiquitination of HSP70 triggered by GK-induced TFEB activation suppresses M2 macrophage mediated NSCLC progression.",
+   "journal": "Pharmacol Res",
+   "date": "2026 Dec 19"
   },
   {
    "pmid": "43213204",
@@ -95,9 +42,22 @@
    "title": "Abstract Supplement: Drug Development.",
    "journal": "Alzheimers Dement",
    "date": "2026 Dec"
+  },
+  {
+   "pmid": "43216291",
+   "topic": "Schizophrenia genetics",
+   "title": "Potential effects of BTN3A2 expression in peripheral immune and brain cells on schizophrenia risk: Evidence from sc-eQTL and Mendelian randomization.",
+   "journal": "Schizophr Res",
+   "date": "2026 Dec 19"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-20",
+   "changes": 1,
+   "new": 5,
+   "diseases_24h": 101
+  },
   {
    "date": "2026-12-19",
    "changes": 6,
