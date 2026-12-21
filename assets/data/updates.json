@@ -1,47 +1,38 @@
 {
- "checked": "2026-12-20T16:15+00:00",
- "checked_local": "20 Dec 2026, 17:13 CET",
+ "checked": "2026-12-21T20:22+00:00",
+ "checked_local": "21 Dec 2026, 21:19 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 1 gene counts changed; 0 flag(s) removed; 5 new records listed. 101 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 2 gene counts changed; 0 flag(s) removed; 4 new records listed. 582 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 5,
- "new_in_our_diseases_24h": 101,
+ "records_in_topics": 4,
+ "new_in_our_diseases_24h": 582,
  "count_changes": [
   {
-   "gene": "PSMC3",
-   "before": 61,
-   "now": 62
+   "gene": "MED12L",
+   "before": 35,
+   "now": 36
+  },
+  {
+   "gene": "NCAPD3",
+   "before": 37,
+   "now": 38
   }
  ],
  "unflagged": [],
  "new_papers": [
   {
-   "pmid": "43212067",
-   "topic": "Selected journals",
-   "title": "Casey's interim report on the adult social care system in England paints a familiar and depressing picture of a system that is not fit for purpose.",
-   "journal": "BMJ",
-   "date": "2026 Dec 18"
+   "pmid": "43218033",
+   "topic": "MED12L",
+   "title": "A frameshift variant of the MED12L gene escaping mRNA decay and presenting with unremarkable phenotype in a family: challenges for prenatal diagnosis and ACMG classification.",
+   "journal": "Gene",
+   "date": "2026 Dec 20"
   },
   {
-   "pmid": "43210524",
-   "topic": "Selected journals",
-   "title": "Agent Orange Exposure Linked to Parkinson Disease in US Veterans.",
-   "journal": "JAMA",
-   "date": "2026 Dec 18"
-  },
-  {
-   "pmid": "43216701",
-   "topic": "PSMC3",
-   "title": "SUMOylation-primed ubiquitination of HSP70 triggered by GK-induced TFEB activation suppresses M2 macrophage mediated NSCLC progression.",
-   "journal": "Pharmacol Res",
-   "date": "2026 Dec 19"
-  },
-  {
-   "pmid": "43213204",
-   "topic": "PSMC3",
-   "title": "Abstract Supplement: Drug Development.",
-   "journal": "Alzheimers Dement",
-   "date": "2026 Dec"
+   "pmid": "43219577",
+   "topic": "NCAPD3",
+   "title": "NCAPD3 expression is associated with altered glycolytic gene signatures in allergic rhinitis.",
+   "journal": "J Allergy Clin Immunol Glob",
+   "date": "2027 Mar"
   },
   {
    "pmid": "43216291",
@@ -49,9 +40,22 @@
    "title": "Potential effects of BTN3A2 expression in peripheral immune and brain cells on schizophrenia risk: Evidence from sc-eQTL and Mendelian randomization.",
    "journal": "Schizophr Res",
    "date": "2026 Dec 19"
+  },
+  {
+   "pmid": "43217711",
+   "topic": "Schizophrenia genetics",
+   "title": "Cognitive and Educational Outcomes Among Carriers of Rare Variants in Schizophrenia-Related Genes.",
+   "journal": "Schizophr Bull",
+   "date": "2026 Oct 27"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-21",
+   "changes": 2,
+   "new": 4,
+   "diseases_24h": 582
+  },
   {
    "date": "2026-12-20",
    "changes": 1,
