@@ -24,6 +24,11 @@ async function meshBin(name, file, meshes, total, pk) {
   try { const s = await (pk || gunzipFetch('assets/brain3d/' + name + '.pk')); return unpack3d(meshes, s, total); } catch (e) { return rawBin(file); }
 }
 async function gzBin(file) { try { return await gunzipFetch('assets/brain3d/' + file + '.gz'); } catch (e) { return rawBin(file); } }
+// v2.33 strength of the studio environment light. It has to be set on every material: scene.environmentIntensity does not exist
+// in the bundled three.js r160 and was silently ignored, so everything was lit at full strength (chalky cortex, salmon arteries).
+const ENV_I = 0.42;
+class Phys extends THREE.MeshPhysicalMaterial { constructor(p) { super(p); this.envMapIntensity = ENV_I; } }
+class Std extends THREE.MeshStandardMaterial { constructor(p) { super(p); this.envMapIntensity = ENV_I; } }
 let DATA = null;
 async function loadData() {
   if (DATA) return DATA;
@@ -48,7 +53,8 @@ function geometryFor(me, buf) {
     const nrm = new Float32Array(me.nv * 3), ao = new Float32Array(me.nv), col = new Float32Array(me.nv * 3);
     for (let i = 0; i < me.nv; i++) {
       nrm[3 * i] = x[4 * i] / 127; nrm[3 * i + 1] = x[4 * i + 2] / 127; nrm[3 * i + 2] = -x[4 * i + 1] / 127;
-      ao[i] = u[4 * i + 3] / 255; col[3 * i] = col[3 * i + 1] = col[3 * i + 2] = ao[i];
+      ao[i] = Math.pow(u[4 * i + 3] / 255, 1.45);   // v2.33 a little more depth in the sulci (same baked fold depth)
+      col[3 * i] = col[3 * i + 1] = col[3 * i + 2] = ao[i];
     }
     g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -73,7 +79,7 @@ function geometryFor(me, buf) {
 const NV_U = { uTime: { value: 0 }, uFlow: { value: 1 } };
 const NERVE_DIR = { nerve1: 1, nerve2: -1, optic_tract: 1, nerve3: 1, nerve4: 1, nerve5: 0, nerve6: 1, nerve7: 0, nerve8: -1, nerve9: 0, nerve10: 0, nerve11: 1, nerve12: 1 };
 function nerveMaterial(id, dirOverride) {
-  const mat = new THREE.MeshPhysicalMaterial({ color: '#efe6cf', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color('#fff2d6'), transparent: true, opacity: 1 });
+  const mat = new Phys({ color: '#efe6cf', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color('#fff2d6'), transparent: true, opacity: 1 });
   const dir = dirOverride !== undefined ? dirOverride : NERVE_DIR[id] === undefined ? 1 : NERVE_DIR[id];
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = NV_U.uTime; sh.uniforms.uFlow = NV_U.uFlow; sh.uniforms.uDir = { value: dir };
@@ -195,7 +201,7 @@ function arteryGeometry(me, buf) {
 }
 const ART_U = { uTime: { value: 0 }, uPulse: { value: 1 } };
 function arteryMaterial() {
-  const mat = new THREE.MeshPhysicalMaterial({ color: '#b3262e', roughness: 0.34, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.28, sheen: 0.25, sheenColor: new THREE.Color('#ff9a8a'), transparent: true, opacity: 1 });
+  const mat = new Phys({ color: '#b3262e', roughness: 0.34, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.28, sheen: 0.25, sheenColor: new THREE.Color('#ff9a8a'), transparent: true, opacity: 1 });
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = ART_U.uTime; sh.uniforms.uPulse = ART_U.uPulse;
     sh.vertexShader = 'attribute float aFlow; varying float vFlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFlow = aFlow;');
@@ -293,7 +299,7 @@ async function loadVeins(m) {
 const VEIN_COL = { sinus: '#2e4a86', vein_deep: '#3a5ea8', vein_sup: '#3f63b0', vein_neck: '#2e4a86' };
 function veinMaterial(me) {
   const glass = me.id === 'cavernous_sinus';
-  const mat = new THREE.MeshPhysicalMaterial({ color: VEIN_COL[me.kind] || '#3a5ea8', roughness: 0.36, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.3,
+  const mat = new Phys({ color: VEIN_COL[me.kind] || '#3a5ea8', roughness: 0.36, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.3,
     sheen: 0.25, sheenColor: new THREE.Color('#9fb8ff'), transparent: true, opacity: glass ? 0.5 : 1, depthWrite: !glass, side: glass ? THREE.DoubleSide : THREE.FrontSide });
   if (glass) mat.userData.glass = 0.5;
   mat.onBeforeCompile = sh => {
@@ -347,7 +353,7 @@ async function loadSkullAO(m) {
 }
 const SOFT_COL = { skin: '#d9a58b', fat: '#e3bf5c', muscle: '#a8443a', fascia: '#e4dfd2', gland: '#dfae7c' };
 function softMaterial(me) {
-  const k = me.kind, P = o => new THREE.MeshPhysicalMaterial(Object.assign({ metalness: 0, transparent: true, opacity: 1 }, o));
+  const k = me.kind, P = o => new Phys(Object.assign({ metalness: 0, transparent: true, opacity: 1 }, o));
   if (k === 'skin') return tissueMaterial(P({ color: SOFT_COL.skin, roughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.55, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color('#ffd3bd'), side: THREE.DoubleSide }), { relief: 0.04, scale: 2.6, pattern: 'skin' });
   if (k === 'fat') return tissueMaterial(P({ color: SOFT_COL.fat, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.3, sheenColor: new THREE.Color('#fff3c4'), side: THREE.DoubleSide }), { relief: 0.1, scale: 1.2, pattern: 'fat' });
   if (k === 'gland') return tissueMaterial(P({ color: SOFT_COL.gland, roughness: 0.55, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffd7c8') }), { relief: 0.35, scale: 2.4 });
@@ -356,7 +362,7 @@ function softMaterial(me) {
     me.mo !== undefined ? { relief: 0.08, scale: 1.6, pattern: 'mus' } : { relief: 0.25, scale: 1.6, tone: '1.0, 0.92, 0.9' });
 }
 // v2.19: bone of a varnished teaching skull (warm, darker than ivory, not caramel)
-const BONE_COL = '#957852'; // v2.23.1: darker bronze so the ivory nerves stand out against bone
+const BONE_COL = '#A08765'; // v2.23.1: darker bronze so the ivory nerves stand out against bone
 const SKULL_COL = { sclera: '#f3efe6', cornea: '#dfeef5', iris: '#5e4630', pupil: '#0d0d0f', tooth: '#e2d5b8', bone: BONE_COL };
 // v2.19 meninges: dura, arachnoid and pia mater, falx and tentorium, arachnoid granulations, CSF flow lines, and the needles of a
 // lumbar puncture and an epidural injection; separate file, loaded the first time the Meninges layer is shown
@@ -381,9 +387,9 @@ const MEN_CIST = new Set(['cisterna_magna', 'prepontine_cistern', 'interpeduncul
 const MEN_SPINAL = new Set(['lumbar_puncture', 'epidural_injection', 'conus_medullaris', 'dural_sac_end']);
 function meningesMaterial(me) {
   const k = me.kind, st = MEN_STYLE[k] || MEN_STYLE.dura;
-  if (k === 'needle') return new THREE.MeshPhysicalMaterial({ color: st.c, roughness: 0.22, metalness: 1, clearcoat: 0.3, transparent: true, opacity: 1 });
-  if (k === 'needlehub') return new THREE.MeshPhysicalMaterial({ color: me.id === 'epidural_injection' ? '#e0a23a' : st.c, roughness: 0.3, metalness: 0, clearcoat: 0.8, transparent: true, opacity: 1 });
-  const glass = st.o < 1, m = tissueMaterial(new THREE.MeshPhysicalMaterial({ color: st.c, roughness: k === 'arachnoid' ? 0.2 : 0.38, metalness: 0,
+  if (k === 'needle') return new Phys({ color: st.c, roughness: 0.22, metalness: 1, clearcoat: 0.3, transparent: true, opacity: 1 });
+  if (k === 'needlehub') return new Phys({ color: me.id === 'epidural_injection' ? '#e0a23a' : st.c, roughness: 0.3, metalness: 0, clearcoat: 0.8, transparent: true, opacity: 1 });
+  const glass = st.o < 1, m = tissueMaterial(new Phys({ color: st.c, roughness: k === 'arachnoid' ? 0.2 : 0.38, metalness: 0,
     clearcoat: k === 'pia' ? 0.2 : 0.6, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color(k === 'pia' ? '#ffd0c8' : '#ffffff'),
     transparent: true, opacity: st.o, depthWrite: !glass, side: k === 'fold' || k === 'arachnoid' || k === 'dura' ? THREE.DoubleSide : THREE.FrontSide }),
     { relief: k === 'dura' || k === 'fold' ? 0.12 : 0.05, scale: 0.9 });
@@ -392,16 +398,16 @@ function meningesMaterial(me) {
 function skullMaterial(me) {
   const k = me.kind;
   if (k === 'nerve') return nerveMaterial(me.id, me.dir || 0);
-  if (k === 'cornea') { const m = new THREE.MeshPhysicalMaterial({ color: SKULL_COL.cornea, roughness: 0.05, metalness: 0, clearcoat: 1, transmission: 0, transparent: true, opacity: 0.28, depthWrite: false }); m.userData.glass = 0.28; return m; }
-  if (k === 'iris' || k === 'pupil') return new THREE.MeshPhysicalMaterial({ color: SKULL_COL[k], roughness: 0.6, metalness: 0, transparent: true, opacity: 1, side: THREE.DoubleSide });
-  if (k === 'sclera') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: SKULL_COL.sclera, roughness: 0.35, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, transparent: true, opacity: 1 }), { relief: 0.05, scale: 1.5 });
+  if (k === 'cornea') { const m = new Phys({ color: SKULL_COL.cornea, roughness: 0.05, metalness: 0, clearcoat: 1, transmission: 0, transparent: true, opacity: 0.28, depthWrite: false }); m.userData.glass = 0.28; return m; }
+  if (k === 'iris' || k === 'pupil') return new Phys({ color: SKULL_COL[k], roughness: 0.6, metalness: 0, transparent: true, opacity: 1, side: THREE.DoubleSide });
+  if (k === 'sclera') return tissueMaterial(new Phys({ color: SKULL_COL.sclera, roughness: 0.35, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, transparent: true, opacity: 1 }), { relief: 0.05, scale: 1.5 });
   // v2.25 organs and muscles shown with the cranial nerve branches
-  if (k === 'muscle' && me.id === 'm_orbicularis_oculi') { const m = tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#c0604f', roughness: 0.5, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), { relief: 0.3, scale: 1.6 }); m.userData.glass = 0.55; return m; }
-  if (k === 'muscle') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#b4554a', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1 }), { relief: 0.25, scale: 1.6, tone: '1.0, 0.92, 0.9' });
-  if (k === 'gland') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#e3a08a', roughness: 0.55, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffd7c8'), transparent: true, opacity: 1 }), { relief: 0.3, scale: 2.2 });
-  if (k === 'organ') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#efe1b8', roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0.3, sheenColor: new THREE.Color('#fff6dc'), transparent: true, opacity: 1 }), { relief: 0.08, scale: 3.0 });
-  if (k === 'cartilage') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
-  if (k === 'tooth') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: SKULL_COL.tooth, roughness: 0.25, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.15, transparent: true, opacity: 1 }), { relief: 0.05, scale: 2.0 });
+  if (k === 'muscle' && me.id === 'm_orbicularis_oculi') { const m = tissueMaterial(new Phys({ color: '#c0604f', roughness: 0.5, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), { relief: 0.3, scale: 1.6 }); m.userData.glass = 0.55; return m; }
+  if (k === 'muscle') return tissueMaterial(new Phys({ color: '#b4554a', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1 }), { relief: 0.25, scale: 1.6, tone: '1.0, 0.92, 0.9' });
+  if (k === 'gland') return tissueMaterial(new Phys({ color: '#e3a08a', roughness: 0.55, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffd7c8'), transparent: true, opacity: 1 }), { relief: 0.3, scale: 2.2 });
+  if (k === 'organ') return tissueMaterial(new Phys({ color: '#efe1b8', roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0.3, sheenColor: new THREE.Color('#fff6dc'), transparent: true, opacity: 1 }), { relief: 0.08, scale: 3.0 });
+  if (k === 'cartilage') return tissueMaterial(new Phys({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
+  if (k === 'tooth') return tissueMaterial(new Phys({ color: SKULL_COL.tooth, roughness: 0.25, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.15, transparent: true, opacity: 1 }), { relief: 0.05, scale: 2.0 });
   return boneMaterial(me.sdo !== undefined);
 }
 // v2.16 spine (cord, roots, spinal arteries, vertebrae, discs): separate file, loaded the first time the spine is shown
@@ -415,18 +421,18 @@ function spineMaterial(me) {
   const k = me.kind;
   if (k === 'artery') return arteryMaterial();
   if (k.indexOf('root') === 0 || k === 'nerve' || k === 'plexus' || k === 'ramus') return nerveMaterial(me.id, me.dir || 0);
-  if (k === 'cartilage') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
-  if (k === 'muscle') { const m = tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#b5584a', roughness: 0.5, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffb0a0'), transparent: true, opacity: 0.4, depthWrite: false }), { relief: 0.25, scale: 1.6, tone: '1.0, 0.92, 0.9' }); m.userData.glass = 0.4; return m; }
+  if (k === 'cartilage') return tissueMaterial(new Phys({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
+  if (k === 'muscle') { const m = tissueMaterial(new Phys({ color: '#b5584a', roughness: 0.5, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffb0a0'), transparent: true, opacity: 0.4, depthWrite: false }), { relief: 0.25, scale: 1.6, tone: '1.0, 0.92, 0.9' }); m.userData.glass = 0.4; return m; }
   if (k === 'bone') return boneMaterial(false);
-  if (k === 'disc') return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#c9dbe2', roughness: 0.38, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#f2fbff'), transparent: true, opacity: 1 }), { relief: 0.12, scale: 1.4 });
-  if (k === 'dura') { const m = new THREE.MeshPhysicalMaterial({ color: '#cbd8e2', roughness: 0.35, metalness: 0, clearcoat: 0.5, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }); m.userData.glass = 0.22; return m; }
-  return tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#e9dfd0', roughness: 0.55, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.45, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color('#fff4ea'), transparent: true, opacity: 1 }), { relief: 0.14, scale: 0.7, tone: '0.95, 0.92, 0.88' });
+  if (k === 'disc') return tissueMaterial(new Phys({ color: '#c9dbe2', roughness: 0.38, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#f2fbff'), transparent: true, opacity: 1 }), { relief: 0.12, scale: 1.4 });
+  if (k === 'dura') { const m = new Phys({ color: '#cbd8e2', roughness: 0.35, metalness: 0, clearcoat: 0.5, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }); m.userData.glass = 0.22; return m; }
+  return tissueMaterial(new Phys({ color: '#e9dfd0', roughness: 0.55, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.45, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color('#fff4ea'), transparent: true, opacity: 1 }), { relief: 0.14, scale: 0.7, tone: '0.95, 0.92, 0.88' });
 }
 // v2.19 prepared bone: the warm grey-ivory of a cleaned, varnished study skull (satin clear coat), fine porosity and soft
 // mottling; on the skull the sutures are drawn from baked per-vertex data (signed distance to the suture line and position along
 // it), serrated like real sutures: deeply interdigitated (sagittal, lambdoid), moderately (coronal), nearly straight (squamous, face)
 function boneMaterial(sut) {
-  const mat = new THREE.MeshPhysicalMaterial({ color: BONE_COL, roughness: 0.52, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.32, sheen: 0.12, sheenColor: new THREE.Color('#fff4e0'), transparent: true, opacity: 1 });
+  const mat = new Phys({ color: BONE_COL, roughness: 0.52, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.32, sheen: 0.12, sheenColor: new THREE.Color('#fff4e0'), transparent: true, opacity: 1 });
   mat.userData.selAmp = { value: 0 }; mat.userData.bone = true;
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = TS_U.uTime; sh.uniforms.uSel = mat.userData.selAmp;
@@ -488,7 +494,7 @@ const PATTERN = {
       float fph = fa * 34.0 / 2.3 + 0.55 * nuVN(vPosO * 0.25) + 0.25 * nuVN(vPosO * 0.8), fw = fwidth(fph);
       float ff = fract(fph), crest = smoothstep(0.0, 0.3, ff) * smoothstep(1.0, 0.62, ff);
       float lob = fract(fph / 7.0 + 0.3 * nuVN(vPosO * 0.12)), fis = smoothstep(0.0, 0.06, lob) * smoothstep(1.0, 0.94, lob);
-      float pH = mix(crest, 0.65, clamp((fw - 0.2) * 3.0, 0.0, 1.0)) * mix(0.45, 1.0, fis);
+      float pH = mix(crest, 0.65, clamp((fw - 0.14) * 4.0, 0.0, 1.0)) * mix(0.45, 1.0, fis);
       diffuseColor.rgb *= mix(0.74, 1.0, pH);` },
   pons: { k: '0.22', code: `
       float pph = (vPosO.y + 1.4 * nuVN(vPosO * 0.3) + 0.5 * nuVN(vPosO * 1.1) + 0.25 * vPosO.x * vPosO.x / 40.0) / 1.7, pw = fwidth(pph);
@@ -598,18 +604,18 @@ class Brain {
     const s = this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, W / H, 1, 14000);
     // soft studio lighting: image-based light from a neutral room + a key light that follows the camera
-    try { const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(r), 0.04).texture; s.environmentIntensity = 0.4; pm.dispose(); } catch (e) { /* older GPUs: lights only */ }
-    s.add(new THREE.HemisphereLight(0xfffaf2, 0x5a5550, 0.9));
-    const key = this.key = new THREE.DirectionalLight(0xffffff, 1.4); s.add(key); s.add(key.target);
+    try { const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(r), 0.04).texture; pm.dispose(); } catch (e) { /* older GPUs: lights only */ }
+    s.add(new THREE.HemisphereLight(0xfffaf2, 0x6a5f58, 0.95));
+    const key = this.key = new THREE.DirectionalLight(0xfff6ea, 1.95); s.add(key); s.add(key.target);
     if (r.shadowMap.enabled) { key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.7; key.shadow.radius = 3; }
-    const d2 = new THREE.DirectionalLight(0xffffff, 0.45); d2.position.set(300, -100, -300); s.add(d2);
+    const d2 = new THREE.DirectionalLight(0xdfe9ff, 0.6); d2.position.set(300, -100, -300); s.add(d2);
     this.clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
     const group = this.group = new THREE.Group(); s.add(group);
     for (const me of manifest.meshes) {
       let g = geometryFor(me, buf);
       if (PATTERN_OF[me.id] && me.xo === undefined && me.nv < 12000) g = refineGeometry(g, 3);
       const real = me.xo !== undefined, nerve = (this.info[me.id] || {}).lobe === 'cranial nerves';
-      const mat = me.no !== undefined ? nerveMaterial(me.id) : tissueMaterial(new THREE.MeshPhysicalMaterial({ color: '#bbb', roughness: real ? 0.7 : 0.6, metalness: 0, clearcoat: real ? 0 : 0.22, clearcoatRoughness: 0.5, sheen: real ? 0.15 : 0.2, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff4ea'), transparent: true, opacity: 1, vertexColors: real || me.ao !== undefined }), { relief: real ? 0.35 : 0.16, scale: real ? 1 : 0.6, tone: real ? null : '0.7, 0.66, 0.62', pattern: PATTERN_OF[me.id] });
+      const mat = me.no !== undefined ? nerveMaterial(me.id) : tissueMaterial(new Phys({ color: '#bbb', roughness: real ? 0.58 : 0.6, metalness: 0, clearcoat: real ? 0.3 : 0.22, clearcoatRoughness: real ? 0.42 : 0.5, sheen: real ? 0.15 : 0.2, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff4ea'), transparent: true, opacity: 1, vertexColors: real || me.ao !== undefined }), { relief: real ? 0.1 : 0.16, scale: real ? 0.55 : 0.6, tone: real ? null : '0.7, 0.66, 0.62', pattern: PATTERN_OF[me.id] });
       if (me.side === 'M') mat.side = THREE.DoubleSide;
       const m = new THREE.Mesh(g, mat); m.userData = { id: me.id, side: me.side, real };
       group.add(m); this.meshes.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
@@ -688,7 +694,7 @@ class Brain {
       else used = false;
       if (used) { e.preventDefault(); this.touch(); this.flight = k === '0' ? this.flight : null; }
     });
-    this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.el);
+    this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.el); this.watchPanels();
     window.addEventListener('nu-theme', () => this.apply());
     this.apply(); this.ready = true;
     if (this.nerveMode !== 'hide' && this.opts.labels) setTimeout(() => this.ensureSkull(), 1200); // eyes on the optic nerves
@@ -737,6 +743,7 @@ class Brain {
         const cam = this.group.worldToLocal(this.camera.position.clone());
         const dp = Math.min(0.1, (now - (this.pLast || now)) / 1000); this.pLast = now;
         for (const P of Object.values(this.pfx)) P.tick(dp, now / 1000, cam, sc * (this.group.scale.x || 1)); } else this.pLast = null;
+      if ((this.shiftTo || 0) !== (this.shift || 0)) { const a = this.shift || 0, b = this.shiftTo || 0; this.shift = Math.abs(b - a) < 0.6 ? b : a + (b - a) * Math.min(1, dt * 9); this.applyShift(); }
       if (this.tweening) this.tickTween(now);
       if (this.assembling) this.tickAssemble(now);
       if (this.flight) this.tickFly(now);
@@ -756,10 +763,12 @@ class Brain {
     loop();
     return this;
   }
-  resize() { this.dirty = true; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; this.renderer.setSize(W, H); this.camera.aspect = W / H; this.camera.updateProjectionMatrix(); }
+  resize() { this.dirty = true; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; this.renderer.setSize(W, H); this.camera.aspect = W / H; this.camera.updateProjectionMatrix(); if (this.panelUpd) this.panelUpd(); this.applyShift(); }
   view(name) {
     if (name === 'reset') return this.reset();
-    const d = this.radius * 2.6, c = this.center;
+    // v2.33 with skin, muscles, skull or peel on, named views turn around the whole head, so the face is never cropped
+    const H = this.headOn && this.headFlown && !this.fitted && !this.spineOn ? this.headFit() : null;
+    const d = H ? H.d : this.radius * 2.6, c = H ? H.c : this.center;
     const v = { left: [-d, 0, 0], right: [d, 0, 0], top: [0, d * 0.99, d * 0.13], front: [0, 0, -d], back: [0, 0, d], below: [0, -d * 0.99, -d * 0.13], medial: [d, 0, 0] }[name] || [-d, 0, 0];
     const off = new THREE.Vector3(v[0], v[1] + (name === 'left' || name === 'right' || name === 'medial' ? d * 0.1 : 0), v[2]);
     this.camera.up.set(0, 1, 0);
@@ -778,7 +787,7 @@ class Brain {
   // the pivot may move anywhere inside a sphere around the subject (radius r); camera distance between 8 mm and far
   setLimits(center, r, far) { const c = this.controls; if (!c) return; c.cursor.copy(center); c.maxTargetRadius = r * 0.9; c.minDistance = 8; c.maxDistance = far; }
   // back to the whole subject from wherever the camera is
-  reset() { this.framed = false; this.flight = null; if (this.spineOn) this.spineView(true); else this.view('left'); }
+  reset() { this.framed = false; this.flight = null; if (this.spineOn) this.spineView(true); else this.view('left'); if (this.headOn && !this.spineOn) { this.headOn = false; this.headFrame(); } }
   setAutoRotate(on) { this.holdRotate = !on; this.touch(); }
   setCut(on) { this.cut = on; this.apply(); if (on) this.view('medial'); if (this.cutFace) this.cutFace.visible = !!on && !(this.clipPlanes || []).length; }
   // v2.19 cut face on the midline structures when the brain is cut in half (canvas drawn by the page from the 0.5 mm template)
@@ -789,7 +798,7 @@ class Brain {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     // v2.20.3 lit like the rest of the brain: a relief map from the MRI tissue contrast and a rounded cut edge, a wet satin finish, soft outline
     const nt = nv ? new THREE.CanvasTexture(nv) : null; if (nt) nt.anisotropy = 8;
-    const mat = new THREE.MeshPhysicalMaterial({ map: tex, normalMap: nt, normalScale: new THREE.Vector2(1, 1), transparent: true, alphaTest: 0.5, roughness: 0.42, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.28,
+    const mat = new Phys({ map: tex, normalMap: nt, normalScale: new THREE.Vector2(1, 1), transparent: true, alphaTest: 0.5, roughness: 0.42, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.28,
       sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color('#fff2ea'), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const o = this.cutFace = new THREE.Mesh(g, mat); o.position.set(0.02, (ext.z0 + ext.z1) / 2, -(ext.y0 + ext.y1) / 2); o.renderOrder = 2;
     o.visible = !!this.cut && !(this.clipPlanes || []).length; this.scene.add(o);
@@ -836,6 +845,14 @@ class Brain {
       return new THREE.Plane(new THREE.Vector3(f, 0, 0), -f * p.mm);                       // keep right of the plane (flip: left)
     }) : [];
     this.apply();
+    // v2.33 when the slices start to cut the brain (or another slice joins), look into the opening: with the usual view from the left
+    // the removed corner was on the far side and nothing seemed to have been cut
+    const nCut = this.clipPlanes.length, before = this.nCut || 0; this.nCut = nCut;
+    if (nCut > before && this.controls && this.ready && !this.framed && !this.fitted && !this.spineOn) {
+      const v = new THREE.Vector3(); for (const q of this.clipPlanes) v.sub(q.normal);
+      if (nCut === 1) v.add(new THREE.Vector3(v.x ? 0 : -0.55, v.y ? 0 : 0.3, v.z ? 0 : -0.35)); else v.y = v.y > 0 ? 0.75 : v.y < 0 ? -0.75 : 0.3;
+      this.fly(this.center, this.radius * 2.6, v.normalize(), 1000);
+    }
   }
   // cranial nerves: 'show' (with the brain), 'hide', 'iso' (nerves and their nuclei with a see-through brainstem only)
   setNerves(mode) { this.nerveMode = mode; if (mode !== 'hide' && this.opts.labels) this.ensureSkull(); this.apply(); if (mode === 'iso') this.fit('front'); else if (this.fitted) this.unfit(); }
@@ -849,8 +866,42 @@ class Brain {
     if (this.layers.meninges) this.ensureMeninges();
     if (this.layers.veins) this.ensureVeins(); if (this.layers.ventricles && this.flowOn !== false) this.ensureMeninges();
     if (this.spineOn && !was) this.ensureSpine().then(() => { if (this.spineOn) { this.spineView(true); this.frameFocus(); } }); else if (!this.spineOn && was) this.spineView(false);
-    this.apply();
+    this.apply(); this.headFrame();
   }
+  // v2.33 head layers on (skin, fat, muscles, skull, peel): step back so the whole head is in the frame, face included, keeping the
+  // viewing direction; off again: back to the brain. Not while a structure is chosen, the spine is shown or the view is fitted.
+  headFrame() {
+    if (!this.opts.frame || !this.controls) return;
+    const Lz = this.layers || {}, on = !!(Lz.skin || Lz.fat || Lz.muscles || Lz.skull || this.peel != null), was = !!this.headOn;
+    if (on === was) return; this.headOn = on;
+    const free = () => !this.disposed && !this.spineOn && !this.fitted && !this.framed && !Object.keys(this.focus).length;
+    if (!on) { if (this.headFlown && free()) this.fly(this.center0 || this.center, (this.radius0 || this.radius) * 2.6, null, 1000); this.headFlown = false; return; }
+    this.ensureSkull().then(() => {
+      if (!this.headOn || !free() || !this.skl) return;
+      const H = this.headFit(); if (!H) return;
+      this.headFlown = true; this.fly(H.c, H.d, null, 1000);
+    });
+  }
+  // centre and camera distance that show the whole skull
+  headFit() {
+    if (!this.headBox) { if (!this.skl) return null; const b = new THREE.Box3(); for (const m of this.skl) if (m.userData.skull === 'bone' || m.userData.skull === 'tooth') b.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position)); if (b.isEmpty()) return null; this.headBox = b; }
+    const sz = this.headBox.getSize(new THREE.Vector3()), t = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2), w = Math.max(sz.x, sz.z);
+    return { c: this.headBox.getCenter(new THREE.Vector3()), d: Math.max(sz.y / 2 / t, w / 2 / t / this.camera.aspect) * 1.1 + w / 2 };
+  }
+  // v2.33 an open control panel covers the left of a wide viewer: shift the picture (not the camera) so the model stays in view
+  watchPanels() {
+    const ps = [...this.el.querySelectorAll('.b3pnl')]; if (!ps.length || !window.MutationObserver) return;
+    const upd = () => { const p = ps.find(x => !x.hidden && x.offsetWidth), W = this.el.clientWidth;
+      const w = p ? p.offsetLeft + p.offsetWidth : 0, on = p && W >= 700 && p.offsetHeight > 160 && W - w > 260;
+      this.shiftTo = on ? (p.offsetLeft < W / 2 ? 1 : -1) * w / 2 : 0; this.dirty = true;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.shift = this.shiftTo; this.applyShift(); } };
+    this.panelMO = new MutationObserver(upd); ps.forEach(p => this.panelMO.observe(p, { attributes: true, attributeFilter: ['hidden'] })); this.panelUpd = upd;
+  }
+  applyShift() { const W = this.el.clientWidth, H = this.el.clientHeight, x = this.shift || 0; if (!W || !H) return;
+    if (Math.abs(x) < 0.5) this.camera.clearViewOffset(); else {
+      const k = 1 + (Math.min(1.65, W / (W - 2 * Math.abs(x))) - 1) * Math.min(1, Math.abs(x) / Math.max(1, Math.abs(this.shiftTo || x)));   // and step back a little, so it also fits the free part
+      this.camera.setViewOffset(W, H, -x * k - (k - 1) * W / 2, -(k - 1) * H / 2, W * k, H * k); }
+    this.dirty = true; }
   // v2.16 spine on: frame brain and spine together (no floor shadow, wider zoom range); off: back to the brain
   spineView(on) {
     if (on) {
@@ -1057,7 +1108,7 @@ class Brain {
     return this.vnsLoading;
   }
   // k = null: off; 0..10: how many layers are off (see PEEL_ON)
-  setPeel(k) { this.peel = k; if (k != null) { this.ensureSoft(); this.ensureSkull(); this.ensureMeninges(); this.ensureVeins(); } this.apply(); }
+  setPeel(k) { this.peel = k; if (k != null) { this.ensureSoft(); this.ensureSkull(); this.ensureMeninges(); this.ensureVeins(); } this.apply(); this.headFrame(); }
   peelCat(m, inf) {
     const u = m.userData;
     if (u.soft) return u.soft === 'skin' ? 'skin' : u.soft === 'fat' ? 'fat' : 'muscle';
@@ -1182,7 +1233,7 @@ class Brain {
       }
     }
     for (const mk of markers || []) {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(1.4, 20, 14), new THREE.MeshStandardMaterial({ color: mk.color, emissive: mk.color, emissiveIntensity: 0.45, roughness: 0.4 }));
+      const s = new THREE.Mesh(new THREE.SphereGeometry(1.4, 20, 14), new Std({ color: mk.color, emissive: mk.color, emissiveIntensity: 0.45, roughness: 0.4 }));
       s.position.set(mk.p[0], mk.p[2], -mk.p[1]); s.renderOrder = 4; G.add(s);
     }
   }
@@ -1336,7 +1387,7 @@ class Brain {
       for (let i = 0; i < nv; i++) { pos[3 * i] = q[3 * i] / 20; pos[3 * i + 1] = q[3 * i + 2] / 20; pos[3 * i + 2] = -q[3 * i + 1] / 20; }
       const idx = new Uint16Array(buf, nv * 6, (buf.byteLength - nv * 6) / 2), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
-      const mat = new THREE.MeshStandardMaterial({ color: '#e9d3c2', roughness: 0.55, metalness: 0, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.FrontSide });
+      const mat = new Std({ color: '#e9d3c2', roughness: 0.55, metalness: 0, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.FrontSide });
       this.scalp = new THREE.Mesh(g, mat); this.scalp.renderOrder = 6; this.scalp.visible = !!(this.eeg && this.eeg.cfg.scalp); this.group.add(this.scalp); this.dirty = true;
     } catch (e) { /* the glass scalp is optional */ }
   }
@@ -1351,7 +1402,7 @@ class Brain {
     const dg = new THREE.CylinderGeometry(3.3, 3.3, 1.4, 24), rg = new THREE.TorusGeometry(3.9, 0.45, 8, 28);
     for (const n of cfg.show) { const e = cfg.elec[n]; if (!e) continue;
       const col = (cfg.col || {})[n], on = !!col, p = V(e.s), nr = V(e.nrm).normalize();
-      const m = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: on ? col : '#cfd6df', emissive: on ? col : '#000000', emissiveIntensity: on ? 0.35 : 0, roughness: 0.35, metalness: 0.2, transparent: true }));
+      const m = new THREE.Mesh(dg, new Std({ color: on ? col : '#cfd6df', emissive: on ? col : '#000000', emissiveIntensity: on ? 0.35 : 0, roughness: 0.35, metalness: 0.2, transparent: true }));
       m.position.copy(p); m.quaternion.setFromUnitVectors(up, nr); m.userData = { n, base: on ? 1 : 0, col, nrm: nr, at: p }; m.renderOrder = 7; G.add(m); disc.push(m); face.push(m);
       if (e.est) { const r = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: '#8a94a6', transparent: true, opacity: 0.8 })); r.position.copy(p).add(nr.clone().multiplyScalar(0.8)); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nr); r.userData = { nrm: nr, at: p, op: 0.8 }; G.add(r); face.push(r); }
       if (cfg.labels !== false) { const t = textSprite(n, on ? '#ffffff' : '#1d2430', on ? col : 'rgba(255,255,255,0.86)', 0.75); t.position.copy(p).add(nr.clone().multiplyScalar(6.5)); t.userData = { lab: n, nrm: nr, at: p }; G.add(t); face.push(t); }

@@ -107,3 +107,30 @@ html.frame body{max-width:430px;margin:0 auto;min-height:100vh;border-left:1px s
 :root[data-theme="dark"] body:not(.app) .btn:not(.ghost){color:#0b0d11}
 :root[data-theme="dark"] th{color:#0b0d11}
 :root[data-theme="dark"] body:not(.app) .chip{color:#0b0d11}
+/* v2.33 layout fixes; this file loads after the page's own styles, so all languages share them */
+/* the menu must fit in every language: the logo is the Home link, and Self-disorders is reached from the home page */
+html:not([data-layout="phone"]) header.site nav.mainnav{gap:0}
+html:not([data-layout="phone"]) header.site nav.mainnav a{padding:8px 8px;font-size:13px}
+html:not([data-layout="phone"]) header.site nav.mainnav a[data-nav="Self-disorders"]:not([aria-current]),html:not([data-layout="phone"]) header.site nav.mainnav a[data-nav="Home"]{display:none}
+@media(max-width:1239px){html:not([data-layout="phone"]) .layout-seg{display:none}html:not([data-layout="phone"]) header.site .hdr{gap:10px}html:not([data-layout="phone"]) header.site nav.mainnav a{padding:8px 5px;font-size:12.5px}}
+.cat{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+.view[data-view="atlas"] .vhead{padding:20px 0 14px}
+.view[data-view="atlas"] .vhead h2.title{font-size:clamp(26px,2.6vw,38px);margin:6px 0 8px}
+.view[data-view="atlas"] .vhead .lede{font-size:15px;line-height:1.5;max-width:118ch}
+html[data-layout="phone"] .view[data-view="atlas"] .vhead{padding:16px 0 12px}
+html[data-layout="phone"] .hero-aside{margin-bottom:26px}
+.dxtc label{min-width:0;max-width:100%}
+.dxtc select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.tabbar a{hyphens:manual;overflow-wrap:break-word}
+html[data-layout="phone"] .dxtc,html[data-layout="phone"] .dxth{min-width:0;max-width:100%}
+html[data-layout="phone"] #dxMont{width:100%;max-width:calc(100vw - 72px)}
+.vhead .lede{max-width:80ch}
+header.site .brand{gap:0}header.site .brand .mark{margin-inline-end:10px}
+html[data-layout="phone"] header.site .hdr{gap:4px 10px}
+html[data-layout="phone"] header.site .lang-sel{max-width:84px}
+@media(max-width:640px){.layout-seg{display:none}html[data-layout="phone"] header.site .hdr{gap:4px 6px}html[data-layout="phone"] header.site details.more{margin-left:0}html[data-layout="phone"] header.site details.more summary{padding:8px 4px}}
+html[data-layout="phone"] .view[data-view="atlas"] .vhead .lede{font-size:14px;line-height:1.45}
+.slctl2:not(.strip) .crow{gap:5px}
+.slctl2:not(.strip) .crow .cl{flex:0 0 auto;min-width:58px;letter-spacing:.02em}
+.slctl2:not(.strip) .crow input[type=range]{flex:1 1 30px;min-width:24px}
+.slctl2:not(.strip) .crow .cv{flex:0 0 auto;min-width:0;font-size:11px;letter-spacing:0;white-space:nowrap}
