@@ -1482,7 +1482,9 @@ class Brain {
     lb.style.transform = 'translate(' + x + 'px,' + y + 'px)'; lb.classList.add('on');
   }
   setLabel(id, color) {
-    if (!this.lab) return; if (!id || this.dive4) { this.labAt = null; return; }
+    if (!this.lab) return;
+    if (this.take4 && this.tkSel && this.tkAt) { this.labAt = this.tkAt; this.lab.querySelector('b').textContent = this.opts.partName ? this.opts.partName(this.unitName(this.tkSel)) : this.tkSel; this.lab.querySelector('i').style.background = '#ff9a00'; return; }
+    if (!id || this.dive4) { this.labAt = null; return; }
     const inf = this.info[id] || {}, name = (inf.n || id).replace(' (approximate)', '');
     let p = null, m = null;
     if (this.lastHit && this.lastHit.id === id && performance.now() - this.lastHit.t < 2000) p = this.lastHit.point.clone();
@@ -1660,11 +1662,13 @@ class Brain {
   applyNow() {
     const any = Object.keys(this.focus).length > 0, grey = css('--line-strong');
     const approxOn = Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).inner);
-    const planes = this.cut ? [this.clip] : [];
+    const planes = this.cut ? [this.clip] : []; this.fillNow = this.fillOn(); this.setTrim();
     if (this.bm4 || this.dive4) { this.applyBody(); this.after4(); this.shadowPass(); return; }
     const cp = this.clipPlanes || [], planeView = (this.planes || []).length > 0;
     for (const m of this.meshes) {
       const id = m.userData.id, mat = m.material, inf = this.info[id] || {}, isCortex = CORTEX[inf.lobe];
+      if (m.userData.x4 === 'fill' && this.fillNow && !this.isGone(m)) { m.visible = true; mat.clippingPlanes = []; mat.color.set('#ffffff'); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; mat.emissive.set('#000000'); mat.needsUpdate = true; continue; }
+      if (this.fillNow && id === 'cerebral_wm') { m.visible = false; continue; }
       if (m.userData.x4 || (HEARTY[id] && id !== 'heart')) { m.visible = false; continue; }
       if (this.isGone(m)) { m.visible = false; continue; }
       m.visible = !(this.cut && !cp.length && m.userData.side === 'R');
@@ -1790,6 +1794,7 @@ class Brain {
       if (this.net != null && m.userData.real && !any) { mat.color.set(isCortex ? '#ffffff' : (inf.tint || '#bbb')); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; m.visible = isCortex || inf.lobe === 'cerebellum'; }
       mat.needsUpdate = true;
     }
+    if (this.take4 && this.tkSel) for (const m of this.meshes) if (m.visible && m.material.emissive && this.keyOf(m) === this.tkSel) { m.material.emissive.set('#ff9a00'); m.material.emissiveIntensity = 0.3; }
     this.shadowPass();
     // fibre lines (tracts: streamlines inside the atlas mask; nerves: strands, shown in the nerve view) and their faint sheath
     const Lyr = this.layers || {}, nmode = this.nerveMode, dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -1898,7 +1903,7 @@ class Brain {
     this.renderer.domElement.remove(); this.meshes = []; this.disposed = true;
   }
 }
-install(Brain, { meshBin, geometryFor, arteryGeometry, organMaterial, muscleMaterial, arteryMaterial, veinMaterial, textSprite, CAP, SKULL_COL, SOFT_COL, VEIN_COL, BONE_COL, BONE_W, glowTex });
+install(Brain, { Phys, meshBin, geometryFor, arteryGeometry, organMaterial, muscleMaterial, arteryMaterial, veinMaterial, textSprite, CAP, SKULL_COL, SOFT_COL, VEIN_COL, BONE_COL, BONE_W, glowTex });
 // v2.21 any call that can change the picture (focus, layers, labels, hover, loading parts...) asks for a redraw;
 // the per-frame helpers (tick*, place*) do not, so a still scene costs almost nothing.
 for (const n of Object.getOwnPropertyNames(Brain.prototype)) {

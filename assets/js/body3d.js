@@ -61,7 +61,7 @@ export const LAYERS = [
   ['kidneys', m => /^(kidney|adrenal)$/.test(m.userData.id)],
   ['veins', m => m.userData.sys === 'veins']
 ];
-const NOTE = { boneGhost: 0.16 };
+const NOTE = { boneGhost: 0.16 }, BRAINKEY = /^(lobe:|id:(cerebral_wm|cerebellum|vermis|hippocampus|amygdala|caudate|putamen|pallidum|thalamus|midbrain|pons|medulla)@)/;
 
 export function install(Brain, H) {
   const P = Brain.prototype, reduce = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -69,7 +69,7 @@ export function install(Brain, H) {
   // ---------------------------------------------------------------- which system and which regions a mesh belongs to
   P.classify = function (m) {
     const u = m.userData, id = u.id, inf = this.info[id] || {}, l = inf.lobe || '';
-    let s;
+    let s; if (u.x4 === 'fill') { u.sys = 'fill'; u.rg = 'h'; return; }
     if (u.soft) s = 'muscles'; else if (u.men) s = 'meninges'; else if (u.vein) s = 'veins';
     else if (u.skull) s = u.skull === 'nerve' ? 'nerves' : u.skull === 'bone' || u.skull === 'tooth' ? 'bones' : u.skull === 'muscle' ? (/^m_(lat|med|sup|inf|levator_palp)/.test(id) || id === 'm_stapedius' ? 'eyes' : 'muscles') : u.skull === 'cartilage' ? 'bones' : u.skull === 'gland' ? 'muscles' : 'eyes';
     else if (u.spine) { const k = u.spine; s = k === 'organ' ? 'organs' : k === 'bone' || k === 'disc' || k === 'cartilage' ? 'bones' : k === 'muscle' ? 'muscles' : k === 'artery' ? 'arteries' : k === 'vein' ? 'veins' : k === 'dura' || k === 'grey' ? 'inner' : 'nerves'; }
@@ -112,6 +112,22 @@ export function install(Brain, H) {
     const blue = me.kind === 'vein' ? !/pulmonary/.test(me.id) : /pulmonary/.test(me.id);
     const m = me.kind === 'vein' ? H.veinMaterial({ id: me.id, kind: 'vein_sup' }) : H.arteryMaterial(); m.userData.col = me.id === 'portal_vein' ? '#6d4fa8' : blue ? '#3f63b0' : '#b3262e'; m.color.set(m.userData.col); return m; });
   P.ensureInside = loader('ins4', 'inside', 'ins4', me => H.organMaterial(me));
+  // v4.1 the inside of the lobes and the cerebellum: grey and white matter on every cut face, so that nothing taken away is an empty shell
+  P.ensureFill = loader('fill4', 'fill', 'fill4', (me, g) => {
+    const c = g.attributes.color, A = [0.46, 0.285, 0.235], B = [0.78, 0.68, 0.545]; for (let i = 0; i < c.count; i++) { const t = c.getX(i); c.setXYZ(i, A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t); }
+    const m = new H.Phys({ color: '#ffffff', roughness: 0.5, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, transparent: true, opacity: 1, vertexColors: true, side: THREE.DoubleSide }); m.userData.col = '#ffffff'; return m; });
+  // slivers of surface that hang on no lobe (labels deep in a closed sulcus): left out while parts are apart
+  P.trimShards = function () {
+    if (this.trim4 || !this.fill4) return; this.trim4 = true; const G = {}; for (const m of this.meshes) if (m.userData.sys === 'cortex' && m.geometry.index) (G[this.keyOf(m)] = G[this.keyOf(m)] || []).push(m);
+    for (const ms of Object.values(G)) { const id = new Map(), par = [], find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+      const maps = ms.map(m => { const A = m.geometry.attributes.position, o = new Int32Array(A.count); for (let i = 0; i < A.count; i++) { const k = (Math.round(A.getX(i) * 20) + 4096) * 67108864 + (Math.round(A.getY(i) * 20) + 4096) * 8192 + Math.round(A.getZ(i) * 20) + 4096; let j = id.get(k); if (j === undefined) { j = par.length; par.push(j); id.set(k, j); } o[i] = j; } return o; });
+      ms.forEach((m, n) => { const I = m.geometry.index.array, o = maps[n]; for (let i = 0; i < I.length; i += 3) { const a = find(o[I[i]]); par[find(o[I[i + 1]])] = a; par[find(o[I[i + 2]])] = a; } });
+      const cnt = new Map(); ms.forEach((m, n) => { const I = m.geometry.index.array; for (let i = 0; i < I.length; i += 3) { const a = find(maps[n][I[i]]); cnt.set(a, (cnt.get(a) || 0) + 1); } });
+      const lim = Math.max(...cnt.values()) * 0.02; ms.forEach((m, n) => { const I = m.geometry.index.array, q = []; for (let i = 0; i < I.length; i += 3) if (cnt.get(find(maps[n][I[i]])) >= lim) q.push(I[i], I[i + 1], I[i + 2]); if (q.length < I.length) m.userData.ix4 = [m.geometry.index, new THREE.BufferAttribute(new I.constructor(q), 1)]; }); }
+  };
+  P.setTrim = function () { if (this.fillNow) this.trimShards(); if (!!this.trimmed === !!this.fillNow) return; this.trimmed = !!this.fillNow; for (const m of this.meshes) { const x = m.userData.ix4; if (x) m.geometry.setIndex(x[this.trimmed ? 1 : 0]); } };
+  P.fillOn = function () {     // needed as soon as one part of the brain is away from its place
+    if (!this.fill4) return false; if (this.off4) for (const [k, o] of this.off4) if (BRAINKEY.test(k) && (o.gone || o.cur.length() > 0.05 || (o.to && o.to.length() > 0.05))) return true; return false; };
   P.ensureClinic = function () { return this.clinP || (this.clinP = fetch('assets/data/clinic3d.json').then(r => r.json()).then(d => (this.clin = d)).catch(() => { this.clinP = null; })); };
 
   // ---------------------------------------------------------------- the body: regions and systems
@@ -242,6 +258,7 @@ export function install(Brain, H) {
   P.keyOf = function (m) {
     const u = m.userData, id = u.id, inf = this.info[id] || {};
     if (this.dive4) return 'm:' + m.uuid;
+    if (u.x4 === 'fill') return u.of + '@' + u.side;
     if (HEART[id]) return 'id:heart@M'; if (id === 'pulmonary_vessels') return 'id:lung@' + u.side;
     if (u.sys === 'cortex') return 'lobe:' + inf.lobe + '@' + u.side;
     if (id === 'cerebral_wm') return 'id:cerebral_wm@' + u.side;
@@ -258,48 +275,57 @@ export function install(Brain, H) {
   P.setTake = function (on) {
     this.take4 = !!on; const c = this.controls; if (!c) return;
     c.touches.TWO = on ? THREE.TOUCH.DOLLY_ROTATE : THREE.TOUCH.DOLLY_PAN; c.mouseButtons.RIGHT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    this.tkSel = null; this.tkAt = null; if (on && (!this.bm4 || (this.bm4.sys.brain && this.bm4.reg.includes('h')))) this.ensureFill();
     this.el.classList.toggle('taking', !!on); this.apply();
   };
-  P.takeState = function () { return { on: !!this.take4, list: [...(this.off4 || new Map()).entries()].filter(([, o]) => !o.auto && !o.back).map(([k, o]) => ({ key: k, gone: !!o.gone, layer: o.layer || null, name: this.unitName(k) })), undo: (this.hist4 || []).length }; };
+  // what is selected: the whole part that moves lights up and carries its name, from the first touch on
+  const TKC = '#ff9a00';
+  P.takeSelect = function (key, h) {
+    const old = this.tkSel; this.tkSel = key || null;
+    if (old !== this.tkSel) for (const m of this.meshes) { const e = m.material.emissive; if (!e) continue; const k = this.keyOf(m); if (k === key) { e.set(TKC); m.material.emissiveIntensity = 0.3; } else if (k === old) e.set('#000000'); }
+    this.tkAt = key ? { p: h ? h.point.clone().sub(h.object.position) : this.midPoint(this.unit(key)[0]).sub(this.unit(key)[0].position), m: h ? h.object : this.unit(key)[0] } : null;
+    if (this.lab) { this.setLabel(null); if (key) { this.lab.classList.remove('pop'); void this.lab.offsetWidth; this.lab.classList.add('pop'); } } this.dirty = true;
+  };
+  P.takeState = function () { return { on: !!this.take4, sel: this.tkSel ? { key: this.tkSel, name: this.unitName(this.tkSel) } : null, list: [...(this.off4 || new Map()).entries()].filter(([, o]) => !o.auto && !o.back).map(([k, o]) => ({ key: k, gone: !!o.gone, layer: o.layer || null, name: this.unitName(k) })), undo: (this.hist4 || []).length }; };
   P.moveKey = function (key, vec, auto) { this.off4 = this.off4 || new Map(); const o = this.off4.get(key) || { cur: new THREE.Vector3() }; o.to = vec.clone(); o.back = false; if (auto) { o.auto = true; o.base = vec.clone(); } this.off4.set(key, o); this.moving4 = true; };
   // put a part on the free side: away from the middle of the picture, in the plane of the screen
   P.pullAside = function (key, silent) {
     const ms = this.unit(key); if (!ms.length) return; const b = new THREE.Box3(); ms.forEach(m => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); });
     const c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2, right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1), t = this.controls.target;
     const fr = this.dive4 && this.dive4.box ? this.dive4.box.getSize(new THREE.Vector3()).length() / 2 : this.bm4 ? (/a/.test(this.bm4.reg) ? 235 : /t|l/.test(this.bm4.reg) ? 150 : 95) : this.radius;
-    const x = c.clone().sub(t).dot(right), n = [...(this.off4 || new Map()).values()].filter(o => o.to && !o.auto && !o.gone && o.sx).length, ws = this.keyW || {}; let sx = x >= 0 ? 1 : -1; if (Math.abs(x) < fr * 0.12) sx = n % 2 ? -1 : 1;
-    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * this.camera.position.distanceTo(t) * this.camera.aspect, want = Math.min(Math.max(fr + r * 0.8, fr * 1.15), Math.max(fr * 0.8, half - r * 0.55));
+    const x = c.clone().sub(t).dot(right), n = [...(this.off4 || new Map()).values()].filter(o => o.to && !o.auto && !o.gone && o.sx).length, ws = this.keyW || {}; let sx = x >= 0 ? 1 : -1; if (Math.abs(x) < fr * (/@[LR]$/.test(key) ? 0.02 : 0.12)) sx = n % 2 ? -1 : 1;
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * this.camera.position.distanceTo(t) * this.camera.aspect, want = Math.min(Math.max(fr + r * 0.8, fr * 1.15), Math.max(fr * 0.8, half - r * 0.85));
     const same = [...(this.off4 || new Map()).values()].filter(o => o.sx === sx).length, off = right.multiplyScalar(sx * want - x).addScaledVector(up, ((same % 5) - 2) * r * 0.12);
     this.pushHist(); this.moveKey(key, off); const o = this.off4.get(key); o.sx = sx; o.gone = false; o.auto = false; this.takeChanged(); };
   P.pushHist = function () { const s = new Map(); if (this.off4) for (const [k, o] of this.off4) s.set(k, { to: o.to ? o.to.clone() : null, gone: o.gone, auto: o.auto, base: o.base, layer: o.layer, sx: o.sx }); (this.hist4 = this.hist4 || []).push(s); if (this.hist4.length > 60) this.hist4.shift(); };
   P.takeUndo = function () { const s = (this.hist4 || []).pop(); if (!s) return; const old = this.off4 || new Map(), nw = new Map();
     for (const [k, q] of s) { const o = old.get(k); nw.set(k, Object.assign({ cur: o ? o.cur : new THREE.Vector3() }, q)); }
     for (const [k, o] of old) if (!nw.has(k)) nw.set(k, { cur: o.cur, to: null, back: true });
-    this.off4 = nw; this.moving4 = true; this.apply(); this.takeChanged(); };
+    this.off4 = nw; this.moving4 = true; this.takeSelect(null); this.apply(); this.takeChanged(); };
   P.putBack = function (key) { const o = this.off4 && this.off4.get(key); if (!o) return; this.pushHist(); if (o.base) { o.to = o.base.clone(); o.auto = true; o.gone = false; o.sx = 0; } else { o.to = null; o.gone = false; o.back = true; o.sx = 0; } this.moving4 = true; this.apply(); this.takeChanged(); };
   P.hideKey = function (key) { this.pushHist(); this.off4 = this.off4 || new Map(); const o = this.off4.get(key) || { cur: new THREE.Vector3() }; o.gone = true; o.auto = false; o.back = false; this.off4.set(key, o); this.apply(); this.takeChanged(); };
-  P.takeReset = function (now) { if (!this.off4 || !this.off4.size) { this.hist4 = []; this.takeChanged(); return; }
+  P.takeReset = function (now) { if (this.tkSel) this.takeSelect(null); if (!this.off4 || !this.off4.size) { this.hist4 = []; this.takeChanged(); return; }
     if (now) { for (const [k] of this.off4) for (const m of this.unit(k)) m.position.set(0, 0, 0); this.meshes.forEach(m => { if (!m.userData.as) m.position.set(0, 0, 0); }); this.off4 = new Map(); this.hist4 = []; this.moving4 = false; }
     else { this.pushHist(); for (const o of this.off4.values()) { if (o.base) { o.to = o.base.clone(); o.auto = true; o.gone = false; } else { o.to = null; o.gone = false; o.back = true; } o.sx = 0; } this.moving4 = true; this.apply(); }
     this.takeChanged(); };
   // the next layer from outside in, for what is on show
-  P.layerNext = function () { const shown = this.meshes.filter(m => this.on4(m) && !this.isGone(m)); for (const [name, test] of LAYERS) { const ks = [...new Set(shown.filter(test).map(m => this.keyOf(m)))]; if (!ks.length) continue; this.pushHist(); this.off4 = this.off4 || new Map();
+  P.layerNext = function () { const shown = this.meshes.filter(m => this.on4(m) && !this.isGone(m)); this.takeSelect(null); for (const [name, test] of LAYERS) { const ks = [...new Set(shown.filter(test).map(m => this.keyOf(m)))]; if (!ks.length) continue; this.pushHist(); this.off4 = this.off4 || new Map();
       for (const k of ks) { const o = this.off4.get(k) || { cur: new THREE.Vector3() }; o.gone = true; o.layer = name; o.back = false; o.auto = false; this.off4.set(k, o); } this.apply(); this.takeChanged(); return name; } return null; };
   P.isGone = function (m) { if (!this.off4 || !this.off4.size) return false; const o = this.off4.get(this.keyOf(m)); return !!(o && o.gone); };
   P.takeChanged = function () { if (this.opts.onTake) this.opts.onTake(this.takeState()); };
   P.tickTake = function (dt) {
-    let live = false; const k = reduce() ? 1 : 1 - Math.exp(-dt * 7);
+    let live = false, settled = false; const k = reduce() ? 1 : 1 - Math.exp(-dt * 7);
     for (const [key, o] of [...this.off4]) { const to = o.to || ZERO; if (this.drag4 && this.drag4.key === key) { live = true; continue; }
       o.cur.lerp(to, k); const d = o.cur.distanceTo(to); if (d < 0.05) o.cur.copy(to); else live = true; if (!o.ms) o.ms = this.unit(key); for (const m of o.ms) m.position.copy(o.cur);
-      if (d < 0.05 && !o.to && !o.gone) this.off4.delete(key); }
-    this.moving4 = live; this.dirty = true;
+      if (d < 0.05 && !o.to && !o.gone) { this.off4.delete(key); if (this.fillNow && !this.fillOn()) settled = true; } }
+    if (settled) this.apply(); this.moving4 = live; this.dirty = true;
   };
   const ZERO = new THREE.Vector3();
   // dragging: returns true when a part was taken hold of
   P.takeDown = function (e) {
     if (!this.take4 || e.button > 0 || (e.pointerType === 'touch' && !e.isPrimary)) return false; const h = this.hit4(e); if (!h) return false;
     const key = this.keyOf(h.object), n = this.camera.getWorldDirection(new THREE.Vector3()), o = (this.off4 && this.off4.get(key)) || null;
-    this.drag4 = { key, id: e.pointerId, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.point), p0: h.point.clone(), from: o ? o.cur.clone() : new THREE.Vector3(), moved: false, x: e.clientX, y: e.clientY, mesh: h.object };
+    this.drag4 = { key, id: e.pointerId, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.point), p0: h.point.clone(), from: o ? o.cur.clone() : new THREE.Vector3(), moved: false, x: e.clientX, y: e.clientY, mesh: h.object }; this.takeSelect(key, h); this.takeChanged();
     this.controls.enabled = false; try { this.renderer.domElement.setPointerCapture(e.pointerId); } catch (x) { /* not critical */ } return true;
   };
   P.takeMove = function (e) { const d = this.drag4; if (!d || e.pointerId !== d.id) return; if (!d.moved) { if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 6) return; d.moved = true; this.pushHist(); this.off4 = this.off4 || new Map(); if (!this.off4.has(d.key)) this.off4.set(d.key, { cur: d.from.clone() }); const o = this.off4.get(d.key); o.auto = false; o.back = false; o.sx = o.sx || 0; }
@@ -323,6 +349,8 @@ export function install(Brain, H) {
     if (id === 'heart_valves' || id === 'papillary_muscles' || id === 'conduction_system') return false;                     // seen when the heart is opened
     if (id === 'psoas_major') return !!B.sys.muscles && !this.mus4;
     if (u.id === 'superior_vena_cava' && this.org) return false;                                                            // the organ file has the same vessel
+    if (s === 'fill') return !!B.sys.brain && this.fillNow;
+    if (s === 'wm' && this.fillNow) return false;
     if (s === 'cortex' || s === 'brain' || s === 'wm') { if (!B.sys.brain) return false; const o = this.headOpen4; return s === 'cortex' ? true : s === 'brain' ? o || (this.info[id] || {}).lobe !== 'basal ganglia' : o; }
     if (s === 'eyes') return !!(B.sys.organs || B.sys.muscles);
     if (s === 'organs') { if (id === 'diaphragm') return !!B.sys.muscles || !!B.sys.organs && B.sys.organs > 1; return !!B.sys.organs || (!!B.sys.arteries && (id === 'heart' || id === 'great_vessels' || id === 'kidney')); }
@@ -343,14 +371,15 @@ export function install(Brain, H) {
   };
   P.applyBody = function () {
     const foc = this.focus, keys = Object.keys(foc), hasF = keys.length > 0, soft = this.softFocus && !this.dive4, dark = document.documentElement.getAttribute('data-theme') === 'dark', sel = this.sel, dv = this.dive4, S = this.bm4 ? this.bm4.sys : {};
-    const goneCx = !!this.off4 && [...this.off4].some(([k, o]) => k.startsWith('lobe:') && (o.gone || (o.to && o.to.length() > 1)));
+    this.fillNow = this.fillOn(); this.setTrim(); const tk = this.take4 && this.tkSel;
+    const goneCx = !!this.off4 && [...this.off4].some(([k, o]) => /^(lobe:|id:cerebell|id:vermis)/.test(k) && (o.gone || (o.to && o.to.length() > 1)));
     this.headOpen4 = goneCx || S.bones < 2 || (!!this.off4 && [...this.off4].some(([k, o]) => k.startsWith('id:skull') && (o.gone || (o.to && o.to.length() > 1)))) || !!(this.bm4 && !S.bones);
     const segs = dv && dv.spec.seg ? this.meshes.filter(M(dv.spec.seg)) : null, selOrg = hasF && keys.some(k => (this.info[k.split('@')[0]] || {}).organ);
     for (const m of this.meshes) {
       const u = m.userData, id = u.id, mat = m.material, inf = this.info[id] || {}, f = foc[id + '@' + u.side] || foc[id]; if (!u.sys) this.classify(m); const s = u.sys;
       const gone = this.isGone(m); let on = !gone && this.on4(m), op = 1, col = null, cut = null, sup = mat.userData.selAmp;
       if (!dv && f && !gone && !on && s !== 'inner') on = !(id === 'heart_valves' || id === 'papillary_muscles' || id === 'conduction_system') || !this.byId.heart; if (!dv && f && s === 'inner') on = !gone;
-      if (u.men) on = !!f && !gone; if (s === 'wm' && !dv) on = !gone && !!(f || (this.bm4 && S.brain && goneCx && this.bm4.reg.includes('h'))); if (inf.lobe === 'ventricles' && !f) on = false;
+      if (u.men) on = !!f && !gone; if (s === 'wm' && !dv) on = !gone && !this.fillNow && !!(f || (this.bm4 && S.brain && goneCx && this.bm4.reg.includes('h'))); if (inf.lobe === 'ventricles' && !f) on = false;
       if (dv && on) { const r = dv.on(m); op = r[1]; col = r[2]; if (r[3] && dv.plane) cut = [dv.plane]; }
       m.visible = on; mat.clippingPlanes = cut || []; mat.clipIntersection = false; if (sup) sup.value = 0; mat.emissive && mat.emissive.set('#000000');
       if (!on) { mat.needsUpdate = true; continue; }
@@ -368,6 +397,7 @@ export function install(Brain, H) {
       } else if (dv && id === sel && f && sup) sup.value = 0;
       if (dv && dv.pick && dv.pick === m.uuid) { mat.emissive.set('#ffb020'); mat.emissiveIntensity = 0.22; }
       if (this.pick4 && this.pick4 === m.uuid && !dv) { mat.emissive.set('#ffb020'); mat.emissiveIntensity = 0.2; }
+      if (tk && mat.emissive && this.keyOf(m) === tk) { mat.emissive.set(TKC); mat.emissiveIntensity = 0.3; }
       if (mat.userData.glass) op = Math.min(op, u.skull === 'cornea' ? 0.28 : s === 'muscles' ? 0.85 : mat.userData.glass);
       mat.opacity = op; mat.transparent = op < 1; mat.depthWrite = op >= 1; m.renderOrder = op < 1 ? (op < 0.3 ? 4 : 3) : 1; mat.needsUpdate = true;
     }
