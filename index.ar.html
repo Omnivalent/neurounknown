@@ -2,7 +2,7 @@
 <html lang="ar" data-page-lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-UU5nikvDmlfFP6m1p4cOCfyheUkbbqt64UW4pUyYFmU=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BSXZBXHyqfuE6EtfhQs/ksHl/ahUcnuVfdVjYr/ecYk=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -287,6 +287,7 @@ html[data-layout="phone"] .b3wrap{height:420px}
 .rgbar .vsep{width:1px;height:24px;background:var(--line);margin:0 6px}
 .sybar button{border-radius:999px;padding:8px 13px;font:600 12.5px/1 var(--sans);color:var(--muted)}.sybar button i{width:9px;height:9px;border-radius:50%;opacity:.35}
 .sybar button[aria-pressed=true]{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 45%,var(--line))}.sybar button[aria-pressed=true] i{opacity:1}
+.rgbar .mrib{display:inline-flex;align-items:center;gap:6px;border-color:#d98a00}.rgbar .mrib[aria-pressed=true]{background:#d98a00;border-color:#d98a00;color:#1a1204}
 .sybar{display:none}.bodyview .sybar{display:flex}.bodyview .vpick,.bodyview .bronly{display:none!important}
 .b3load{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:4;background:var(--hdr-bg);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:600 12.5px/1 var(--sans);pointer-events:none}
 .tkbar{position:absolute;left:12px;top:12px;z-index:4;max-width:min(290px,42%);display:flex;flex-direction:column;gap:7px}.dvbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 8px;min-height:32px}.opened .sybar,.opened .grp.desel{display:none}
@@ -385,7 +386,7 @@ html[data-layout="phone"] #atlas3d .b3ctl.b3nv,#atlas3d.compact .b3ctl.b3nv{righ
 .slctl2.strip .cfoot{flex-basis:auto;flex:1 1 auto}
 .slctl2.strip{padding:10px 12px;gap:6px 14px}
 .slctl2.strip .cchk{font-size:12px}
-.slctl2.tile{padding:10px 12px;gap:5px}
+.slctl2.tile{padding:10px 12px;gap:5px}.slctl2.tile .cv{display:none}
 .slctl2.tile .cfoot .mono{display:none}
 .slctl2.tile .cchk{font-size:12px;line-height:1.25}
 .slctl2.strip .cfoot .mono{font-size:10px}
@@ -996,10 +997,10 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
   </div>
   <div class="atlas-grid">
    <div>
-    <div class="rgbar" id="rgBar" role="group" aria-label="Part of the body"><button type="button" data-rg="all" aria-pressed="true">Whole body</button><button type="button" data-rg="h" aria-pressed="false"><i>1</i><span>Head and neck</span></button><button type="button" data-rg="t" aria-pressed="false"><i>2</i><span>Trunk</span></button><button type="button" data-rg="a" aria-pressed="false"><i>3</i><span>Arms</span></button><button type="button" data-rg="l" aria-pressed="false"><i>4</i><span>Legs</span></button><span class="vsep"></span><button type="button" data-rg="brain" aria-pressed="false" title="The brain alone, with MRI slices, fibre tracts and networks">Brain</button></div>
+    <div class="rgbar" id="rgBar" role="group" aria-label="Part of the body"><button type="button" data-rg="all" aria-pressed="true">Whole body</button><button type="button" data-rg="h" aria-pressed="false"><i>1</i><span>Head and neck</span></button><button type="button" data-rg="t" aria-pressed="false"><i>2</i><span>Trunk</span></button><button type="button" data-rg="a" aria-pressed="false"><i>3</i><span>Arms</span></button><button type="button" data-rg="l" aria-pressed="false"><i>4</i><span>Legs</span></button><span class="vsep"></span><button type="button" data-rg="brain" aria-pressed="false" title="The brain alone, with MRI slices, fibre tracts and networks">Brain</button><button type="button" id="mriBtn" class="mrib" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M14 17h6M17 14v6"/></svg><span>MRI slices</span></button></div>
     <div class="sybar" id="syBar" role="group" aria-label="Layers to show"><button type="button" data-sy="muscles" aria-pressed="true"><i style="background:#a8443a"></i><span>Muscles</span></button><button type="button" data-sy="bones" aria-pressed="true"><i style="background:#cfc6b2"></i><span>Bones</span></button><button type="button" data-sy="organs" aria-pressed="true"><i style="background:#c4756a"></i><span>Organs</span></button><button type="button" data-sy="arteries" aria-pressed="true"><i style="background:#c62828"></i><span>Arteries</span></button><button type="button" data-sy="veins" aria-pressed="true"><i style="background:#3f63b0"></i><span>Veins</span></button><button type="button" data-sy="nerves" aria-pressed="true"><i style="background:#dc9a17"></i><span>Brain and nerves</span></button></div>
     <div class="dvbar" id="dvBar" hidden role="group" aria-label="Look inside the organ"></div>
-    <div class="vpick" role="group" aria-label="Choose the views to show"><span class="vl">Show</span><button type="button" data-pane="d3" aria-pressed="true">3D</button><button type="button" data-pane="ax" aria-pressed="false">Axial</button><button type="button" data-pane="co" aria-pressed="false">Coronal</button><button type="button" data-pane="sa" aria-pressed="false">Sagittal</button><span class="vsep"></span><button type="button" class="vpre" data-preset="all">3D + all slices</button><button type="button" class="vpre" data-preset="mri">Slices only</button><button type="button" class="vpre" data-preset="d3">3D only</button></div>
+    <div class="vpick" role="group" aria-label="Choose the views to show"><span class="vl">Show</span><button type="button" data-pane="d3" aria-pressed="true">3D</button><span class="vsep"></span><span class="vl">MRI</span><button type="button" data-pane="ax" aria-pressed="false">Axial</button><button type="button" data-pane="co" aria-pressed="false">Coronal</button><button type="button" data-pane="sa" aria-pressed="false">Sagittal</button><span class="vsep"></span><button type="button" class="vpre" data-preset="all">3D + all slices</button><button type="button" class="vpre" data-preset="mri">Slices only</button><button type="button" class="vpre" data-preset="d3">3D only</button></div>
     <div class="vstage one" id="vStage">
     <div class="b3wrap pane" id="atlas3d"><div class="b3msg" id="atlasMsg">Loading the 3D brain&hellip;</div><div class="b3tip" id="atlasTip"></div><button type="button" class="fsbtn" aria-pressed="false" aria-label="Full screen" title="Full screen (Esc to leave)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button>
      <div class="b3dock" role="toolbar" aria-label="3D view controls">
@@ -1569,6 +1570,12 @@ var VW={d3:true,ax:false,co:false,sa:false}, SECS=['ax','co','sa'], SECN={ax:'Ax
 SL.cap={ax:'',co:'',sa:''};
 function secOn(){ return SECS.filter(function(v){ return VW[v]; }); }
 function fmm(n){ return (n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(0); }
+/* v4.2 one button for the MRI: it is on show in every view (also in full screen) and opens the brain with all three sections */
+function mriSync(){ var b=document.getElementById('mriBtn'); if(b) b.setAttribute('aria-pressed',!at.bd&&secOn().length>0); }
+function mriOpen(){ var on=!at.bd&&secOn().length>0, f=document.querySelector('.pane.isfs .fsbtn'); if(f) f.click();
+ if(!on&&at.bd) document.querySelector('[data-rg=brain]').click();
+ VW.d3=true; SECS.forEach(function(v){ VW[v]=!on; }); paneApply(); if(on) return;
+ setTimeout(function(){ var e=document.querySelector(phone()?'#vSlices .slpane':'.vpick'); if(e) window.scrollTo({top:e.getBoundingClientRect().top+scrollY-(phone()?(parseFloat(getComputedStyle(e.closest('.vslices')).scrollMarginTop)||90):80),behavior:RM?'auto':'smooth'}); },f?500:250); }
 function paneApply(){ if(secOn().length) tEmit('panes');
  [].forEach.call(document.querySelectorAll('[data-pane]'),function(b){ b.setAttribute('aria-pressed',!!VW[b.dataset.pane]); });
  var s=secOn(), b3=document.getElementById('atlas3d'), ctl=document.getElementById('slCtl');
@@ -1576,7 +1583,7 @@ function paneApply(){ if(secOn().length) tEmit('panes');
  SECS.forEach(function(v){ document.querySelector('.slpane[data-tv='+v+']').hidden=!VW[v]; document.querySelector('[data-cr='+v+']').hidden=!VW[v]; });
  ctl.hidden=!s.length; ctl.classList.toggle('has3d',VW.d3); ctl.classList.toggle('p3',VW.d3&&P3.show);
  P3.on=VW.d3&&P3.show?s.slice():[];
- paneLayout();
+ mriSync(); paneLayout();
  if(s.length) slLoad(function(){ if(!SL.started){ SL.started=1; if(Object.keys(at.focus).length){ slAuto(); secCaps(); } } paneLayout(); secRender(); });
  else if(at.v&&at.v.b) at.v.b.setPlanes([],{x0:0,x1:1,y0:0,y1:1,z0:0,z1:1},false); }
 function paneLayout(){ var st=document.getElementById('vStage'), vs=document.getElementById('vSlices'), ctl=document.getElementById('slCtl'), b3=document.getElementById('atlas3d');
@@ -1625,7 +1632,7 @@ function secPoint(v,e){ var cv=document.querySelector('.slpane[data-tv='+v+'] ca
  var c=Math.max(0,Math.min(D.w-1,Math.floor(fx*D.w))), r=Math.max(0,Math.min(D.h-1,Math.floor(fy*D.h))), p={ax:SL.pos.ax,co:SL.pos.co,sa:SL.pos.sa};
  if(v==='ax'){ p.sa=c; p.co=d[1]-1-r; } else if(v==='co'){ p.sa=c; p.ax=d[2]-1-r; } else { p.co=d[1]-1-c; p.ax=d[2]-1-r; } return p; }
 function secStep(v,dz){ if(!SL.m) return; var D=slDims(v); SL.pos[v]=Math.max(0,Math.min(D.n-1,SL.pos[v]+dz)); secRender(); }
-function slInit(){
+function slInit(){ document.getElementById('mriBtn').addEventListener('click',mriOpen);
  [].forEach.call(document.querySelectorAll('[data-pane]'),function(b){ b.addEventListener('click',function(){ var k=b.dataset.pane; VW[k]=!VW[k]; if(!VW.d3&&!secOn().length) VW[k]=true; paneApply(); }); });
  [].forEach.call(document.querySelectorAll('[data-preset]'),function(b){ b.addEventListener('click',function(){ var p=b.dataset.preset; VW.d3=p!=='mri'; SECS.forEach(function(v){ VW[v]=p!=='d3'; }); paneApply(); }); });
  SECS.forEach(function(v){ var pane=document.querySelector('.slpane[data-tv='+v+']'), cv=pane.querySelector('canvas'), tip=pane.querySelector('.b3tip');
@@ -1828,7 +1835,7 @@ function lySync(){ var L=at.layers, q=function(id,v){ var b=document.getElementB
  ['spine','arteries'].forEach(function(k){ var c=document.querySelector('[data-ly='+k+']'); if(c) c.setAttribute('aria-pressed',!!L[k]); });
  document.getElementById('aBones').textContent='Bones: '+['hidden','see-through','solid'][at.bones]; document.getElementById('aCortex').textContent='Cortex: '+['hidden','see-through','solid'][at.cortex]; }
 window.NUatlas={at:at,tap:function(a,b,c){ atTap(a,b,c); },pick:function(a){ atlasPick(a); },dive:function(a,b){ dive(a,b); },back:function(){ diveEnd(); },part:function(a,b){ atPart(a,b); },dz:function(a){ atlasDisease(a); },route:function(a){ jyPlay(a); }};
-function bdSync(){ var B=at.bd, w=document.querySelector('[data-view=atlas]'); w.classList.toggle('bodyview',!!B); document.getElementById('atlas3d').classList.toggle('bodyview',!!B);
+function bdSync(){ mriSync(); var B=at.bd, w=document.querySelector('[data-view=atlas]'); w.classList.toggle('bodyview',!!B); document.getElementById('atlas3d').classList.toggle('bodyview',!!B);
  [].forEach.call(document.querySelectorAll('#rgBar [data-rg]'),function(b){ var r=b.dataset.rg; b.setAttribute('aria-pressed',r==='brain'?!B:!!B&&(r==='all'?B.reg.length===4:B.reg.length<4&&B.reg.indexOf(r)>=0)); });
  [].forEach.call(document.querySelectorAll('#syBar [data-sy]'),function(b){ var k=b.dataset.sy, v=B?B.sys[k]||0:0; b.setAttribute('aria-pressed',!!v); if(k==='bones') b.querySelector('span').textContent=v===1?'Bones, see-through':'Bones'; }); }
 function bdPush(){ bdSync(); if(at.v&&at.v.b){ at.v.b.softFocus=!!(at.bd&&at.soft); return at.v.b.setBody(bdCopy(at.bd)); } }
