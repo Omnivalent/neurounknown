@@ -1,14 +1,21 @@
 // v2.21 unpacks the 3D files written by tools/pack3d.py back to exactly the original bytes.
 // meshes: the manifest's mesh list (block offsets), src: the gunzipped packed stream, total: original file size.
 const KEYS = ['vo', 'fo', 'xo', 'wo', 'ao', 'no', 'so', 'sdo', 'sko', 'sto'];
-export function unpack3d(meshes, src, total) {
+// v4.3 brain, spine, body and skull files come in two parts: "a" (brain surface; cord, nerves, eyes) is loaded first, "b" (the deep
+// structures; bones, discs, arteries, muscles) when it is needed. Same rule as part_a() in tools/pack3d.py.
+const NERVE_KINDS = /^(cord|grey|nerve|dura|root_ventral|root_dorsal|root_nerve|ramus|plexus|sclera|cornea|iris|pupil)$/;
+export const partA = me => me.kind ? NERVE_KINDS.test(me.kind) : me.xo !== undefined || me.no !== undefined || /^(medulla|pons|midbrain)$/.test(me.id);
+const lenOf = (k, me) => ({ vo: me.nv * 6, fo: me.nf * 3 * me.ix, xo: me.nv * 4, wo: me.nv, ao: me.nv, no: me.nv * 2 + ((me.nv * 2) % 4 ? 2 : 0) + me.nv * 4 }[k] || 0);
+export function unpack3d(meshes, src, total, part, into) {
   const bl = [];
   for (const me of meshes) for (const k of KEYS) if (me[k] !== undefined) bl.push([me[k], k, me]);
   bl.sort((a, b) => a[0] - b[0]);
-  const out = new Uint8Array(total), s = new Uint8Array(src);
-  let p = 0;
+  const out = into ? new Uint8Array(into) : new Uint8Array(total), s = new Uint8Array(src);
+  let p = 0, end = 0;
+  if (part) for (const [o, k, me] of bl) end = Math.max(end, o + lenOf(k, me));
   for (let i = 0; i < bl.length; i++) {
-    const [off, k, me] = bl[i], ln = (i + 1 < bl.length ? bl[i + 1][0] : total) - off;
+    const [off, k, me] = bl[i]; let ln = (i + 1 < bl.length ? bl[i + 1][0] : total) - off;
+    if (part) { if (partA(me) !== (part === 'a')) continue; ln = Math.min(ln, end - off); }
     let used = 0;
     if (k === 'vo') {              // positions: per axis, deltas modulo 2^16, low-byte plane then high-byte plane
       const nv = me.nv, n = nv * 3;
@@ -41,6 +48,7 @@ export function unpack3d(meshes, src, total) {
     p += used;
     out.set(s.subarray(p, p + ln - used), off + used); p += ln - used;
   }
+  if (part === 'b') { out.set(s.subarray(p, p + total - end), end); p += total - end; }
   if (p !== s.length) throw new Error('unpack3d: size mismatch');
   return out.buffer;
 }

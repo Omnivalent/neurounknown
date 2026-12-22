@@ -150,10 +150,12 @@
   function walk(node) {
     if (node.nodeType === 3) { if (node.parentElement) walk(node.parentElement); return; }
     if (node.nodeType !== 1) return;
+    if (node.tagName === 'CANVAS') { doAttrs(node); return; }
     for (var p = node; p && p !== root; p = p.parentElement) if (skipEl(p)) return;
     var it = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT, { acceptNode: function (e) { return skipEl(e) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
     var e = node;
     while (e) { doAttrs(e); doEl(e); e = it.nextNode(); }
+    if (node.querySelectorAll) node.querySelectorAll('canvas[aria-label]').forEach(doAttrs);
   }
   function doTitle() {
     var t = document.title; if (!t || doTitle.last === t) return;

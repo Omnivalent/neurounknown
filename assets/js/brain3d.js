@@ -3,19 +3,20 @@
 import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { RoomEnvironment } from './three/RoomEnvironment.js';
-import { unpack3d, gunzipFetch } from './unpack3d.js';
+import { unpack3d, gunzipFetch, partA } from './unpack3d.js';
 import { install } from './body3d.js';   // v4.0 whole body, take-apart mode, inside the organs
 
-// v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model) on slow connections,
-// data saver or low-memory devices, unless the visitor chose otherwise (saved) or the page asks (?detail=light|full).
+// v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
+// otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
+// memory; "weak" (slow connection, very little memory) also lowers the drawing resolution.
 function detailChoice() {
   let pref = null;
   try { pref = localStorage.getItem('nu-3d-detail'); } catch (e) { /* storage blocked */ }
   try { const q = new URLSearchParams(location.search).get('detail'); if (q === 'light' || q === 'full') pref = q; } catch (e) { /* no URL */ }
-  if (pref === 'light' || pref === 'full') return { lite: pref === 'light', auto: false };
-  const c = navigator.connection || {}, slow = !!c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '');   // v2.21.1: no downlink estimate (it flaps near any threshold)
-  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
-  return { lite: !!(slow || weak), auto: true };
+  if (pref === 'light' || pref === 'full') return { lite: pref === 'light', weak: pref === 'light', auto: false };
+  const c = navigator.connection || {}, slow = !!c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || ''), mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;   // v2.21.1: no downlink estimate (it flaps near any threshold)
+  const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), weak = slow || mem <= 2 || cores <= 2;
+  return { lite: weak || touch || mem <= 4 || cores <= 4, weak, auto: true };
 }
 const DETAIL = detailChoice();
 // v2.21 3D files come packed (tools/pack3d.py, about 2.5x smaller, unpacked to the exact same bytes); the original
@@ -23,6 +24,16 @@ const DETAIL = detailChoice();
 async function rawBin(file) { const r = await fetch('assets/brain3d/' + file); if (!r.ok) throw new Error(file + ' ' + r.status); return r.arrayBuffer(); }
 async function meshBin(name, file, meshes, total, pk) {
   try { const s = await (pk || gunzipFetch('assets/brain3d/' + name + '.pk')); return unpack3d(meshes, s, total); } catch (e) { return rawBin(file); }
+}
+// v4.3 one of the two parts of a file ("a" first, "b" when needed); both are written into the same buffer
+async function partBin(S, name, part) {
+  try { return unpack3d(S.meshes, await gunzipFetch('assets/brain3d/' + name + '_' + part + '.pk'), S.bytes, part, S.buf); } catch (e) { return (S.raw = S.raw || rawBin(S.file)); }
+}
+const PARTS = {};
+function loadPart(m, sec, part) {
+  if (!m[sec]) return Promise.resolve(null);
+  const S = PARTS[sec] = PARTS[sec] || { file: m[sec].file, meshes: m[sec].meshes, bytes: m[sec].bytes }, k = 'p' + part;
+  return S[k] || (S[k] = partBin(S, sec, part).then(buf => { S.buf = S.buf || buf; return { mf: m[sec], buf, meshes: S.meshes.filter(me => partA(me) === (part === 'a')) }; }).catch(e => { S[k] = null; throw e; }));
 }
 async function gzBin(file) { try { return await gunzipFetch('assets/brain3d/' + file + '.gz'); } catch (e) { return rawBin(file); } }
 // v2.33 strength of the studio environment light. It has to be set on every material: scene.environmentIntensity does not exist
@@ -33,11 +44,15 @@ class Std extends THREE.MeshStandardMaterial { constructor(p) { super(p); this.e
 let DATA = null;
 async function loadData() {
   if (DATA) return DATA;
-  const base = DETAIL.lite ? 'brain_lite' : 'brain', pk = gunzipFetch('assets/brain3d/' + base + '.pk'); pk.catch(() => {});
+  const base = DETAIL.lite ? 'brain_lite' : 'brain', pk = gunzipFetch('assets/brain3d/' + base + '_a.pk'); pk.catch(() => {});
   const m = await fetch('assets/brain3d/' + base + '.json').then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
-  const fbp = m.fibers && m.fibers.length ? gzBin('fibers.bin').catch(() => null) : Promise.resolve(null);   // fibres are optional
-  const b = await meshBin(base, base + '.bin', m.meshes, m.bytes, pk);   // v2.21.1: the brain does not wait for the fibre file
-  DATA = { manifest: m, buf: b, fibP: fbp };
+  let buf; const raw = () => rawBin(base + '.bin');
+  try { buf = unpack3d(m.meshes, await pk, m.bytes, 'a'); } catch (e) { buf = await raw(); }
+  // v4.3 the brain surface, brainstem and cranial nerves come first; the deep structures and the fibres when they are needed
+  let dp = null, fb = null;
+  DATA = { manifest: m, buf,
+    deep: () => dp || (dp = gunzipFetch('assets/brain3d/' + base + '_b.pk').then(s => unpack3d(m.meshes, s, m.bytes, 'b', buf)).catch(raw).catch(e => { dp = null; throw e; })),
+    fib: () => fb || (fb = m.fibers && m.fibers.length ? gzBin('fibers.bin').catch(() => null) : Promise.resolve(null)) };
   return DATA;
 }
 // MNI (x right, y anterior, z superior) -> three (x, y up, z towards the viewer at the front)
@@ -340,13 +355,6 @@ async function loadPaths(m) {
   PTH = { mf: m.paths, buf: await gzBin(m.paths.file) }; return PTH;
 }
 export const PATHCOL = { L: '#2f7cf6', R: '#f08c12' };
-// v2.18 skull, teeth, eyes and the orbital optic nerves: separate file, loaded when the skull or the cranial nerves are shown
-let SKL = null;
-async function loadSkull(m) {
-  if (SKL) return SKL;
-  if (!m.skull) return null;
-  SKL = { mf: m.skull, buf: await meshBin('skull', m.skull.file, m.skull.meshes, m.skull.bytes) }; return SKL;
-}
 // v2.31 head layers (galea, muscles of the scalp, face and neck): separate file, loaded with those layers;
 // ambient occlusion of the skull baked per vertex (skull_ao.bin, 1 byte per vertex) darkens its hollows
 let SFT = null, SAO = null;
@@ -416,20 +424,6 @@ function skullMaterial(me) {
   if (k === 'cartilage') return tissueMaterial(new Phys({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
   if (k === 'tooth') return tissueMaterial(new Phys({ color: SKULL_COL.tooth, roughness: 0.25, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.15, transparent: true, opacity: 1 }), { relief: 0.05, scale: 2.0 });
   return boneMaterial(me.sdo !== undefined);
-}
-// v2.16 spine (cord, roots, spinal arteries, vertebrae, discs): separate file, loaded the first time the spine is shown
-let SPN = null;
-async function loadSpine(m) {
-  if (SPN) return SPN;
-  if (!m.spine) return null;
-  SPN = { mf: m.spine, buf: await meshBin('spine', m.spine.file, m.spine.meshes, m.spine.bytes) }; return SPN;
-}
-// v3.0 the rest of the body (limb bones, body arteries, nerves to the hand and foot, heart, kidneys): loaded when first shown
-let BOD = null;
-async function loadBody(m) {
-  if (BOD) return BOD;
-  if (!m.body) return null;
-  BOD = { mf: m.body, buf: await meshBin('body', m.body.file, m.body.meshes, m.body.bytes) }; return BOD;
 }
 // v3.1 organs with real shapes: heart, lungs, abdominal organs (their own file, loaded when first shown)
 let ORG = null;
@@ -697,8 +691,8 @@ class Brain {
   async init() {
     const { manifest, buf } = await loadData(); this.mf = manifest;
     const W = this.el.clientWidth, H = this.el.clientHeight;
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: !DETAIL.lite, alpha: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(DETAIL.lite ? 1.5 : 2, window.devicePixelRatio || 1)); r.setSize(W, H); r.localClippingEnabled = true;
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: !DETAIL.weak, alpha: true, powerPreference: 'high-performance' });
+    r.setPixelRatio(Math.min(DETAIL.weak ? 1.5 : 2, window.devicePixelRatio || 1)); r.setSize(W, H); r.localClippingEnabled = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; // v2.10: filmic response, no blown-out whites
     // v2.31 soft shadows from the key light on the skull and the head layers (full detail only): the orbits, the zygomatic arch
     // and the nose cast real shadows, and the light on the bone changes as layers come off
@@ -717,7 +711,7 @@ class Brain {
     const d2 = new THREE.DirectionalLight(0xdfe9ff, 0.6); d2.position.set(300, -100, -300); s.add(d2);
     this.clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
     const group = this.group = new THREE.Group(); s.add(group);
-    for (const me of manifest.meshes) {
+    this.addBrain = (list, buf) => { for (const me of list) {
       let g = geometryFor(me, buf);
       if (PATTERN_OF[me.id] && me.xo === undefined && me.nv < 12000) g = refineGeometry(g, 3);
       const real = me.xo !== undefined, nerve = (this.info[me.id] || {}).lobe === 'cranial nerves';
@@ -725,15 +719,9 @@ class Brain {
       if (me.side === 'M') mat.side = THREE.DoubleSide;
       const m = new THREE.Mesh(g, mat); m.userData = { id: me.id, side: me.side, real };
       group.add(m); this.meshes.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
-    }
-    DATA.fibP.then(fb => {   // v2.21.1: fibres arrive after the brain is drawn
-      if (!fb || this.disposed || this.fibsAdded) return; this.fibsAdded = true;
-      for (const fe of manifest.fibers) {
-        const host = (this.byId[fe.id] || []).find(m => m.userData.side === fe.side); if (!host) continue;
-        const L = fiberObject(fe, fb); host.add(L); host.userData.fib = L; this.fibs = this.fibs || []; this.fibs.push(L);
-      }
-      if (this.ready) this.apply();
-    });
+    } };
+    this.bodyFirst = !!this.opts.body;   // v4.3 the atlas opens on the body: the inside of the brain is not needed yet
+    this.addBrain(manifest.meshes.filter(partA), buf); if (!this.bodyFirst) await this.ensureDeep();
     const box = new THREE.Box3().setFromObject(group); this.box0 = box.clone();
     this.center = box.getCenter(new THREE.Vector3()); this.radius = box.getSize(new THREE.Vector3()).length() / 2;
     // v2.11 soft contact shadow under the brain: grounds the model; fades out when the camera looks from below
@@ -807,7 +795,8 @@ class Brain {
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.el); this.watchPanels();
     window.addEventListener('nu-theme', () => this.apply());
     this.apply(); this.ready = true;
-    if (this.nerveMode !== 'hide' && this.opts.labels) setTimeout(() => this.ensureSkull(), 1200); // eyes on the optic nerves
+    if (this.nerveMode !== 'hide' && this.opts.labels) setTimeout(() => { if (!this.bodyFirst) this.ensureSkull('a'); }, 1200); // eyes on the optic nerves
+    if (this.bodyFirst) setTimeout(() => this.ensureDeep(), 6000);   // when the first picture has long been there
     if (this.opts.assemble && !still) this.assemble();
     // v2.21 smoother on slow machines: draw only when something changes (camera, controls, any animation or state change),
     // at most 30 frames a second when only the flowing signals in nerves and arteries move, nothing while the viewer is
@@ -815,7 +804,7 @@ class Brain {
     let prev = performance.now(), lastDraw = 0, onScreen = true;
     this.dirty = true; c.addEventListener('change', () => { this.dirty = true; });
     if (window.IntersectionObserver) { this.io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) this.dirty = true; }); this.io.observe(this.el); }
-    const PR_MAX = Math.min(DETAIL.lite ? 1.5 : 2, window.devicePixelRatio || 1), PR_MIN = Math.min(PR_MAX, 1);
+    const PR_MAX = Math.min(DETAIL.weak ? 1.5 : 2, window.devicePixelRatio || 1), PR_MIN = Math.min(PR_MAX, 1);
     let pr = PR_MAX, slowN = 0, fastN = 0;
     this.quality = () => ({ detail: DETAIL.lite ? 'light' : 'full', auto: DETAIL.auto, pixelRatio: pr });
     const loop = () => {
@@ -923,7 +912,7 @@ class Brain {
     const o = this.cutFace = new THREE.Mesh(g, mat); o.position.set(0.02, (ext.z0 + ext.z1) / 2, -(ext.y0 + ext.y1) / 2); o.renderOrder = 2;
     o.visible = !!this.cut && !(this.clipPlanes || []).length; this.scene.add(o);
   }
-  setCortex(mode) { this.cortexMode = mode; this.apply(); }
+  setCortex(mode) { this.cortexMode = mode; if (mode !== 2) this.ensureDeep(); this.apply(); }
   setGhost(v) { this.ghost = v == null ? null : Math.max(0, Math.min(1, v)); this.apply(); }
   // MRI planes inside the 3D scene. planes: [{ax:'ax'|'co'|'sa', mm, canvas, flip}], ext: {x0,x1,y0,y1,z0,z1} (MNI mm),
   // cut: remove the brain on one side of every plane (with several planes, the removed part is their intersection: a corner).
@@ -975,7 +964,7 @@ class Brain {
     }
   }
   // cranial nerves: 'show' (with the brain), 'hide', 'iso' (nerves and their nuclei with a see-through brainstem only)
-  setNerves(mode) { this.nerveMode = mode; if (mode !== 'hide' && this.opts.labels) this.ensureSkull(); this.apply(); if (mode === 'iso') this.fit('front'); else if (this.fitted) this.unfit(); }
+  setNerves(mode) { this.nerveMode = mode; if (mode !== 'hide' && this.opts.labels) this.ensureSkull('a'); this.apply(); if (mode === 'iso') this.fit('front'); else if (this.fitted) this.unfit(); }
   // layers: {cortex, deep, brainstem, cerebellum, nerves, tracts, ventricles} -> false hides that group (focused structures stay visible)
   setLayers(L) {
     // the page passes the same (mutated) layers object each time, so remember the spine state here
@@ -1002,14 +991,14 @@ class Brain {
     const free = () => !this.disposed && !this.spineOn && !this.fitted && !this.framed && !Object.keys(this.focus).length;
     if (!on) { if (this.headFlown && free()) this.fly(this.center0 || this.center, (this.radius0 || this.radius) * 2.6, null, 1000); this.headFlown = false; return; }
     this.ensureSkull().then(() => {
-      if (!this.headOn || !free() || !this.skl) return;
+      if (!this.headOn || !free() || !(this.sklLoad && this.sklLoad.bok)) return;
       const H = this.headFit(); if (!H) return;
       this.headFlown = true; this.fly(H.c, H.d, null, 1000);
     });
   }
   // centre and camera distance that show the whole skull
   headFit() {
-    if (!this.headBox) { if (!this.skl) return null; const b = new THREE.Box3(); for (const m of this.skl) if (m.userData.skull === 'bone' || m.userData.skull === 'tooth') b.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position)); if (b.isEmpty()) return null; this.headBox = b; }
+    if (!this.headBox) { if (!(this.sklLoad && this.sklLoad.bok)) return null; const b = new THREE.Box3(); for (const m of this.skl) if (m.userData.skull === 'bone' || m.userData.skull === 'tooth') b.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position)); if (b.isEmpty()) return null; this.headBox = b; }
     const sz = this.headBox.getSize(new THREE.Vector3()), t = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2), w = Math.max(sz.x, sz.z);
     return { c: this.headBox.getCenter(new THREE.Vector3()), d: Math.max(sz.y / 2 / t, w / 2 / t / this.camera.aspect) * 1.1 + w / 2 };
   }
@@ -1042,39 +1031,53 @@ class Brain {
     }
     else { this.shadowOn = true; if (this.fitted) this.unfit(); }
   }
-  ensureSpine() {
-    if (this.spn || !this.mf.spine) return Promise.resolve();
-    if (this.spnLoading) return this.spnLoading;
-    this.spnLoading = loadSpine(this.mf).then(S => {
-      if (!S || this.disposed) return;
-      this.spn = [];
-      for (const me of S.mf.meshes) {
+  // v4.3 the deep structures of the brain (nuclei, white matter, ventricles) and, on them, the fibres
+  ensureDeep() {
+    return this.deepP || (this.deepP = DATA.deep().then(buf => {
+      if (this.disposed) return;
+      this.addBrain(this.mf.meshes.filter(me => !partA(me)), buf); this.deepOn = true;
+      if (this.ready) { this.apply(); if (Object.keys(this.focus).length) this.setFocus(this.focus, this.sel); }
+      if (!this.bodyFirst) this.ensureFibres();
+    }).catch(() => { this.deepP = null; }));
+  }
+  ensureFibres() {
+    return this.fibP || (this.fibP = this.ensureDeep().then(() => DATA.fib()).then(fb => {
+      if (!fb || this.disposed || this.fibsAdded) return; this.fibsAdded = true;
+      for (const fe of this.mf.fibers) {
+        const host = (this.byId[fe.id] || []).find(m => m.userData.side === fe.side); if (!host) continue;
+        const L = fiberObject(fe, fb); host.add(L); host.userData.fib = L; this.fibs = this.fibs || []; this.fibs.push(L);
+      }
+      if (this.ready) this.apply();
+    }));
+  }
+  // v4.3 a file in two parts: 'a' = nerves (and eyes), 'b' = bones, discs, muscles, arteries; without a name both
+  both(k, fn, part) {
+    const L = this[k + 'Load'] = this[k + 'Load'] || {}, one = q => L[q] || (L[q] = loadPart(this.mf, { spn: 'spine', bod: 'body', skl: 'skull' }[k], q).then(S => { if (S && !this.disposed) { fn(S, this[k] = this[k] || [], q); L[q + 'ok'] = true; } }).catch(() => { L[q] = null; }));
+    return part ? one(part) : Promise.all([one('a'), one('b')]);
+  }
+  ensureSpine(part) {
+    return this.both('spn', S => {
+      for (const me of S.meshes) {
         const g = me.so !== undefined ? arteryGeometry(me, S.buf) : geometryFor(me, S.buf);
         const m = new THREE.Mesh(g, spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: me.kind, art: me.kind === 'artery' };
         if (me.kind === 'dura' || me.kind === 'muscle') m.renderOrder = 4;
         m.visible = false; this.group.add(m); this.meshes.push(m); this.spn.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
-      if (S.mf.meshes.some(x => x.kind === 'artery')) { this.arts = this.arts || []; ART_U.uPulse.value = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1; }
+      if (S.meshes.some(x => x.kind === 'artery')) { this.arts = this.arts || []; ART_U.uPulse.value = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1; }
       this.apply(); if (this.opts.onSpine) this.opts.onSpine();
-    }).catch(() => { this.spnLoading = null; });
-    return this.spnLoading;
+    }, part);
   }
-  ensureBody() {
-    if (this.bod || !this.mf.body) return Promise.resolve();
-    if (this.bodLoading) return this.bodLoading;
-    this.bodLoading = loadBody(this.mf).then(S => {
-      if (!S || this.disposed) return;
-      this.bod = [];
-      for (const me of S.mf.meshes) {
+  ensureBody(part) {
+    return this.both('bod', (S, _, q) => {
+      for (const me of S.meshes) {
         const g = me.so !== undefined ? arteryGeometry(me, S.buf) : geometryFor(me, S.buf);
         const m = new THREE.Mesh(g, spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: me.kind, body: true, art: me.kind === 'artery' };
         m.visible = false; this.group.add(m); this.meshes.push(m); this.bod.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
-      this.addParticles('art_body', particleLines(S.mf.flow || [], S.buf), 'bodyart', 1800);
+      if (q === 'b') this.addParticles('art_body', particleLines(S.mf.flow || [], S.buf), 'bodyart', 1800);
       ART_U.uPulse.value = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
       this.apply(); if (this.opts.onBody) this.opts.onBody();
-    }).catch(() => { this.bodLoading = null; });
-    return this.bodLoading;
+    }, part);
   }
   ensureOrgans() {
     if (this.org || !this.mf.organs) return Promise.resolve();
@@ -1114,13 +1117,9 @@ class Brain {
     }).catch(() => { this.pthLoading = null; });
     return this.pthLoading;
   }
-  ensureSkull() {
-    if (this.skl || !this.mf.skull) return Promise.resolve();
-    if (this.sklLoading) return this.sklLoading;
-    this.sklLoading = loadSkull(this.mf).then(S => {
-      if (!S || this.disposed) return;
-      this.skl = [];
-      for (const me of S.mf.meshes) {
+  ensureSkull(part) {
+    return this.both('skl', (S, _, q) => {
+      for (const me of S.meshes) {
         const g = geometryFor(me, S.buf);
         if (me.sdo !== undefined) { const a = new Int16Array(S.buf, me.sdo, me.nv), b = new Uint16Array(S.buf, me.sto, me.nv), c = new Uint8Array(S.buf, me.sko, me.nv);
           const A = new Float32Array(me.nv), B = new Float32Array(me.nv), C = new Float32Array(me.nv); for (let i = 0; i < me.nv; i++) { A[i] = a[i] / 100; B[i] = b[i] / 10; C[i] = c[i]; }
@@ -1129,9 +1128,8 @@ class Brain {
         if (me.kind === 'cornea') m.renderOrder = 5;
         m.visible = false; this.group.add(m); this.meshes.push(m); this.skl.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
-      this.skullAO(); this.apply(); if (this.opts.onSkull) this.opts.onSkull();
-    }).catch(() => { this.sklLoading = null; });
-    return this.sklLoading;
+      if (q === 'b') this.skullAO(); this.apply(); if (this.opts.onSkull) this.opts.onSkull();
+    }, part);
   }
   ensureSoft() {
     if (this.sft || !this.mf.soft) return Promise.resolve();
@@ -1151,7 +1149,7 @@ class Brain {
   }
   // v2.31 baked ambient occlusion on the skull, jaw and teeth (vertex colours), matched by id, side and vertex count
   skullAO() {
-    if (this.aoDone || !this.skl || !this.mf.soft) return;
+    if (this.aoDone || !this.mf.soft) return;
     this.aoDone = true;
     loadSkullAO(this.mf).then(A => {
       if (!A || this.disposed) return;
@@ -1495,6 +1493,7 @@ class Brain {
   }
   // focus: {structureId: color}; empty = natural view
   setFocus(map, sel) { this.focus = map || {}; this.sel = sel || null;
+    if (!this.fibsAdded && Object.keys(this.focus).some(k => { const s = this.info[k.split('@')[0]] || {}; return !s.body && !SPINE_LOBES[s.lobe] && s.lobe !== 'arteries'; })) this.ensureFibres();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'arteries')) this.ensureArteries();
     if (Object.keys(this.focus).some(k => SPINE_LOBES[(this.info[k.split('@')[0]] || {}).lobe])) this.ensureSpine();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).body)) this.ensureBody();

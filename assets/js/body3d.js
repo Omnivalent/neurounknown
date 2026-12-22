@@ -134,11 +134,14 @@ export function install(Brain, H) {
   // cfg: {reg: 'htal' (any combination), sys: {bones: 0|1|2, muscles, organs, arteries, veins, nerves, brain}} or null (brain view)
   P.setBody = function (cfg, quiet) {
     const was = this.bm4, sameR = was && cfg && was.reg === cfg.reg;
+    if (cfg) this.bodyFirst = !this.fibsAdded; else { this.bodyFirst = false; if (this.mf) { this.ensureFibres(); if (this.nerveMode !== 'hide' && this.opts.labels) this.ensureSkull('a'); } }
     this.bm4 = cfg ? { reg: cfg.reg, sys: Object.assign({}, cfg.sys), only: cfg.only || null } : null;
     if (!cfg) { if (was) { this.takeReset(true); this.dive4 = null; this.endDive(); if (this.controls) { this.framed = this.fitted = this.framedSp = false; const c = this.center0 || this.center, r = this.radius0 || this.radius; this.setLimits(c, r, r * 15); this.fly(c, r * 2.6, new THREE.Vector3(-1, 0.1, 0), 900); } } this.apply(); return Promise.resolve(); }
-    const S = cfg.sys, jobs = [this.ensureSpine(), this.ensureBody()];
-    if (S.organs) jobs.push(this.ensureOrgans()); if (S.arteries) jobs.push(this.ensureArteries(), this.ensureVessels(), this.ensureOrgans()); if (S.veins) jobs.push(this.ensureVeins(), this.ensureVessels());
-    if (/h/.test(cfg.reg)) jobs.push(this.ensureSkull()); if (S.muscles) jobs.push(this.ensureMuscles(), this.ensureSoft(), this.ensureSkull());
+    const S = cfg.sys, jobs = [], hd = /h/.test(cfg.reg);
+    // v4.3 only what is shown is fetched: nerves alone are under 1 MB
+    if (S.nerves) jobs.push(this.ensureSpine('a'), this.ensureBody('a'), hd && this.ensureSkull('a')); if (S.bones) jobs.push(this.ensureSpine(), this.ensureBody(), hd && this.ensureSkull());
+    if (S.organs) jobs.push(this.ensureOrgans()); if (S.arteries) jobs.push(this.ensureSpine('b'), this.ensureBody('b'), this.ensureArteries(), this.ensureVessels(), this.ensureOrgans()); if (S.veins) jobs.push(this.ensureVeins(), this.ensureVessels());
+    if (S.muscles) jobs.push(this.ensureSpine('b'), this.ensureMuscles(), this.ensureSoft(), this.ensureSkull());
     this.apply();
     return Promise.all(jobs).then(() => { if (this.disposed || this.bm4 !== null && !this.bm4) return; this.apply(); if (!quiet && !sameR && !this.dive4 && !(this.arc && this.arc.route)) this.frameBody(); });
   };
@@ -275,7 +278,7 @@ export function install(Brain, H) {
   P.setTake = function (on) {
     this.take4 = !!on; const c = this.controls; if (!c) return;
     c.touches.TWO = on ? THREE.TOUCH.DOLLY_ROTATE : THREE.TOUCH.DOLLY_PAN; c.mouseButtons.RIGHT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
-    this.tkSel = null; this.tkAt = null; if (on && (!this.bm4 || (this.bm4.sys.brain && this.bm4.reg.includes('h')))) this.ensureFill();
+    this.tkSel = null; this.tkAt = null; if (on) this.ensureDeep(); if (on && (!this.bm4 || (this.bm4.sys.brain && this.bm4.reg.includes('h')))) this.ensureFill();
     this.el.classList.toggle('taking', !!on); this.apply();
   };
   // what is selected: the whole part that moves lights up and carries its name, from the first touch on
