@@ -60,6 +60,7 @@ function geometryFor(me, buf) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.userData = { ao, net: new Uint8Array(buf.slice(me.wo, me.wo + me.nv)) };
   } else g.computeVertexNormals();
+  if (me.sko !== undefined && me.kind === 'organ') { const u = new Uint8Array(buf, me.sko, me.nv), a = new Float32Array(me.nv); for (let i = 0; i < me.nv; i++) a[i] = u[i] / 255; g.setAttribute('aFat', new THREE.BufferAttribute(a, 1)); }
   if (me.ao !== undefined && me.xo === undefined) { // v2.10 crease shading baked per vertex for deep structures and brainstem
     const u = new Uint8Array(buf, me.ao, me.nv), col = new Float32Array(me.nv * 3);
     for (let i = 0; i < me.nv; i++) col[3 * i] = col[3 * i + 1] = col[3 * i + 2] = u[i] / 255;
@@ -426,9 +427,31 @@ async function loadBody(m) {
   if (!m.body) return null;
   BOD = { mf: m.body, buf: await meshBin('body', m.body.file, m.body.meshes, m.body.bytes) }; return BOD;
 }
+// v3.1 organs with real shapes: heart, lungs, abdominal organs (their own file, loaded when first shown)
+let ORG = null;
+async function loadOrgans(m) {
+  if (ORG) return ORG;
+  if (!m.organs) return null;
+  ORG = { mf: m.organs, buf: await meshBin('organs', m.organs.file, m.organs.meshes, m.organs.bytes) }; return ORG;
+}
+// colour, gloss (clear coat), relief and surface pattern of each tissue; pulmonary arteries carry blood poor in oxygen (blue in every atlas)
+const ORGAN_MAT = {
+  myo: ['#9c3f34', 0.75, 0.16, 'myo'], atrium: ['#ab5548', 0.7, 0.18, 'myo'], cor: ['#cf3a2c', 0.6, 0.08, ''], cvein: ['#3f5384', 0.6, 0.08, ''],
+  pa: ['#6f86bd', 0.55, 0.12, 'wall'], pv: ['#c0493f', 0.55, 0.12, 'wall'], vc: ['#46639f', 0.55, 0.12, 'wall'],
+  lung: ['#d99c94', 0.4, 0.16, 'lung'], airway: ['#e6d8c3', 0.45, 0.12, 'wall'], oeso: ['#c07f70', 0.6, 0.2, 'gut'], stomach: ['#d6957f', 0.75, 0.16, 'gut'],
+  liver: ['#7c3123', 0.9, 0.1, 'liver'], gall: ['#5c7a3a', 0.85, 0.1, 'gut'], pancreas: ['#dba582', 0.5, 0.2, 'lob'], spleen: ['#68283a', 0.85, 0.12, 'liver'],
+  adrenal: ['#d6a648', 0.4, 0.25, 'lob'], kidney: ['#97443a', 0.9, 0.08, 'liver'], smallb: ['#dc9b8a', 0.8, 0.14, 'gut'], largeb: ['#cb9479', 0.7, 0.16, 'gut'],
+  bladder: ['#d3a093', 0.7, 0.14, 'gut'], diaphragm: ['#a4483c', 0.45, 0.2, 'sheet'] };
+const HEART_BEAT = { uBeat: { value: 0 } };
+function organMaterial(me) {
+  const q = ORGAN_MAT[me.mat] || ORGAN_MAT.liver;
+  const mat = tissueMaterial(new Phys({ color: q[0], roughness: 0.46, metalness: 0, clearcoat: q[1], clearcoatRoughness: 0.28, sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffc9b8'),
+    transparent: true, opacity: 1, vertexColors: true, side: THREE.DoubleSide }), { relief: q[2], scale: 0.7, pattern: q[3], organ: true, beat: me.id === 'heart', fat: me.sko !== undefined });
+  mat.userData.col = q[0]; return mat;
+}
 function spineMaterial(me) {
   const k = me.kind;
-  if (k === 'organ') return tissueMaterial(new Phys({ color: '#b04a44', roughness: 0.42, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1 }), { relief: 0.2, scale: 0.8, tone: '1.0, 0.92, 0.9' });
+  if (k === 'organ') return organMaterial(me);
   if (k === 'artery') return arteryMaterial();
   if (k.indexOf('root') === 0 || k === 'nerve' || k === 'plexus' || k === 'ramus') return nerveMaterial(me.id, me.dir || 0);
   if (k === 'cartilage') return tissueMaterial(new Phys({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
@@ -527,6 +550,56 @@ PATTERN.mus = { k: '0.3', code: `
       diffuseColor.rgb *= mix(0.76, 1.05, str);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.87, 0.8) * (0.93 + 0.07 * str), ten * 0.92);
       float pH = str * (1.0 - 0.6 * ten);` };
+// v3.1 organ surfaces. nuCell: distance to the nearest and second nearest cell centre (lobules); nuVes: fine branching surface vessels
+const GLSL_ORGAN = `
+vec2 nuCell(vec3 x){ vec3 i = floor(x), f = fract(x); float a = 9.0, b = 9.0;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int w = -1; w <= 1; w++) { vec3 g = vec3(float(w), float(y), float(z)), c = i + g;
+    vec3 r = g + vec3(nuH3(c), nuH3(c + 17.3), nuH3(c + 41.7)) * 0.85 - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+  return sqrt(vec2(a, b)); }
+float nuVes(vec3 p, float w){ vec3 q = p + 2.2 * vec3(nuVN(p * 0.35), nuVN(p * 0.35 + 9.0), nuVN(p * 0.35 + 23.0)); float r = abs(nuVN(q) - 0.5), fw = fwidth(r) + 1e-4;
+  return 1.0 - smoothstep(w, w + 1.5 * fw + 0.02, r); }`;
+PATTERN.myo = { k: '0.22', code: `
+      // muscle bundles run obliquely round the ventricles; yellow fat lies along the coronary vessels in the grooves
+      vec3 mq = vec3(dot(vPosO, vec3(0.62, 0.62, 0.48)), dot(vPosO, vec3(-0.70, 0.71, 0.0)), dot(vPosO, vec3(-0.34, -0.33, 0.88)));
+      float mf = nuVN(mq * vec3(0.10, 1.7, 1.7)) * 0.6 + nuVN(mq * vec3(0.22, 3.6, 3.6)) * 0.4, mfw = smoothstep(1.6, 0.5, fwidth(mq.y) * 3.6);
+      mf = mix(0.5, mf, mfw);
+      float fn = nuVN(vPosO * 0.22) * 0.6 + nuVN(vPosO * 0.75) * 0.4, fat = smoothstep(0.30, 0.78, vFat * 0.86 + (fn - 0.5) * 0.55);
+      float fb = nuVN(vPosO * 1.5) * 0.6 + nuVN(vPosO * 3.1) * 0.4;
+      float ves = nuVes(vPosO * 0.17, 0.006) * (1.0 - fat) * 0.35;
+      diffuseColor.rgb *= 0.80 + 0.36 * mf;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.42, 0.45), ves);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.50, 0.19) * (0.80 + 0.30 * fb), fat * 0.86);
+      float pH = mix(mf * 0.8, 1.2 + 0.9 * fb, fat);` };
+PATTERN.lung = { k: '0.16', code: `
+      // lobules: small polygons outlined by thin dark septa
+      vec2 lc = nuCell(vPosO * 0.15 + 0.9 * vec3(nuVN(vPosO * 0.11), nuVN(vPosO * 0.11 + 7.0), nuVN(vPosO * 0.11 + 19.0))); float ld = lc.y - lc.x, lw = fwidth(ld);
+      float sept = (1.0 - smoothstep(0.03, 0.09 + lw, ld)) * smoothstep(0.55, 0.15, lw);
+      float air = nuVN(vPosO * 1.7) * 0.5 + nuVN(vPosO * 3.4) * 0.5, blot = nuVN(vPosO * 0.06);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.33, 0.33), smoothstep(0.40, 0.85, blot) * 0.55);
+      diffuseColor.rgb *= 0.90 + 0.18 * air; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.45, 0.50), sept * (0.10 + 0.38 * nuVN(vPosO * 0.13)));
+      float pH = 0.35 * air - 0.45 * sept;` };
+PATTERN.liver = { k: '0.10', code: `
+      float lg = nuVN(vPosO * 1.6) * 0.5 + nuVN(vPosO * 3.4) * 0.5, lm = nuVN(vPosO * 0.09) * 0.6 + nuVN(vPosO * 0.24) * 0.4, lf = smoothstep(1.4, 0.5, fwidth(vPosO.x) * 3.0);
+      diffuseColor.rgb *= (0.82 + 0.34 * lm) * mix(1.0, 0.90 + 0.20 * lg, lf);
+      float pH = 0.5 * lg * lf;` };
+PATTERN.lob = { k: '0.2', code: `
+      vec2 pc = nuCell(vPosO * 0.42 + 0.8 * vec3(nuVN(vPosO * 0.3), nuVN(vPosO * 0.3 + 7.0), nuVN(vPosO * 0.3 + 19.0))); float pd = pc.y - pc.x, pw = smoothstep(0.7, 0.2, fwidth(pd));
+      float pH = mix(0.6, smoothstep(0.0, 0.35, pd), pw);
+      diffuseColor.rgb *= 0.88 + 0.11 * pH + 0.10 * nuVN(vPosO * 0.25);` };
+PATTERN.gut = { k: '0.10', code: `
+      // smooth, moist serosa with fine vessels under it
+      float gv = max(nuVes(vPosO * 0.16, 0.012), 0.6 * nuVes(vPosO * 0.42 + 5.0, 0.012)) * smoothstep(1.2, 0.3, fwidth(vPosO.x)), gm = nuVN(vPosO * 0.12);
+      diffuseColor.rgb *= 0.88 + 0.22 * gm;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.17, 0.14), gv * 0.42);
+      float pH = 0.5 * gv + 0.4 * nuVN(vPosO * 1.4);` };
+PATTERN.wall = { k: '0.08', code: `
+      float wn = nuVN(vPosO * 0.35) * 0.6 + nuVN(vPosO * 1.3) * 0.4; diffuseColor.rgb *= 0.88 + 0.22 * wn; float pH = wn;` };
+PATTERN.sheet = { k: '0.25', code: `
+      // muscle fibres run from the rim to the central tendon
+      float da = atan(vPosO.x, -vPosO.z + 5.0) * 60.0 + 1.2 * nuVN(vPosO * 0.3), dw = fwidth(da), dfb = fract(da);
+      float pH = mix(smoothstep(0.0, 0.3, dfb) * smoothstep(1.0, 0.6, dfb), 0.6, clamp((dw - 0.25) * 3.0, 0.0, 1.0));
+      float ten = smoothstep(58.0, 34.0, length(vec2(vPosO.x * 0.8, vPosO.z + 8.0))) * smoothstep(-372.0, -352.0, vPosO.y);
+      diffuseColor.rgb *= mix(0.80, 1.06, pH); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.78, 0.70), ten * 0.8);` };
 const PATTERN_OF = { cerebellum: 'folia', vermis: 'folia', pons: 'pons', midbrain: 'stria', medulla: 'stria' };
 // v2.16 one midpoint subdivision + Taubin smoothing for the small brainstem meshes (removes the faceted silhouette)
 function refineGeometry(g, iters) {
@@ -555,11 +628,14 @@ function tissueMaterial(mat, opts) {
   mat.userData.selAmp = { value: 0 };
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = TS_U.uTime; sh.uniforms.uSel = mat.userData.selAmp;
-    const mu = o.pattern === 'mus';
-    sh.vertexShader = (mu ? 'attribute vec4 aMus; varying vec3 vMus;\n' : '') + 'varying vec3 vPosO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPosO = position;' + (mu ? ' vMus = aMus.xyz;' : ''));
-    sh.fragmentShader = (mu ? 'varying vec3 vMus;\n' : '') + 'uniform float uTime; uniform float uSel; varying vec3 vPosO;\n' + sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + GLSL_NOISE)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+    const mu = o.pattern === 'mus', org = !!o.organ, fat = org && o.pattern === 'myo';
+    if (o.beat) sh.uniforms.uBeat = HEART_BEAT.uBeat;
+    sh.vertexShader = (mu ? 'attribute vec4 aMus; varying vec3 vMus;\n' : '') + (fat ? 'attribute float aFat; varying float vFat;\n' : '') + (o.beat ? 'uniform float uBeat;\n' : '') + 'varying vec3 vPosO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPosO = position;' + (mu ? ' vMus = aMus.xyz;' : '') + (fat ? ' vFat = aFat;' : '')
+      // heartbeat: the ventricles draw in towards their long axis, the base stays with the great vessels
+      + (o.beat ? ' { vec3 hc = vec3(-18.0, -316.0, -16.0); vec3 ax = normalize(vec3(-0.66, -0.55, -0.51)); float hs = dot(position - hc, ax), hw = smoothstep(-22.0, 18.0, hs); vec3 hp = hc + ax * hs; transformed += ((hp - position) * 0.075 - ax * 2.2) * hw * uBeat; }' : ''));
+    sh.fragmentShader = (mu ? 'varying vec3 vMus;\n' : '') + (fat ? 'varying float vFat;\n' : '') + 'uniform float uTime; uniform float uSel; varying vec3 vPosO;\n' + sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + GLSL_NOISE + (org ? GLSL_ORGAN : ''))
+      .replace('#include <color_fragment>', `${org ? 'float oao = clamp(vColor.r, 0.0, 1.0); diffuseColor.rgb *= mix(vec3(0.30, 0.17, 0.16), vec3(1.0), smoothstep(0.05, 0.80, oao));' : '#include <color_fragment>'}
       float tH = nuVN(vPosO * ${(0.55 * scale).toFixed(3)}) * 0.62 + nuVN(vPosO * ${(1.9 * scale).toFixed(3)}) * 0.38;
       diffuseColor.rgb *= (0.95 + 0.09 * tH) * vec3(${o.tone || '1.0, 1.0, 1.0'});${PATTERN[o.pattern] ? PATTERN[o.pattern].code : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -569,7 +645,7 @@ function tissueMaterial(mat, opts) {
       totalEmissiveRadiance += diffuseColor.rgb * rim * 0.16;
       totalEmissiveRadiance += diffuseColor.rgb * uSel * (0.16 + 0.12 * sin(uTime * 2.2));`);
   };
-  mat.customProgramCacheKey = () => 'tissue-v4-' + relief + '-' + scale + '-' + (o.tone || '') + '-' + (o.pattern || '');
+  mat.customProgramCacheKey = () => 'tissue-v4-' + relief + '-' + scale + '-' + (o.tone || '') + '-' + (o.pattern || '') + (o.organ ? '-o' : '') + (o.beat ? '-b' : '');
   return mat;
 }
 export const NETCOL = ['#000000', '#781180', '#4682b4', '#00760e', '#c43afa', '#b8cf6e', '#e69422', '#cd3e4e'];
@@ -577,8 +653,9 @@ function css(v) { return getComputedStyle(document.documentElement).getPropertyV
 const CORTEX = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };
 const HIDDEN = { 'white matter': 1, ventricles: 1 }; // shown only when selected
 // structures kept in the 'cranial nerves + brainstem' view
+const ORG_ART = { heart: 1, great_vessels: 1, kidney: 1 };   // shown with the arteries
 const SKULL_IDS = { skull: 1, mandible: 1, teeth: 1, eye: 1, nerve2: 1 };
-const SPINE_LOBES = { 'spinal cord': 1, 'spinal nerves': 1, 'vertebral column': 1, 'spinal arteries': 1, plexuses: 1, 'long pathways': 1, skeleton: 1, 'body arteries': 1 };
+const SPINE_LOBES = { 'spinal cord': 1, 'spinal nerves': 1, 'vertebral column': 1, 'spinal arteries': 1, plexuses: 1, 'long pathways': 1, skeleton: 1, 'body arteries': 1, organs: 1 };
 const LAYER_OF = { frontal: 'cortex', parietal: 'cortex', temporal: 'cortex', occipital: 'cortex', limbic: 'cortex', insula: 'cortex', 'basal ganglia': 'deep', subcortical: 'deep', brainstem: 'brainstem', cerebellum: 'cerebellum', 'cranial nerves': 'nerves', arteries: 'arteries' };
 const ISO = { midbrain: 1, pons: 1, medulla: 1, ventral_dc: 1, optic_chiasm: 1, lgn: 1 };
 
@@ -753,6 +830,8 @@ class Brain {
       if (this.pathMarks) this.tickMarks(now);
       if (this.fibs) this.tickFibs(now, dt);
       if (this.arts || this.spn) ART_U.uTime.value = now / 1000;
+      if (this.heart) { const hv = this.beatOK && this.heart.some(m => m.visible), t = (now / 1000 * 1.1) % 1;   // 66 beats a minute: a quick squeeze, a slower filling
+        HEART_BEAT.uBeat.value = hv ? (t < 0.3 ? Math.sin(t / 0.3 * Math.PI / 2) : t < 0.62 ? Math.cos((t - 0.3) / 0.32 * Math.PI / 2) : 0) : 0; if (hv) this.dirty = true; }
       NV_U.uTime.value = now / 1000; TS_U.uTime.value = now / 1000;
       if (this.netTw) this.tickNet(now);
       if (this.lab) this.placeLabel();
@@ -866,10 +945,12 @@ class Brain {
     if (this.layers.muscles) this.ensureSkull();   // v2.31.1: the eyes show with the muscles
     if (this.layers.meninges) this.ensureMeninges();
     if (this.layers.veins) this.ensureVeins(); if (this.layers.ventricles && this.flowOn !== false) this.ensureMeninges();
-    const wasB = !!this.bodyOn; this.bodyOn = !!this.layers.body; NV_U.uFar.value = this.bodyOn ? 1 : 0;
-    if (this.bodyOn && !wasB) Promise.all([this.ensureBody(), this.ensureSpine(), this.layers.arteries ? this.ensureArteries() : null, this.layers.skull ? this.ensureSkull() : null]).then(() => { if (this.bodyOn) { this.spineView(true); if (this.arc && this.arc.route) this.routeFrame(this.arc.box); else this.frameFocus(); } });
+    const wasB = !!this.bodyOn; this.bodyOn = !!this.layers.body; if (this.bodyOn && (this.layers.organs || this.layers.arteries)) this.ensureOrgans(); NV_U.uFar.value = this.bodyOn ? 1 : 0;
+    if (this.bodyOn && !wasB) Promise.all([this.ensureBody(), this.ensureSpine(), this.layers.organs || this.layers.arteries ? this.ensureOrgans() : null, this.layers.arteries ? this.ensureArteries() : null, this.layers.skull ? this.ensureSkull() : null]).then(() => { if (this.bodyOn) { this.spineView(true); if (this.arc && this.arc.route) this.routeFrame(this.arc.box); else this.frameFocus(); } });
+    else if (this.bodyOn && !!this.layers.trunk !== !!this.trunkOn) Promise.all([this.ensureBody(), this.ensureOrgans()]).then(() => { if (this.bodyOn && !Object.keys(this.focus).length && !this.arc) this.spineView(true); });
     else if (!this.bodyOn && wasB) { if (this.spineOn) this.spineView(true); else this.spineView(false); }
     else if (this.spineOn && !was) this.ensureSpine().then(() => { if (this.spineOn) { this.spineView(true); this.frameFocus(); } }); else if (!this.spineOn && was) this.spineView(false);
+    this.trunkOn = this.bodyOn && !!this.layers.trunk;
     this.apply(); this.headFrame();
   }
   // v2.33 head layers on (muscles, skull, peel): step back so the whole head is in the frame, face included, keeping the
@@ -912,7 +993,8 @@ class Brain {
     if (on) {
       this.shadowOn = false; this.fit('left');
       // a tall subject: fit its height to the vertical field of view (plus a margin), seen from the left and slightly in front
-      const box = new THREE.Box3(); for (const m of this.meshes) if (m.userData.tw ? m.userData.tw.to.v : m.visible) box.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position));
+      const box = new THREE.Box3(), trunk = this.bodyOn && this.layers.trunk && this.org; if (trunk) { for (const m of this.org) box.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position)); }
+      else for (const m of this.meshes) if (m.userData.tw ? m.userData.tw.to.v : m.visible) box.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position));
       const sz = box.getSize(new THREE.Vector3()), fov = THREE.MathUtils.degToRad(this.camera.fov) / 2;
       const dist = Math.max(sz.y / 2 / Math.tan(fov), (this.bodyOn ? sz.x : sz.z) / 2 / Math.tan(fov) / Math.max(0.5, this.camera.aspect)) * 1.12;
       this.setLimits(this.center, this.radius, Math.max(this.radius * 14, dist * 3));
@@ -953,6 +1035,21 @@ class Brain {
       this.apply(); if (this.opts.onBody) this.opts.onBody();
     }).catch(() => { this.bodLoading = null; });
     return this.bodLoading;
+  }
+  ensureOrgans() {
+    if (this.org || !this.mf.organs) return Promise.resolve();
+    if (this.orgLoading) return this.orgLoading;
+    this.orgLoading = loadOrgans(this.mf).then(S => {
+      if (!S || this.disposed) return;
+      this.org = [];
+      for (const me of S.mf.meshes) {
+        const m = new THREE.Mesh(geometryFor(me, S.buf), spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: 'organ', body: true, bn: me.bn };
+        m.visible = false; this.group.add(m); this.meshes.push(m); this.org.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
+      }
+      this.heart = this.byId.heart || []; this.beatOK = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      this.apply(); if (this.opts.onBody) this.opts.onBody();
+    }).catch(() => { this.orgLoading = null; });
+    return this.orgLoading;
   }
   ensurePaths() {
     if (this.pths || !this.mf.paths) return Promise.resolve();
@@ -1076,7 +1173,7 @@ class Brain {
   // Loads what it needs, frames the whole route, then a light with a tail runs along it; onStep(k) reports the step reached.
   playRoute(pts, ids, col, onStep) {
     const tok = this.routeTok = {}, need = new Set(ids.flat().map(k => k.split('@')[0])), lob = k => (this.info[k] || {}).lobe;
-    const L = [...need].map(k => (this.info[k] || {}).body ? this.ensureBody() : lob(k) === 'arteries' ? this.ensureArteries() : lob(k) === 'long pathways' ? this.ensurePaths() : SPINE_LOBES[lob(k)] ? this.ensureSpine() : lob(k) === 'cranial nerves' ? this.ensureSkull() : null);
+    const L = [...need].map(k => (this.info[k] || {}).organ ? this.ensureOrgans() : (this.info[k] || {}).body ? this.ensureBody() : lob(k) === 'arteries' ? this.ensureArteries() : lob(k) === 'long pathways' ? this.ensurePaths() : SPINE_LOBES[lob(k)] ? this.ensureSpine() : lob(k) === 'cranial nerves' ? this.ensureSkull() : null);
     Promise.all([...L, this.layers && this.layers.body ? this.ensureBody() : null]).then(() => {
       if (this.disposed || this.routeTok !== tok) return;
       const V = pts.map(p => p.map(q => new THREE.Vector3(q[0], q[2], -q[1]))), all = V.flat(), brk = []; let n = 0;
@@ -1359,6 +1456,7 @@ class Brain {
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'arteries')) this.ensureArteries();
     if (Object.keys(this.focus).some(k => SPINE_LOBES[(this.info[k.split('@')[0]] || {}).lobe])) this.ensureSpine();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).body)) this.ensureBody();
+    if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).organ)) this.ensureOrgans();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'long pathways')) this.ensurePaths();
     if (Object.keys(this.focus).some(k => SKULL_IDS[k.split('@')[0]])) this.ensureSkull();
     this.apply();
@@ -1572,7 +1670,7 @@ class Brain {
         const periph = sk === 'ramus' || sk === 'plexus' || sk === 'muscle';
         if (sk === 'muscle' && Lz.body) { m.visible = false; continue; }
         if ((!Lz.spine && !(periph && Lz.peripheral)) || nm === 'iso' || ((sk === 'bone' || sk === 'disc' || sk === 'cartilage') && bm === 0) || (sk === 'dura' && !Lz.meninges) || sk === 'grey'
-            || (periph && !Lz.peripheral) || ((sk === 'artery' || sk === 'organ') && !Lz.arteries) || (m.userData.body && !Lz.body)) { m.visible = false; continue; }
+            || (periph && !Lz.peripheral) || (sk === 'artery' && !Lz.arteries) || (sk === 'organ' && !(Lz.organs ? !(id === 'lung' && Lz.lungs === false) : Lz.arteries && ORG_ART[id])) || (m.userData.body && !Lz.body)) { m.visible = false; continue; }
       }
       const kk = m.userData.skull;
       if (kk && !f && kk !== 'nerve' && m.userData.grp === 'br') { // v2.26 inner ear, eyes, muscles and glands: with the Face switch
@@ -1603,6 +1701,7 @@ class Brain {
         m.renderOrder = 1;
       } else if (any) {
         if (approxOn && id === 'ventral_dc') m.visible = false;
+        const keep = id === 'aortic_arch' && this.sel === 'heart';
         mat.color.set(isArt ? '#d8a7a7' : grey); mat.emissive.set('#000000'); mat.transparent = true; mat.depthWrite = false;
         mat.opacity = isCortex ? 0.07 : isArt ? 0.06 : 0.12; m.renderOrder = 3;
         if (this.ghost != null && !isArt) { // v2.14: how see-through the rest of the brain is (picture questions): 0 hidden .. 1 solid
@@ -1611,6 +1710,7 @@ class Brain {
           if (mat.opacity >= 0.97) { mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; }
           if (isCortex && gh < 0.02) m.visible = false;
         } else if (isCortex && this.cortexMode === 0) m.visible = false;
+        if (keep) { mat.color.set(inf.tint || '#b3262e'); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; }
       } else {
         mat.color.set(inf.tint || '#bbb'); mat.emissive.set('#000000');
         const op = isCortex ? [0, 0.22, 1][this.cortexMode] : 1;
@@ -1624,6 +1724,16 @@ class Brain {
       if (m.visible && sk === 'bone' && !f && !any) mat.color.set(BONE_COL); // v2.19 vertebrae, ribs and clavicles in the same bone colour as the skull
       if (m.visible && Lz.body && !f && !any && (sk === 'bone' || kk === 'bone')) mat.color.lerp(BONE_W, 0.45);   // seen as a whole, a lighter bone
       if (m.visible && Lz.body && !f && !any && (inf.lobe === 'plexuses' || inf.lobe === 'spinal nerves' || isNerve)) mat.color.set(document.documentElement.getAttribute('data-theme') === 'dark' ? '#f0c04a' : '#dc9a17');   // whole body: clear nerve colour
+      if (sk === 'organ' && m.visible) {   // organs keep their natural colour; the others step back when one is chosen
+        const oc = mat.userData.col; if (f || !any) mat.color.set(oc);
+        if (f && id !== this.sel) mat.color.lerp(new THREE.Color(f), 0.25); mat.emissive.set('#000000');
+        if (!f && any) {   // an organ is chosen: the others make room; the heart keeps its great vessels
+          if (this.sel === 'heart' && id === 'great_vessels') { mat.color.set(oc); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; }
+          else if ((this.info[this.sel] || {}).organ) m.visible = false;
+          else mat.opacity = 0.05;
+        }
+        if (id === 'diaphragm' && !f) m.visible = false;   // it would cover the liver and the stomach; choose it to see it
+      }
       if (mat.userData.glass && m.visible) { mat.opacity = Math.min(mat.opacity, f ? 0.42 : mat.userData.glass); mat.transparent = true; mat.depthWrite = false; m.renderOrder = 4; }
       if (m.userData.real) this.paintNet(m);
       if (this.net != null && m.userData.real && !any) { mat.color.set(isCortex ? '#ffffff' : (inf.tint || '#bbb')); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; m.visible = isCortex || inf.lobe === 'cerebellum'; }
