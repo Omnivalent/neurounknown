@@ -61,3 +61,20 @@ export async function gunzipFetch(url) {
   if (!(u[0] === 0x1f && u[1] === 0x8b)) return ab;            // already decoded by the server (Content-Encoding)
   return new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
+
+// v4.4 light copies for the distant view (tools/far3d.mjs): far.json holds only the number of points and triangles of every mesh; the
+// blocks follow each other in a fixed order, each filled up to 4 bytes. Returns the mesh list for one file (or one part of it) with offsets.
+const FAR_KEYS = ['xo', 'wo', 'ao', 'no', 'so', 'sdo', 'sko', 'sto', 'mo'], up4 = n => (n + 3) & ~3;
+export const farAO = me => (me.kind === 'bone' || me.kind === 'tooth') && /^(skull|mandible|teeth)$/.test(me.id);
+export function farLayout(sec, meshes, n, part) {
+  const out = []; let o = 0; const add = l => { const a = o; o += up4(l); return a; };
+  meshes.forEach((me, i) => {
+    const nv = n[2 * i], nf = n[2 * i + 1]; if (!nf || (part && partA(me) !== (part === 'a'))) return;
+    const ix = nv < 65536 ? 2 : 4, q = Object.assign({}, me, { nv, nf, ix, lod: { sec, i } }); q.vo = add(nv * 6); q.fo = add(nf * 3 * ix);
+    const L = { xo: nv * 4, wo: nv, ao: nv, no: up4(nv * 2) + nv * 4, so: nv * 2, sdo: nv * 2, sko: nv, sto: me.sdo !== undefined ? nv * 2 : nv, mo: nv * 4 };
+    for (const k of FAR_KEYS) if (me[k] !== undefined) q[k] = add(L[k]);
+    if (sec === 'skull' && farAO(me)) q.ao = add(nv);      // the baked shading of the skull travels with it
+    out.push(q);
+  });
+  return { meshes: out, bytes: o };
+}

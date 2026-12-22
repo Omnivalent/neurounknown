@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { RoomEnvironment } from './three/RoomEnvironment.js';
-import { unpack3d, gunzipFetch, partA } from './unpack3d.js';
-import { install } from './body3d.js';   // v4.0 whole body, take-apart mode, inside the organs
+import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=44';
+import { install } from './body3d.js?v=44';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
@@ -29,7 +29,7 @@ async function meshBin(name, file, meshes, total, pk) {
 async function partBin(S, name, part) {
   try { return unpack3d(S.meshes, await gunzipFetch('assets/brain3d/' + name + '_' + part + '.pk'), S.bytes, part, S.buf); } catch (e) { return (S.raw = S.raw || rawBin(S.file)); }
 }
-const PARTS = {};
+const PARTS = {}, FULLF = {}, LODF = new THREE.Frustum(), LODM = new THREE.Matrix4();
 function loadPart(m, sec, part) {
   if (!m[sec]) return Promise.resolve(null);
   const S = PARTS[sec] = PARTS[sec] || { file: m[sec].file, meshes: m[sec].meshes, bytes: m[sec].bytes }, k = 'p' + part;
@@ -41,18 +41,25 @@ async function gzBin(file) { try { return await gunzipFetch('assets/brain3d/' + 
 const ENV_I = 0.42;
 class Phys extends THREE.MeshPhysicalMaterial { constructor(p) { super(p); this.envMapIntensity = ENV_I; } }
 class Std extends THREE.MeshStandardMaterial { constructor(p) { super(p); this.envMapIntensity = ENV_I; } }
+// v4.4 light copies (tools/far3d.mjs, within 0.4 mm of the original): shown while the whole body is in the window, where a millimetre is
+// smaller than a pixel or two; the full files are fetched when somebody comes closer (tickLod)
+let FARN = null; const FARP = {}, FARSEC = new Set(['brain', 'spine', 'arteries', 'veins', 'skull', 'soft', 'body', 'organs', 'muscles', 'vessels']);
+const farCounts = () => FARN || (FARN = fetch('assets/brain3d/far.json').then(r => { if (!r.ok) throw new Error('far ' + r.status); return r.json(); }).catch(e => { FARN = null; throw e; }));
+function farSec(sec, meshes, part) {
+  const k = sec + '_far' + (part ? '_' + part : '');
+  return FARP[k] || (FARP[k] = Promise.all([farCounts(), gunzipFetch('assets/brain3d/' + k + '.pk'), meshes]).then(([n, s, ms]) => { const L = farLayout(sec, ms, n[sec], part); return { meshes: L.meshes, buf: unpack3d(L.meshes, s, L.bytes), far: true }; }).catch(e => { FARP[k] = null; throw e; }));
+}
 let DATA = null;
-async function loadData() {
+function loadData(far) {
   if (DATA) return DATA;
-  const base = DETAIL.lite ? 'brain_lite' : 'brain', pk = gunzipFetch('assets/brain3d/' + base + '_a.pk'); pk.catch(() => {});
-  const m = await fetch('assets/brain3d/' + base + '.json').then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
-  let buf; const raw = () => rawBin(base + '.bin');
-  try { buf = unpack3d(m.meshes, await pk, m.bytes, 'a'); } catch (e) { buf = await raw(); }
+  const base = DETAIL.lite ? 'brain_lite' : 'brain', B = {}, part = q => B[q] || (B[q] = gunzipFetch('assets/brain3d/' + base + '_' + q + '.pk').then(async s => { const m = await man; return (B.buf = unpack3d(m.meshes, s, m.bytes, q, B.buf)); }).catch(() => rawBin(base + '.bin')).catch(e => { B[q] = null; throw e; }));
+  if (!far) part('a').catch(() => {});
+  const man = fetch('assets/brain3d/' + base + '.json').then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); });
+  if (far) farSec('brain', man.then(m => m.meshes), 'a').catch(() => {});
   // v4.3 the brain surface, brainstem and cranial nerves come first; the deep structures and the fibres when they are needed
-  let dp = null, fb = null;
-  DATA = { manifest: m, buf,
-    deep: () => dp || (dp = gunzipFetch('assets/brain3d/' + base + '_b.pk').then(s => unpack3d(m.meshes, s, m.bytes, 'b', buf)).catch(raw).catch(e => { dp = null; throw e; })),
-    fib: () => fb || (fb = m.fibers && m.fibers.length ? gzBin('fibers.bin').catch(() => null) : Promise.resolve(null)) };
+  let fb = null;
+  DATA = man.then(m => ({ manifest: m, got: () => !!B.done, full: () => part('a').then(b => { B.done = true; return b; }), deep: () => part('b'),
+    fib: () => fb || (fb = m.fibers && m.fibers.length ? gzBin('fibers.bin').catch(() => null) : Promise.resolve(null)) })).catch(e => { DATA = null; throw e; });
   return DATA;
 }
 // MNI (x right, y anterior, z superior) -> three (x, y up, z towards the viewer at the front)
@@ -128,7 +135,7 @@ function nerveMaterial(id, dirOverride) {
         float dd = uDir == 0.0 ? (uu > 0.0 ? 1.0 : -1.0) : uDir, pf = fract(dd * vS / 260.0 - uTime * 0.5);
         totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.35), 0.75) * smoothstep(0.78, 0.97, pf) * (1.0 - smoothstep(0.985, 1.0, pf)) * 1.5 * uFar * uFlow; }`);
   };
-  mat.customProgramCacheKey = () => 'nerve-v7-' + dir;
+  mat.userData.join = true; mat.customProgramCacheKey = () => 'nerve-v7-' + dir;
   return mat;
 }
 // Yeo 7 networks (Yeo et al. 2011; Schaefer et al. 2018 parcellation), conventional colours
@@ -220,6 +227,21 @@ function arteryGeometry(me, buf) {
   for (let i = 0; i < me.nv; i++) f[i] = q[i] / 10;
   g.setAttribute('aFlow', new THREE.BufferAttribute(f, 1)); return g;
 }
+// v4.4 every mesh is built here, from the light or from the full file, with the values its material needs
+function buildGeo(sec, me, buf) {
+  let g = me.so !== undefined ? arteryGeometry(me, buf) : geometryFor(me, buf);
+  if (sec === 'brain' && !me.lod && PATTERN_OF[me.id] && me.xo === undefined && me.nv < 12000) g = refineGeometry(g, 3);
+  if (sec === 'skull' && me.sdo !== undefined) { const a = new Int16Array(buf, me.sdo, me.nv), b = new Uint16Array(buf, me.sto, me.nv), c = new Uint8Array(buf, me.sko, me.nv);
+    const A = new Float32Array(me.nv), B = new Float32Array(me.nv), C = new Float32Array(me.nv); for (let i = 0; i < me.nv; i++) { A[i] = a[i] / 100; B[i] = b[i] / 10; C[i] = c[i]; }
+    g.setAttribute('aSd', new THREE.BufferAttribute(A, 1)); g.setAttribute('aSt', new THREE.BufferAttribute(B, 1)); g.setAttribute('aSk', new THREE.BufferAttribute(C, 1)); }
+  if (sec === 'soft' && me.mo !== undefined) g.setAttribute('aMus', new THREE.BufferAttribute(new Uint8Array(buf.slice(me.mo, me.mo + me.nv * 4)), 4, true));
+  if (me.lod) g.lod = me.lod; return g;
+}
+function skullTint(a, buf) {      // v2.31 baked shading of the skull, jaw and teeth
+  const u = new Uint8Array(buf, a.o, a.nv), col = new Float32Array(a.nv * 3), lo = a.id === 'teeth' ? 0.62 : 0.4;   // enamel stays light
+  for (let i = 0; i < a.nv; i++) { const v = lo + (1 - lo) * u[i] / 255; col[3 * i] = col[3 * i + 1] = col[3 * i + 2] = v; }
+  return new THREE.BufferAttribute(col, 3);
+}
 const ART_U = { uTime: { value: 0 }, uPulse: { value: 1 } };
 function arteryMaterial() {
   const mat = new Phys({ color: '#b3262e', roughness: 0.34, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.28, sheen: 0.25, sheenColor: new THREE.Color('#ff9a8a'), transparent: true, opacity: 1 });
@@ -233,7 +255,7 @@ function arteryMaterial() {
       float wave = smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(0.08, 0.42, ph));
       totalEmissiveRadiance += diffuseColor.rgb * (0.10 + 0.55 * wave) * uPulse;`);
   };
-  mat.customProgramCacheKey = () => 'artery-v1';
+  mat.userData.join = true; mat.customProgramCacheKey = () => 'artery-v1';
   return mat;
 }
 // v2.24 moving particles: blood cells along the arteries (pulsing, outwards) and veins (slow, steady, towards the jugular veins),
@@ -335,7 +357,7 @@ function veinMaterial(me) {
       float band = smoothstep(0.0, 0.5, ph) * (1.0 - smoothstep(0.5, 1.0, ph));
       totalEmissiveRadiance += diffuseColor.rgb * (0.06 + 0.22 * band) * uPulse;`);
   };
-  mat.customProgramCacheKey = () => 'vein-v1';
+  mat.userData.join = !glass; mat.customProgramCacheKey = () => 'vein-v1';
   return mat;
 }
 // v2.20 peel mode: layers come off from the outside in (skull, dura with the sinuses, arachnoid, subarachnoid space, pia, cerebral
@@ -508,7 +530,7 @@ function boneMaterial(sut) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += diffuseColor.rgb * uSel * (0.14 + 0.1 * sin(uTime * 2.2));`);
   };
-  mat.customProgramCacheKey = () => 'bone-v2-' + (sut ? 's' : 'p');
+  mat.userData.join = true; mat.customProgramCacheKey = () => 'bone-v2-' + (sut ? 's' : 'p');
   return mat;
 }
 // v2.10 tissue look for every structure mesh (not arteries or nerves): a fine procedural micro-relief (bump from 3D noise in
@@ -668,6 +690,7 @@ function tissueMaterial(mat, opts) {
     if (cap) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `if (uCap > 0.5 && !gl_FrontFacing) { float cn = nuVN(vPosO * 0.9) * 0.5 + nuVN(vPosO * vec3(2.6, 2.6, 2.6)) * 0.5; outgoingLight = vec3(${cap}) * (0.82 + 0.36 * cn); }
       #include <opaque_fragment>`);
   };
+  mat.userData.join = !(o.organ || o.axis || o.inner || o.cap || o.cond || o.beat || o.pattern === 'mus');
   mat.customProgramCacheKey = () => (o.nofat ? 'nf' : '') + (o.inner ? 'in' : '') + (o.cap || '') + (o.axis ? 'ax' : '') + (o.cond ? 'cd' : '') + 'tissue-v5-' + relief + '-' + scale + '-' + (o.tone || '') + '-' + (o.pattern || '') + (o.organ ? '-o' : '') + (o.beat ? '-b' : '');
   return mat;
 }
@@ -689,9 +712,13 @@ class Brain {
     this.info = this.opts.structures || {}; // id -> {lobe, tint}
   }
   async init() {
-    const { manifest, buf } = await loadData(); this.mf = manifest;
+    // v4.4 every viewer starts with the light copy; the full surface follows in the background (or, for the whole body, when somebody comes closer)
+    const D0 = this.D = await loadData(true), manifest = D0.manifest; this.mf = manifest;
+    let first = null; if (!D0.got()) first = await farSec('brain', manifest.meshes, 'a').catch(() => null);
+    if (!first) first = { meshes: manifest.meshes.filter(partA), buf: await D0.full() };
     const W = this.el.clientWidth, H = this.el.clientHeight;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: !DETAIL.weak, alpha: true, powerPreference: 'high-performance' });
+    r.debug.checkShaderErrors = false;   // v4.4 asking for the error log makes the page wait for the graphics card
     r.setPixelRatio(Math.min(DETAIL.weak ? 1.5 : 2, window.devicePixelRatio || 1)); r.setSize(W, H); r.localClippingEnabled = true;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; // v2.10: filmic response, no blown-out whites
     // v2.31 soft shadows from the key light on the skull and the head layers (full detail only): the orbits, the zygomatic arch
@@ -712,8 +739,7 @@ class Brain {
     this.clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
     const group = this.group = new THREE.Group(); s.add(group);
     this.addBrain = (list, buf) => { for (const me of list) {
-      let g = geometryFor(me, buf);
-      if (PATTERN_OF[me.id] && me.xo === undefined && me.nv < 12000) g = refineGeometry(g, 3);
+      const g = buildGeo('brain', me, buf);
       const real = me.xo !== undefined, nerve = (this.info[me.id] || {}).lobe === 'cranial nerves';
       const mat = me.no !== undefined ? nerveMaterial(me.id) : tissueMaterial(new Phys({ color: '#bbb', roughness: real ? 0.58 : 0.6, metalness: 0, clearcoat: real ? 0.3 : 0.22, clearcoatRoughness: real ? 0.42 : 0.5, sheen: real ? 0.15 : 0.2, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff4ea'), transparent: true, opacity: 1, vertexColors: real || me.ao !== undefined }), { relief: real ? 0.1 : 0.16, scale: real ? 0.55 : 0.6, tone: real ? null : '0.7, 0.66, 0.62', pattern: PATTERN_OF[me.id] });
       if (me.side === 'M') mat.side = THREE.DoubleSide;
@@ -721,7 +747,7 @@ class Brain {
       group.add(m); this.meshes.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
     } };
     this.bodyFirst = !!this.opts.body;   // v4.3 the atlas opens on the body: the inside of the brain is not needed yet
-    this.addBrain(manifest.meshes.filter(partA), buf); if (!this.bodyFirst) await this.ensureDeep();
+    this.addBrain(first.meshes, first.buf); if (!this.bodyFirst) { this.fullSec('brain', 'a'); this.ensureDeep(); }
     const box = new THREE.Box3().setFromObject(group); this.box0 = box.clone();
     this.center = box.getCenter(new THREE.Vector3()); this.radius = box.getSize(new THREE.Vector3()).length() / 2;
     // v2.11 soft contact shadow under the brain: grounds the model; fades out when the camera looks from below
@@ -796,7 +822,6 @@ class Brain {
     window.addEventListener('nu-theme', () => this.apply());
     this.apply(); this.ready = true;
     if (this.nerveMode !== 'hide' && this.opts.labels) setTimeout(() => { if (!this.bodyFirst) this.ensureSkull('a'); }, 1200); // eyes on the optic nerves
-    if (this.bodyFirst) setTimeout(() => this.ensureDeep(), 6000);   // when the first picture has long been there
     if (this.opts.assemble && !still) this.assemble();
     // v2.21 smoother on slow machines: draw only when something changes (camera, controls, any animation or state change),
     // at most 30 frames a second when only the flowing signals in nerves and arteries move, nothing while the viewer is
@@ -838,6 +863,7 @@ class Brain {
           r.shadowMap.needsUpdate = true; this.shK.copy(kp); this.shT.copy(kt);
         }
       }
+      this.tickLod(now);
       if (this.flows) this.tickFlows(dt);
       if (this.arc) this.tickArc(now);
       { const px = 2 * this.camera.position.distanceTo(c.target) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) / Math.max(1, this.el.clientHeight); NV_U.uFat.value = this.bodyOn ? Math.max(0, Math.min(2.4, 0.95 * px - 0.4)) : 0; }
@@ -866,11 +892,63 @@ class Brain {
       if (this.tags4) this.tickTags();
       if (this.shadow) { const dy = this.camera.position.y - this.shadow.position.y, dd = this.camera.position.distanceTo(c.target) || 1;
         this.shadow.visible = dy > 0; this.shadow.material.opacity = 0.6 * THREE.MathUtils.clamp(dy / dd * 1.6, 0, 1) * (this.shadowOn === false ? 0 : 1); }
-      r.render(s, this.camera);
+      const cold = this.warmUp(), J = this.tickJoin(now, cold.length); for (const m of cold) m.visible = false;
+      if (J) { for (const m of J.of) m.visible = false; for (const m of J.on) m.visible = true; }
+      r.render(s, this.camera); for (const m of cold) m.visible = true;
+      if (J) { for (const m of J.of) m.visible = true; for (const m of J.on) m.visible = false; }
     };
-    loop();
+    loop(); if (!this.bodyFirst) await this.warmed();
     return this;
   }
+  // v4.4 in the distant view, parts with the same kind of surface are drawn together: about 20 drawing orders for a picture, not 560. Only the
+  // drawing changes: picking, colours and names still work on the single parts. Anything that changes a part ends it until the picture is calm again.
+  tickJoin(now, busy) {
+    let J = this.join4;
+    const can = this.opts.body && this.bm4 && !this.nearNow && !busy && !this.tweening && !this.assembling && !this.moving4 && !this.take4 && !this.dive4 && !this.netTw && !this.eeg && !this.cath4 && !(this.off4 && this.off4.size) && !this.arc;
+    if (!can) { this.joinAt = now; return null; }
+    if (this.joinN !== this.lookN) { this.joinN = this.lookN; this.joinAt = now; if (J) { J.dead = true; } }
+    if (J && !J.dead) return J.ok ? J : null;
+    if (now - this.joinAt < 250) { this.dirty = true; return null; }
+    this.endJoin(); const G = new Map();
+    for (const m of this.meshes) {
+      const a = m.material, g = m.geometry; if (!m.visible || !g.lod || !a.userData.join || a.transparent || a.opacity < 1 || !a.depthWrite || (a.clippingPlanes || []).length || (a.emissive.getHex() && a.emissiveIntensity) || (a.userData.selAmp && a.userData.selAmp.value)) continue;
+      if (m.position.lengthSq() || m.scale.x !== 1 || m.rotation.x || m.rotation.y || m.rotation.z) continue;
+      const k = [a.customProgramCacheKey(), a.roughness, a.clearcoat, a.clearcoatRoughness, a.sheen, a.sheenRoughness, a.sheenColor.getHex(), a.side, a.envMapIntensity, m.renderOrder, m.castShadow, m.receiveShadow, Object.keys(g.attributes).filter(x => x !== 'color').sort().join()].join('|');
+      if (!G.has(k)) G.set(k, []); G.get(k).push(m);
+    }
+    J = this.join4 = { of: [], on: [], ok: false };
+    for (const ms of G.values()) {
+      if (ms.length < 3) continue; const m0 = ms[0], a0 = m0.material, g = new THREE.BufferGeometry(); let nv = 0, ni = 0; for (const m of ms) { nv += m.geometry.attributes.position.count; ni += m.geometry.index.count; }
+      for (const n of Object.keys(m0.geometry.attributes)) { if (n === 'color') continue; const w = m0.geometry.attributes[n].itemSize, T = m0.geometry.attributes[n].array.constructor, z = new T(nv * w); let o = 0; for (const m of ms) { const q = m.geometry.attributes[n]; z.set(q.array, o); o += q.count * w; } g.setAttribute(n, new THREE.BufferAttribute(z, w, m0.geometry.attributes[n].normalized)); }
+      const C = new Float32Array(nv * 3), I = new Uint32Array(ni); let o = 0, i = 0;
+      for (const m of ms) { const c = m.material.color, q = m.material.vertexColors && m.geometry.attributes.color, n = m.geometry.attributes.position.count, x = m.geometry.index.array;
+        for (let k = 0; k < n; k++) { C[3 * (o + k)] = c.r * (q ? q.getX(k) : 1); C[3 * (o + k) + 1] = c.g * (q ? q.getY(k) : 1); C[3 * (o + k) + 2] = c.b * (q ? q.getZ(k) : 1); } for (let k = 0; k < x.length; k++) I[i + k] = x[k] + o; o += n; i += x.length; }
+      g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+      const mat = this.joinMat(a0), M = new THREE.Mesh(g, mat); M.frustumCulled = false; M.renderOrder = m0.renderOrder; M.castShadow = m0.castShadow; M.receiveShadow = m0.receiveShadow; M.visible = false; this.group.add(M); J.on.push(M); J.of.push(...ms);
+    }
+    if (!J.on.length) { J.ok = true; return J; }
+    const done = () => { J.ok = true; this.dirty = true; }; this.renderer.compileAsync({ traverse: f => J.on.forEach(f), traverseVisible() {} }, this.camera, this.scene).then(done, done); return null;
+  }
+  joinMat(a) {
+    const H = this.joinM = this.joinM || new Map(), k = [a.customProgramCacheKey(), a.roughness, a.clearcoat, a.clearcoatRoughness, a.sheen, a.sheenRoughness, a.sheenColor.getHex(), a.side].join('|'); if (H.has(k)) return H.get(k);
+    const b = new Phys({ color: '#ffffff', roughness: a.roughness, metalness: a.metalness, clearcoat: a.clearcoat, clearcoatRoughness: a.clearcoatRoughness, sheen: a.sheen, sheenRoughness: a.sheenRoughness, sheenColor: a.sheenColor.clone(), side: a.side, vertexColors: true });
+    b.envMapIntensity = a.envMapIntensity; b.onBeforeCompile = sh => { a.onBeforeCompile(sh); if (sh.uniforms.uSel) sh.uniforms.uSel = { value: 0 }; }; b.customProgramCacheKey = a.customProgramCacheKey; H.set(k, b); return b;
+  }
+  endJoin() { const J = this.join4; if (!J) return; for (const m of J.on) { this.group.remove(m); m.geometry.dispose(); } this.join4 = null; }
+  // v4.4 the graphics card prepares the look of new surfaces in the background; a part is drawn as soon as its own is ready. Before, the
+  // page stood still until all of them were done.
+  warmUp() {
+    const W = this.warmV = this.warmV || new WeakMap(), all = this.fibs ? this.meshes.concat(this.fibs) : this.meshes, cold = [], ask = [];
+    for (const m of all) { if (!m.visible || !m.material) continue; const w = W.get(m.material); if (w && w.ok && w.v === m.material.version) continue;
+      if (w && w.ok && w.seen) { w.v = m.material.version; continue; }      // a later change of a look already on show: keep the part in the picture
+      cold.push(m); if (!w) { W.set(m.material, { v: m.material.version, ok: false }); ask.push(m); } }
+    if (ask.length) {
+      const L = { traverse: f => ask.forEach(f), traverseVisible() {} }, done = () => { for (const m of ask) { const w = W.get(m.material); w.ok = w.seen = true; } this.dirty = true; };
+      const p = this.renderer.compileAsync(L, this.camera, this.scene).then(done, done), q = this.warmP = Promise.all([this.warmP, p]).then(() => { if (this.warmP === q) this.warmP = null; });
+    }
+    return cold;
+  }
+  async warmed() { this.warmUp(); const t = performance.now(); while (this.warmP && !this.disposed && performance.now() - t < 6000) { await this.warmP; } }
   resize() { this.dirty = true; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; this.renderer.setSize(W, H); this.camera.aspect = W / H; this.camera.updateProjectionMatrix(); if (this.panelUpd) this.panelUpd(); this.applyShift(); }
   view(name) {
     if (name === 'reset') return this.reset();
@@ -898,7 +976,7 @@ class Brain {
   // back to the whole subject from wherever the camera is
   reset() { this.framed = false; this.flight = null; if (this.dive4 && this.dive4.box) { this.flyBox(this.fitC.b, this.fitC.dir); return; } if (this.bm4) { this.frameBody(); return; } if (this.spineOn) this.spineView(true); else this.view('left'); if (this.headOn && !this.spineOn) { this.headOn = false; this.headFrame(); } }
   setAutoRotate(on) { this.holdRotate = !on; this.touch(); }
-  setCut(on) { this.cut = on; this.apply(); if (on) this.view('medial'); if (this.cutFace) this.cutFace.visible = !!on && !(this.clipPlanes || []).length; }
+  setCut(on) { this.cut = on; if (on) this.ensureDeep(); this.apply(); if (on) this.view('medial'); if (this.cutFace) this.cutFace.visible = !!on && !(this.clipPlanes || []).length; }
   // v2.19 cut face on the midline structures when the brain is cut in half (canvas drawn by the page from the 0.5 mm template)
   setCutFace(cv, ext, nv) { this.dirty = true;
     if (this.cutFace) { this.scene.remove(this.cutFace); for (const k of ['map', 'normalMap']) if (this.cutFace.material[k]) this.cutFace.material[k].dispose(); this.cutFace.material.dispose(); this.cutFace.geometry.dispose(); this.cutFace = null; }
@@ -1033,7 +1111,7 @@ class Brain {
   }
   // v4.3 the deep structures of the brain (nuclei, white matter, ventricles) and, on them, the fibres
   ensureDeep() {
-    return this.deepP || (this.deepP = DATA.deep().then(buf => {
+    return this.deepP || (this.deepP = this.D.deep().then(buf => {
       if (this.disposed) return;
       this.addBrain(this.mf.meshes.filter(me => !partA(me)), buf); this.deepOn = true;
       if (this.ready) { this.apply(); if (Object.keys(this.focus).length) this.setFocus(this.focus, this.sel); }
@@ -1041,7 +1119,7 @@ class Brain {
     }).catch(() => { this.deepP = null; }));
   }
   ensureFibres() {
-    return this.fibP || (this.fibP = this.ensureDeep().then(() => DATA.fib()).then(fb => {
+    return this.fibP || (this.fibP = this.ensureDeep().then(() => this.D.fib()).then(fb => {
       if (!fb || this.disposed || this.fibsAdded) return; this.fibsAdded = true;
       for (const fe of this.mf.fibers) {
         const host = (this.byId[fe.id] || []).find(m => m.userData.side === fe.side); if (!host) continue;
@@ -1052,13 +1130,66 @@ class Brain {
   }
   // v4.3 a file in two parts: 'a' = nerves (and eyes), 'b' = bones, discs, muscles, arteries; without a name both
   both(k, fn, part) {
-    const L = this[k + 'Load'] = this[k + 'Load'] || {}, one = q => L[q] || (L[q] = loadPart(this.mf, { spn: 'spine', bod: 'body', skl: 'skull' }[k], q).then(S => { if (S && !this.disposed) { fn(S, this[k] = this[k] || [], q); L[q + 'ok'] = true; } }).catch(() => { L[q] = null; }));
+    const L = this[k + 'Load'] = this[k + 'Load'] || {}, one = q => L[q] || (L[q] = this.secLoad({ spn: 'spine', bod: 'body', skl: 'skull' }[k], q).then(S => { if (S && !this.disposed) { fn(S, this[k] = this[k] || [], q); L[q + 'ok'] = true; } }).catch(() => { L[q] = null; }));
     return part ? one(part) : Promise.all([one('a'), one('b')]);
+  }
+  // v4.4 one file (or one part of it): the light copy while the atlas shows the body, otherwise the full one
+  secLoad(sec, part) {
+    const m = this.mf[sec]; if (!m) return Promise.resolve(null); const full = () => this.fullFile(sec, part);
+    if (!(this.opts.body && this.bm4 !== null && FARSEC.has(sec)) || (part ? PARTS[sec] && PARTS[sec]['p' + part] : FULLF[sec])) return full();
+    return farSec(sec, m.meshes, part).then(F => ({ mf: Object.assign({}, m, { meshes: F.meshes, flow: [] }), buf: F.buf, meshes: F.meshes, far: true })).catch(full);
+  }
+  fullFile(sec, part) {
+    if (part) return loadPart(this.mf, sec, part);
+    const L = { arteries: loadArteries, veins: loadVeins, soft: loadSoft, organs: loadOrgans }[sec], S = this.mf[sec];
+    return FULLF[sec] || (FULLF[sec] = (L ? L(this.mf) : meshBin(sec, S.file, S.meshes, S.bytes).then(buf => ({ mf: S, buf, meshes: S.meshes }))).catch(e => { FULLF[sec] = null; throw e; }));
+  }
+  // moving blood: its lines are part of the full files (from far away nobody could see it)
+  flowFor(sec, S) {
+    if (S.far || (this.flowOK = this.flowOK || {})[sec]) return; this.flowOK[sec] = true;
+    if (sec === 'body') this.addParticles('art_body', particleLines(S.mf.flow || [], S.buf), 'bodyart', 1800);
+    if (sec === 'veins') for (const e of S.mf.flow || []) this.addParticles('vein', particleLines([e], S.buf), 'vein', 2200);
+    if (sec === 'arteries') for (const e of S.mf.flow || []) this.addParticles('art_' + e.grp, particleLines([e], S.buf), 'artery', e.grp === 'br' ? 5000 : 2600);
+  }
+  // full detail for everything of one file that is on show as a light copy; built in short steps, so that the page stays responsive
+  fullSec(sec, part) {
+    const k = sec + (part || ''), H = this.fullP = this.fullP || {}; if (H[k]) return H[k];
+    return (H[k] = (async () => {
+      const all = sec === 'brain' ? this.mf.meshes : this.mf[sec].meshes, S = sec === 'brain' ? { buf: await this.D.full(), mf: {} } : await this.fullFile(sec, part), A = k === 'skullb' ? await loadSkullAO(this.mf).catch(() => null) : null;
+      let t = performance.now();
+      for (const m of this.meshes.slice()) {
+        const l = m.geometry.lod; if (!l || m.hi4 || l.sec !== sec || (part && partA(all[l.i]) !== (part === 'a'))) continue;
+        const me = all[l.i], g = buildGeo(sec, me, S.buf);
+        if (sec === 'skull' && farAO(me)) { const a = A && A.list.find(q => q.id === me.id && q.side === me.side && q.nv === me.nv); g.setAttribute('color', a ? skullTint(a, A.buf) : new THREE.BufferAttribute(new Float32Array(me.nv * 3).fill(1), 3)); }
+        m.lo4 = m.geometry; m.hi4 = g;
+        if (performance.now() - t > 8) { await new Promise(r => setTimeout(r, 0)); if (this.disposed) return; t = performance.now(); }
+      }
+      if (sec === 'skull' && part === 'b') this.aoDone = true;
+      this.flowFor(sec, S); this.lodAt = 0; this.apply();
+    })().catch(() => { setTimeout(() => { H[k] = null; }, 8000); }));
+  }
+  isNear() {
+    if (!this.bm4 || this.dive4 || this.fillNow) return true;
+    return this.renderer.domElement.height / (2 * this.camera.position.distanceTo(this.controls.target) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)) > 1.5;   // picture points per millimetre
+  }
+  // which copy to draw: checked five times a second while the picture changes, never during a camera flight
+  tickLod(now) {
+    if (this.opts.body && (this.bm4 === undefined || this.lodHold)) return; if (this.flight) { this.dirty = true; this.lodAt = 0; return; }
+    if (this.lodAt && now - this.lodAt < 200) return; this.lodAt = now; const near = this.nearNow = this.isNear(), need = new Set();
+    if (near) { this.camera.updateMatrixWorld(); LODF.setFromProjectionMatrix(LODM.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); }
+    for (const m of this.meshes) {
+      if (!near) { if (m.lo4 && m.geometry !== m.lo4 && !m.userData.ix4) { m.geometry = m.lo4; this.lookN++; if (m.userData.sys === 'cortex') this.paintNet(m); this.dirty = true; } continue; }
+      if (!m.geometry.lod) continue;
+      if (m.hi4) { m.geometry = m.hi4; this.lookN++; if (m.userData.sys === 'cortex') this.paintNet(m); this.dirty = true; continue; }
+      if (!m.visible || m.material.opacity < 0.35 || !LODF.intersectsObject(m)) continue;
+      const l = m.geometry.lod, F = l.sec === 'brain' ? this.mf : this.mf[l.sec]; need.add(l.sec + ({ brain: 1, spine: 1, body: 1, skull: 1 }[l.sec] ? partA(F.meshes[l.i]) ? '|a' : '|b' : '|'));
+    }
+    for (const q of need) { const [a, b] = q.split('|'); this.fullSec(a, b || undefined); }
   }
   ensureSpine(part) {
     return this.both('spn', S => {
       for (const me of S.meshes) {
-        const g = me.so !== undefined ? arteryGeometry(me, S.buf) : geometryFor(me, S.buf);
+        const g = buildGeo('spine', me, S.buf);
         const m = new THREE.Mesh(g, spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: me.kind, art: me.kind === 'artery' };
         if (me.kind === 'dura' || me.kind === 'muscle') m.renderOrder = 4;
         m.visible = false; this.group.add(m); this.meshes.push(m); this.spn.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
@@ -1070,11 +1201,11 @@ class Brain {
   ensureBody(part) {
     return this.both('bod', (S, _, q) => {
       for (const me of S.meshes) {
-        const g = me.so !== undefined ? arteryGeometry(me, S.buf) : geometryFor(me, S.buf);
+        const g = buildGeo('body', me, S.buf);
         const m = new THREE.Mesh(g, spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: me.kind, body: true, art: me.kind === 'artery' };
         m.visible = false; this.group.add(m); this.meshes.push(m); this.bod.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
-      if (q === 'b') this.addParticles('art_body', particleLines(S.mf.flow || [], S.buf), 'bodyart', 1800);
+      if (q === 'b') this.flowFor('body', S);
       ART_U.uPulse.value = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
       this.apply(); if (this.opts.onBody) this.opts.onBody();
     }, part);
@@ -1082,11 +1213,11 @@ class Brain {
   ensureOrgans() {
     if (this.org || !this.mf.organs) return Promise.resolve();
     if (this.orgLoading) return this.orgLoading;
-    this.orgLoading = loadOrgans(this.mf).then(S => {
+    this.orgLoading = this.secLoad('organs').then(S => {
       if (!S || this.disposed) return;
       this.org = [];
       for (const me of S.mf.meshes) {
-        const m = new THREE.Mesh(me.so !== undefined ? arteryGeometry(me, S.buf) : geometryFor(me, S.buf), spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: 'organ', body: true, bn: me.bn, mat: me.mat };
+        const m = new THREE.Mesh(buildGeo('organs', me, S.buf), spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: 'organ', body: true, bn: me.bn, mat: me.mat };
         m.visible = false; this.group.add(m); this.meshes.push(m); this.org.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
       this.heart = [...(this.byId.heart || []), ...(this.byId.heart_valves || []), ...(this.byId.conduction_system || [])]; this.beatOK = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1120,26 +1251,23 @@ class Brain {
   ensureSkull(part) {
     return this.both('skl', (S, _, q) => {
       for (const me of S.meshes) {
-        const g = geometryFor(me, S.buf);
-        if (me.sdo !== undefined) { const a = new Int16Array(S.buf, me.sdo, me.nv), b = new Uint16Array(S.buf, me.sto, me.nv), c = new Uint8Array(S.buf, me.sko, me.nv);
-          const A = new Float32Array(me.nv), B = new Float32Array(me.nv), C = new Float32Array(me.nv); for (let i = 0; i < me.nv; i++) { A[i] = a[i] / 100; B[i] = b[i] / 10; C[i] = c[i]; }
-          g.setAttribute('aSd', new THREE.BufferAttribute(A, 1)); g.setAttribute('aSt', new THREE.BufferAttribute(B, 1)); g.setAttribute('aSk', new THREE.BufferAttribute(C, 1)); }
+        const g = buildGeo('skull', me, S.buf);
         const m = new THREE.Mesh(g, skullMaterial(me)); m.userData = { id: me.id, side: me.side, skull: me.kind, grp: me.grp, bn: me.bn };
+        if (me.lod && me.ao !== undefined) m.material.vertexColors = true;
         if (me.kind === 'cornea') m.renderOrder = 5;
         m.visible = false; this.group.add(m); this.meshes.push(m); this.skl.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
-      if (q === 'b') this.skullAO(); this.apply(); if (this.opts.onSkull) this.opts.onSkull();
+      if (q === 'b' && !S.far) this.skullAO(); this.apply(); if (this.opts.onSkull) this.opts.onSkull();
     }, part);
   }
   ensureSoft() {
     if (this.sft || !this.mf.soft) return Promise.resolve();
     if (this.sftLoading) return this.sftLoading;
-    this.sftLoading = loadSoft(this.mf).then(S => {
+    this.sftLoading = this.secLoad('soft').then(S => {
       if (!S || this.disposed) return;
       this.sft = [];
       for (const me of S.mf.meshes) {
-        const g = geometryFor(me, S.buf);
-        if (me.mo !== undefined) g.setAttribute('aMus', new THREE.BufferAttribute(new Uint8Array(S.buf.slice(me.mo, me.mo + me.nv * 4)), 4, true));
+        const g = buildGeo('soft', me, S.buf);
         const m = new THREE.Mesh(g, softMaterial(me)); m.userData = { id: me.id, side: me.side, soft: me.kind };
         m.visible = false; this.group.add(m); this.meshes.push(m); this.sft.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
@@ -1155,9 +1283,7 @@ class Brain {
       if (!A || this.disposed) return;
       for (const a of A.list) for (const m of this.byId[a.id] || []) {
         if (m.userData.side !== a.side || !m.userData.skull || m.geometry.attributes.position.count !== a.nv) continue;
-        const u = new Uint8Array(A.buf, a.o, a.nv), col = new Float32Array(a.nv * 3), lo = a.id === 'teeth' ? 0.62 : 0.4;   // enamel stays light
-        for (let i = 0; i < a.nv; i++) { const v = lo + (1 - lo) * u[i] / 255; col[3 * i] = col[3 * i + 1] = col[3 * i + 2] = v; }
-        m.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.material.vertexColors = true; m.material.needsUpdate = true;
+        m.geometry.setAttribute('color', skullTint(a, A.buf)); m.material.vertexColors = true; m.material.needsUpdate = true;
       }
       this.dirty = true;
     }).catch(() => { this.aoDone = false; });
@@ -1295,15 +1421,15 @@ class Brain {
   ensureVeins() {
     if (this.vns || !this.mf.veins) return Promise.resolve();
     if (this.vnsLoading) return this.vnsLoading;
-    this.vnsLoading = loadVeins(this.mf).then(V => {
+    this.vnsLoading = this.secLoad('veins').then(V => {
       if (!V || this.disposed) return;
       this.vns = [];
       for (const me of V.mf.meshes) {
-        const m = new THREE.Mesh(arteryGeometry(me, V.buf), veinMaterial(me)); m.userData = { id: me.id, side: me.side, vein: me.kind };
+        const m = new THREE.Mesh(buildGeo('veins', me, V.buf), veinMaterial(me)); m.userData = { id: me.id, side: me.side, vein: me.kind };
         if (me.id === 'cavernous_sinus') m.renderOrder = 5;
         m.visible = false; this.group.add(m); this.meshes.push(m); this.vns.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
-      for (const e of V.mf.flow || []) this.addParticles('vein', particleLines([e], V.buf), 'vein', 2200);
+      this.flowFor('veins', V);
       ART_U.uPulse.value = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1; this.arts = this.arts || [];
       this.apply(); if (this.opts.onVeins) this.opts.onVeins();
     }).catch(() => { this.vnsLoading = null; });
@@ -1377,14 +1503,14 @@ class Brain {
   // v2.9: load the artery meshes on first use (about 3 MB), then fade them in like any other structure
   ensureArteries() {
     if (this.artLoading || !this.mf.arteries) return this.artLoading || Promise.resolve();   // not this.arts: spine and veins create that list too
-    this.artLoading = loadArteries(this.mf).then(A => {
+    this.artLoading = this.secLoad('arteries').then(A => {
       if (!A || this.disposed) return;
       this.arts = [];
       for (const me of A.mf.meshes) {
-        const m = new THREE.Mesh(arteryGeometry(me, A.buf), arteryMaterial()); m.userData = { id: me.id, side: me.side, art: true, grp: me.grp || 'main' };
+        const m = new THREE.Mesh(buildGeo('arteries', me, A.buf), arteryMaterial()); m.userData = { id: me.id, side: me.side, art: true, grp: me.grp || 'main' };
         m.visible = false; this.group.add(m); this.meshes.push(m); this.arts.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
-      for (const e of A.mf.flow || []) this.addParticles('art_' + e.grp, particleLines([e], A.buf), 'artery', e.grp === 'br' ? 5000 : 2600);
+      this.flowFor('arteries', A);
       ART_U.uPulse.value = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
       this.apply(); if (this.opts.onArteries) this.opts.onArteries();
     }).catch(() => { this.artLoading = null; });
@@ -1658,7 +1784,7 @@ class Brain {
     const k = Math.min(1, (now - (this.nodeGroup.userData.t0 || 0)) / 500);
     for (const sp of this.nodeGroup.children) { const s = (0.03 + 0.004 * Math.sin(now / 420 + sp.userData.ph)) * (0.3 + 0.7 * (1 - Math.pow(1 - k, 3))); sp.scale.set(s, s, 1); sp.material.opacity = k; }
   }
-  applyNow() {
+  applyNow() { this.lookN = (this.lookN || 0) + 1;
     const any = Object.keys(this.focus).length > 0, grey = css('--line-strong');
     const approxOn = Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).inner);
     const planes = this.cut ? [this.clip] : []; this.fillNow = this.fillOn(); this.setTrim();
@@ -1895,19 +2021,20 @@ class Brain {
   }
   pause(p) { this.paused = p; }
   dispose() {
+    this.endJoin(); if (this.joinM) for (const a of this.joinM.values()) a.dispose();
     cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect();
-    for (const m of this.meshes) { m.geometry.dispose(); m.material.dispose(); }
+    for (const m of this.meshes) { for (const g of [m.geometry, m.lo4, m.hi4]) if (g) g.dispose(); m.material.dispose(); }
     if (this.io) this.io.disconnect();
     this.controls.dispose(); this.renderer.dispose(); try { this.renderer.forceContextLoss(); } catch (e) {}
     this.renderer.domElement.remove(); this.meshes = []; this.disposed = true;
   }
 }
-install(Brain, { Phys, meshBin, geometryFor, arteryGeometry, organMaterial, muscleMaterial, arteryMaterial, veinMaterial, textSprite, CAP, SKULL_COL, SOFT_COL, VEIN_COL, BONE_COL, BONE_W, glowTex });
+install(Brain, { Phys, meshBin, buildGeo, geometryFor, arteryGeometry, organMaterial, muscleMaterial, arteryMaterial, veinMaterial, textSprite, CAP, SKULL_COL, SOFT_COL, VEIN_COL, BONE_COL, BONE_W, glowTex });
 // v2.21 any call that can change the picture (focus, layers, labels, hover, loading parts...) asks for a redraw;
 // the per-frame helpers (tick*, place*) do not, so a still scene costs almost nothing.
 for (const n of Object.getOwnPropertyNames(Brain.prototype)) {
   const f = Brain.prototype[n];
-  if (typeof f !== 'function' || /^(constructor|init|tick|place|quality|classify|keyOf|isGone|on4|unit|boxOf|takeState|hit4|aim)/.test(n)) continue;
+  if (typeof f !== 'function' || /^(constructor|init|tick|place|quality|classify|keyOf|isGone|on4|unit|boxOf|takeState|hit4|aim|isNear|fullFile|secLoad|warm|join|endJoin)/.test(n)) continue;
   Brain.prototype[n] = function (...a) { this.dirty = true; return f.apply(this, a); };
 }
 window.NUBrain = {

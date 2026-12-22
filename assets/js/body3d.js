@@ -1,7 +1,7 @@
 // NeuroUnknown 3D viewer, version 4.0: the whole body in regions and systems, take-apart mode (every part can be moved aside),
 // and "look inside" modes for the organs. Extends the viewer class of brain3d.js.
 import * as THREE from 'three';
-import { installClinic } from './clinic4.js';
+import { installClinic } from './clinic4.js?v=44';
 
 const HEART = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const GONE_WM = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };
@@ -96,11 +96,10 @@ export function install(Brain, H) {
   const loader = (key, sec, tag, extra) => function () {
     if (this[tag] || !this.mf[sec]) return Promise.resolve();
     if (this[tag + 'P']) return this[tag + 'P'];
-    const S = this.mf[sec];
-    return (this[tag + 'P'] = H.meshBin(sec, S.file, S.meshes, S.bytes).then(buf => {
+    return (this[tag + 'P'] = this.secLoad(sec).then(({ buf, meshes }) => {
       if (this.disposed) return; const list = [];
-      for (const me of S.meshes) {
-        const g = me.so !== undefined ? H.arteryGeometry(me, buf) : H.geometryFor(me, buf);
+      for (const me of meshes) {
+        const g = H.buildGeo(sec, me, buf);
         const mm = new THREE.Mesh(g, extra(me, g)); mm.userData = { id: me.id, side: me.side, spine: me.kind, body: true, bn: me.bn, mat: me.mat, of: me.of, x4: sec };
         mm.visible = false; this.group.add(mm); this.meshes.push(mm); list.push(mm); (this.byId[me.id] = this.byId[me.id] || []).push(mm);
       }
@@ -118,14 +117,15 @@ export function install(Brain, H) {
     const m = new H.Phys({ color: '#ffffff', roughness: 0.5, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4, transparent: true, opacity: 1, vertexColors: true, side: THREE.DoubleSide }); m.userData.col = '#ffffff'; return m; });
   // slivers of surface that hang on no lobe (labels deep in a closed sulcus): left out while parts are apart
   P.trimShards = function () {
-    if (this.trim4 || !this.fill4) return; this.trim4 = true; const G = {}; for (const m of this.meshes) if (m.userData.sys === 'cortex' && m.geometry.index) (G[this.keyOf(m)] = G[this.keyOf(m)] || []).push(m);
+    if (this.trim4 || !this.fill4) return; if (this.meshes.some(m => m.userData.sys === 'cortex' && m.geometry.lod)) { this.fullSec('brain', 'a'); return false; } this.trim4 = true;   // needs the full surface
+    const G = {}; for (const m of this.meshes) if (m.userData.sys === 'cortex' && m.geometry.index) (G[this.keyOf(m)] = G[this.keyOf(m)] || []).push(m);
     for (const ms of Object.values(G)) { const id = new Map(), par = [], find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
       const maps = ms.map(m => { const A = m.geometry.attributes.position, o = new Int32Array(A.count); for (let i = 0; i < A.count; i++) { const k = (Math.round(A.getX(i) * 20) + 4096) * 67108864 + (Math.round(A.getY(i) * 20) + 4096) * 8192 + Math.round(A.getZ(i) * 20) + 4096; let j = id.get(k); if (j === undefined) { j = par.length; par.push(j); id.set(k, j); } o[i] = j; } return o; });
       ms.forEach((m, n) => { const I = m.geometry.index.array, o = maps[n]; for (let i = 0; i < I.length; i += 3) { const a = find(o[I[i]]); par[find(o[I[i + 1]])] = a; par[find(o[I[i + 2]])] = a; } });
       const cnt = new Map(); ms.forEach((m, n) => { const I = m.geometry.index.array; for (let i = 0; i < I.length; i += 3) { const a = find(maps[n][I[i]]); cnt.set(a, (cnt.get(a) || 0) + 1); } });
       const lim = Math.max(...cnt.values()) * 0.02; ms.forEach((m, n) => { const I = m.geometry.index.array, q = []; for (let i = 0; i < I.length; i += 3) if (cnt.get(find(maps[n][I[i]])) >= lim) q.push(I[i], I[i + 1], I[i + 2]); if (q.length < I.length) m.userData.ix4 = [m.geometry.index, new THREE.BufferAttribute(new I.constructor(q), 1)]; }); }
   };
-  P.setTrim = function () { if (this.fillNow) this.trimShards(); if (!!this.trimmed === !!this.fillNow) return; this.trimmed = !!this.fillNow; for (const m of this.meshes) { const x = m.userData.ix4; if (x) m.geometry.setIndex(x[this.trimmed ? 1 : 0]); } };
+  P.setTrim = function () { if (this.fillNow && this.trimShards() === false) return; if (!!this.trimmed === !!this.fillNow) return; this.trimmed = !!this.fillNow; for (const m of this.meshes) { const x = m.userData.ix4; if (x) m.geometry.setIndex(x[this.trimmed ? 1 : 0]); } };
   P.fillOn = function () {     // needed as soon as one part of the brain is away from its place
     if (!this.fill4) return false; if (this.off4) for (const [k, o] of this.off4) if (BRAINKEY.test(k) && (o.gone || o.cur.length() > 0.05 || (o.to && o.to.length() > 0.05))) return true; return false; };
   P.ensureClinic = function () { return this.clinP || (this.clinP = fetch('assets/data/clinic3d.json').then(r => r.json()).then(d => (this.clin = d)).catch(() => { this.clinP = null; })); };
@@ -142,8 +142,8 @@ export function install(Brain, H) {
     if (S.nerves) jobs.push(this.ensureSpine('a'), this.ensureBody('a'), hd && this.ensureSkull('a')); if (S.bones) jobs.push(this.ensureSpine(), this.ensureBody(), hd && this.ensureSkull());
     if (S.organs) jobs.push(this.ensureOrgans()); if (S.arteries) jobs.push(this.ensureSpine('b'), this.ensureBody('b'), this.ensureArteries(), this.ensureVessels(), this.ensureOrgans()); if (S.veins) jobs.push(this.ensureVeins(), this.ensureVessels());
     if (S.muscles) jobs.push(this.ensureSpine('b'), this.ensureMuscles(), this.ensureSoft(), this.ensureSkull());
-    this.apply();
-    return Promise.all(jobs).then(() => { if (this.disposed || this.bm4 !== null && !this.bm4) return; this.apply(); if (!quiet && !sameR && !this.dive4 && !(this.arc && this.arc.route)) this.frameBody(); });
+    this.apply(); const hold = this.lodHold = {};       // which copy to draw is decided once the camera is on its way
+    return Promise.all(jobs).then(() => { if (this.disposed || this.bm4 !== null && !this.bm4) return; this.apply(); return this.warmed(); }).then(() => { if (this.lodHold === hold) this.lodHold = null; if (this.disposed || this.bm4 !== null && !this.bm4) return; if (!quiet && !sameR && !this.dive4 && !(this.arc && this.arc.route)) this.frameBody(); });
   };
   const RBOX = { h: [[-95, -175, -112], [95, 118, 105]], t: [[-150, -640, -75], [150, -178, 115]], a: [[-235, -870, -80], [235, -175, 130]], l: [[-190, -1520, -110], [190, -545, 140]] };
   P.frameBody = function (ms) {

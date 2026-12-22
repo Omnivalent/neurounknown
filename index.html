@@ -2,7 +2,7 @@
 <html lang="en" data-page-lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-J+HwmCOg66LzwHpYoloI1mPbLi/ZAP2CNXG6p4lnoHQ=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-F6DN6Jhrg9ErNriILtwBy7K7LEOv9Rblk989KRtuIuY=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-mhErE6Pj1jgNrzLQFg3wCSBNy1uxUiXmxQvA6Q21S/s=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -932,7 +932,7 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
 </script>
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter-latin.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="assets/fonts/fraunces-latin.woff2" crossorigin><link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <script src="assets/js/i18n.js" defer></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%2314161b%27/%3E%3Cpath d=%27M10 5c0 8 12 14 12 22M22 5c0 8-12 14-12 22%27 stroke=%27%23f5b544%27 stroke-width=%272.6%27 fill=%27none%27/%3E%3C/svg%3E">
@@ -941,7 +941,11 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <script type="importmap">{"imports":{"three":"./assets/js/three/three.module.min.js"}}</script>
-<script type="module" src="assets/js/brain3d.js"></script>
+<script>
+/* v4.4 the 3D code (about 250 KB) is fetched at once only on pages that open with a 3D view; elsewhere when one is opened */
+function load3D(){ if(window.L3D) return; window.L3D=1; var s=document.createElement('script'); s.type='module'; s.src='assets/js/brain3d.js?v=44'; s.onerror=function(){ window.L3D=0; window.dispatchEvent(new Event('nubrain-failed')); }; document.head.appendChild(s); }
+if(/^#\/(atlas|diagnostics)/.test(location.hash)) load3D();
+</script>
 </head>
 <body class="app">
 <header class="site"><div class="wrap hdr">
@@ -1450,12 +1454,15 @@ var SYSC=['#e08a1e','#0e9384','#2a8fbd','#c2416b','#5b5bd6','#c9a227','#7b5cd6',
 var SYS={}; A.systems.forEach(function(s,i){ s.c=SYSC[i%SYSC.length]; SYS[s.id]=s; });
 function sname(id){ return (A.structures[id]||{}).n||((A.regions[id]||{}).name)||id; }
 function regStructs(rids){ var out=[]; rids.forEach(function(r){ ((A.regions[r]||{}).structs||[]).forEach(function(s){ if(out.indexOf(s)<0) out.push(s); }); }); return out; }
-function withBrain(cb){ if(window.NUBrain) cb(); else window.addEventListener('nubrain-ready',cb,{once:true}); }
+function withBrain(cb){ if(window.NUBrain) cb(); else { window.addEventListener('nubrain-ready',cb,{once:true}); load3D(); } }
+/* v4.4 once a page has been open for a moment, the browser fetches the 3D code and the first model at low priority, so that the atlas opens faster (not on data-saver or slow connections) */
+window.addEventListener('load',function(){ var c=navigator.connection||{}; if(c.saveData||/2g|3g/.test(c.effectiveType||'')) return;
+ setTimeout(function(){ if(window.L3D) return; ['js/three/three.module.min.js','js/brain3d.js?v=44','js/body3d.js?v=44','js/clinic4.js?v=44','js/unpack3d.js?v=44','js/three/OrbitControls.js','js/three/RoomEnvironment.js','brain3d/far.json','brain3d/brain_far_a.pk'].forEach(function(u){ var l=document.createElement('link'); l.rel='prefetch'; l.href='assets/'+u; document.head.appendChild(l); }); },3500); });
 function make3D(hostId,msgId,tipId,onPick,fallbackId,fallbackView){
  var host=document.getElementById(hostId), msg=document.getElementById(msgId), tip=tipId?document.getElementById(tipId):null, out={b:null,svg:null}, done=false;
  function fallback(){ if(done) return; done=true; msg.textContent='The 3D brain could not start here (it needs WebGL). Showing the schematic map instead.';
   var fb=document.getElementById(fallbackId); if(fb) out.svg=makeMap(fb,fallbackView||'medial',onPick); if(out.onReady) out.onReady(); }
- setTimeout(function(){ if(!window.NUBrain) fallback(); },10000);
+ setTimeout(function(){ if(!window.NUBrain) fallback(); },25000); window.addEventListener('nubrain-failed',function(){ if(!window.NUBrain) fallback(); });
  /* v2.21.1: still loading after 8 s in full detail? offer the light models */
  setTimeout(function(){ var d=window.NUBrain&&NUBrain.detail; if(done||!d||d.lite||msg.querySelector('button')) return;
   var bt=document.createElement('button'); bt.type='button'; bt.className='b3slow'; bt.textContent='Loading slowly? Switch to light detail';
