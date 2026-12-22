@@ -76,16 +76,16 @@ function geometryFor(me, buf) {
 }
 // v2.9 nerves as bundles of fibres: fascicles that twist gently along the nerve, fine fibres inside each fascicle, and soft
 // signals travelling along the fibres: away from the brainstem in motor nerves, towards it in sensory nerves, both ways in mixed.
-const NV_U = { uTime: { value: 0 }, uFlow: { value: 1 } };
+const NV_U = { uTime: { value: 0 }, uFlow: { value: 1 }, uFar: { value: 0 }, uFat: { value: 0 } };   // uFar 0..1: seen from afar (whole body), longer and brighter signals
 const NERVE_DIR = { nerve1: 1, nerve2: -1, optic_tract: 1, nerve3: 1, nerve4: 1, nerve5: 0, nerve6: 1, nerve7: 0, nerve8: -1, nerve9: 0, nerve10: 0, nerve11: 1, nerve12: 1 };
 function nerveMaterial(id, dirOverride) {
   const mat = new Phys({ color: '#efe6cf', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color('#fff2d6'), transparent: true, opacity: 1 });
   const dir = dirOverride !== undefined ? dirOverride : NERVE_DIR[id] === undefined ? 1 : NERVE_DIR[id];
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = NV_U.uTime; sh.uniforms.uFlow = NV_U.uFlow; sh.uniforms.uDir = { value: dir };
-    sh.vertexShader = 'attribute float aS; attribute vec2 aCS; attribute float aRad; varying float vS; varying vec2 vCS; varying float vRad;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = aS; vCS = aCS; vRad = aRad;');
-    sh.fragmentShader = 'uniform float uTime; uniform float uFlow; uniform float uDir; varying float vS; varying vec2 vCS; varying float vRad;\n' +
+    sh.uniforms.uTime = NV_U.uTime; sh.uniforms.uFlow = NV_U.uFlow; sh.uniforms.uFar = NV_U.uFar; sh.uniforms.uFat = NV_U.uFat; sh.uniforms.uDir = { value: dir };
+    sh.vertexShader = 'uniform float uFat; attribute float aS; attribute vec2 aCS; attribute float aRad; varying float vS; varying vec2 vCS; varying float vRad;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vS = aS; vCS = aCS; vRad = aRad;\n transformed += objectNormal * uFat * (1.0 - smoothstep(1.5, 5.0, aRad));');   // uFat: thin nerves stay about two pixels wide when the whole body is shown
+    sh.fragmentShader = 'uniform float uTime; uniform float uFlow; uniform float uFar; uniform float uDir; varying float vS; varying vec2 vCS; varying float vRad;\n' +
       sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float uu = atan(vCS.y, vCS.x) / 6.2831853;
       float nf = max(5.0, floor(vRad * 9.0 + 0.5));            // fascicles around the nerve (more in thick nerves)
@@ -105,9 +105,12 @@ function nerveMaterial(id, dirOverride) {
       float d = uDir == 0.0 ? (hh < 0.5 ? 1.0 : -1.0) : uDir;
       float ph = fract(d * (vS / 26.0) - uTime * (0.22 + 0.16 * hh) + hh);
       float sig = smoothstep(0.0, 0.06, ph) * (1.0 - smoothstep(0.06, 0.34, ph));
-      totalEmissiveRadiance += diffuseColor.rgb * sig * 0.5 * uFlow * groove * fine;`);
+      totalEmissiveRadiance += diffuseColor.rgb * sig * 0.5 * uFlow * groove * fine;
+      if (uFar > 0.0) { // whole body: one clear signal every 260 mm along the nerve
+        float dd = uDir == 0.0 ? (uu > 0.0 ? 1.0 : -1.0) : uDir, pf = fract(dd * vS / 260.0 - uTime * 0.5);
+        totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.35), 0.75) * smoothstep(0.78, 0.97, pf) * (1.0 - smoothstep(0.985, 1.0, pf)) * 1.5 * uFar * uFlow; }`);
   };
-  mat.customProgramCacheKey = () => 'nerve-v5-' + dir;
+  mat.customProgramCacheKey = () => 'nerve-v7-' + dir;
   return mat;
 }
 // Yeo 7 networks (Yeo et al. 2011; Schaefer et al. 2018 parcellation), conventional colours
@@ -218,7 +221,8 @@ function arteryMaterial() {
 // v2.24 moving particles: blood cells along the arteries (pulsing, outwards) and veins (slow, steady, towards the jugular veins),
 // CSF through the ventricles to the subarachnoid space. Paths are the vessel centrelines (with radius) or the CSF flow lines; each
 // particle is drawn on the near wall of its vessel, so it reads as moving inside a glassy tube and stays hidden behind the brain.
-const PART = { artery: { c: '#ffd2c9', sp: 34, dens: 0.55, sz: 0.55 }, vein: { c: '#dbe5ff', sp: 9, dens: 0.4, sz: 0.6 }, csf: { c: '#5cc8ff', sp: 5, dens: 0.5, sz: 0.7 } };
+const BONE_W = new THREE.Color('#fffaf0');
+const PART = { bodyart: { c: '#ffd2c9', sp: 95, dens: 0.4, sz: 2.4 }, artery: { c: '#ffd2c9', sp: 34, dens: 0.55, sz: 0.55 }, vein: { c: '#dbe5ff', sp: 9, dens: 0.4, sz: 0.6 }, csf: { c: '#5cc8ff', sp: 5, dens: 0.5, sz: 0.7 } };
 function particleLines(entries, buf) {
   const lines = [];
   for (const e of entries) {
@@ -261,7 +265,7 @@ class Particles {
     const u = this.mat.uniforms; u.uScale.value = scale;
     u.uOp.value += (this.tgt - u.uOp.value) * Math.min(1, dt * 4); this.obj.visible = u.uOp.value > 0.01; if (!this.obj.visible) return;
     // arteries: faster in systole (one beat a second), slower in diastole; veins and CSF steady
-    const pulse = this.kind === 'artery' ? 0.55 + 0.9 * Math.pow(Math.max(0, Math.sin(t * Math.PI * 2)), 2) : 1;
+    const pulse = this.kind === 'artery' || this.kind === 'bodyart' ? 0.55 + 0.9 * Math.pow(Math.max(0, Math.sin(t * Math.PI * 2)), 2) : 1;
     const cx = cam.x, cy = cam.y, cz = cam.z, k = this.k;
     for (let i = 0; i < this.n; i++) {
       const l = this.lines[this.L[i]], P = l.P, D = l.D;
@@ -415,8 +419,16 @@ async function loadSpine(m) {
   if (!m.spine) return null;
   SPN = { mf: m.spine, buf: await meshBin('spine', m.spine.file, m.spine.meshes, m.spine.bytes) }; return SPN;
 }
+// v3.0 the rest of the body (limb bones, body arteries, nerves to the hand and foot, heart, kidneys): loaded when first shown
+let BOD = null;
+async function loadBody(m) {
+  if (BOD) return BOD;
+  if (!m.body) return null;
+  BOD = { mf: m.body, buf: await meshBin('body', m.body.file, m.body.meshes, m.body.bytes) }; return BOD;
+}
 function spineMaterial(me) {
   const k = me.kind;
+  if (k === 'organ') return tissueMaterial(new Phys({ color: '#b04a44', roughness: 0.42, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1 }), { relief: 0.2, scale: 0.8, tone: '1.0, 0.92, 0.9' });
   if (k === 'artery') return arteryMaterial();
   if (k.indexOf('root') === 0 || k === 'nerve' || k === 'plexus' || k === 'ramus') return nerveMaterial(me.id, me.dir || 0);
   if (k === 'cartilage') return tissueMaterial(new Phys({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
@@ -566,7 +578,7 @@ const CORTEX = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, 
 const HIDDEN = { 'white matter': 1, ventricles: 1 }; // shown only when selected
 // structures kept in the 'cranial nerves + brainstem' view
 const SKULL_IDS = { skull: 1, mandible: 1, teeth: 1, eye: 1, nerve2: 1 };
-const SPINE_LOBES = { 'spinal cord': 1, 'spinal nerves': 1, 'vertebral column': 1, 'spinal arteries': 1, plexuses: 1, 'long pathways': 1 };
+const SPINE_LOBES = { 'spinal cord': 1, 'spinal nerves': 1, 'vertebral column': 1, 'spinal arteries': 1, plexuses: 1, 'long pathways': 1, skeleton: 1, 'body arteries': 1 };
 const LAYER_OF = { frontal: 'cortex', parietal: 'cortex', temporal: 'cortex', occipital: 'cortex', limbic: 'cortex', insula: 'cortex', 'basal ganglia': 'deep', subcortical: 'deep', brainstem: 'brainstem', cerebellum: 'cerebellum', 'cranial nerves': 'nerves', arteries: 'arteries' };
 const ISO = { midbrain: 1, pons: 1, medulla: 1, ventral_dc: 1, optic_chiasm: 1, lgn: 1 };
 
@@ -727,6 +739,7 @@ class Brain {
       }
       if (this.flows) this.tickFlows(dt);
       if (this.arc) this.tickArc(now);
+      { const px = 2 * this.camera.position.distanceTo(c.target) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) / Math.max(1, this.el.clientHeight); NV_U.uFat.value = this.bodyOn ? Math.max(0, Math.min(2.4, 0.95 * px - 0.4)) : 0; }
       if (pOn) { const sc = r.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
         const cam = this.group.worldToLocal(this.camera.position.clone());
         const dp = Math.min(0.1, (now - (this.pLast || now)) / 1000); this.pLast = now;
@@ -853,7 +866,10 @@ class Brain {
     if (this.layers.muscles) this.ensureSkull();   // v2.31.1: the eyes show with the muscles
     if (this.layers.meninges) this.ensureMeninges();
     if (this.layers.veins) this.ensureVeins(); if (this.layers.ventricles && this.flowOn !== false) this.ensureMeninges();
-    if (this.spineOn && !was) this.ensureSpine().then(() => { if (this.spineOn) { this.spineView(true); this.frameFocus(); } }); else if (!this.spineOn && was) this.spineView(false);
+    const wasB = !!this.bodyOn; this.bodyOn = !!this.layers.body; NV_U.uFar.value = this.bodyOn ? 1 : 0;
+    if (this.bodyOn && !wasB) Promise.all([this.ensureBody(), this.ensureSpine(), this.layers.arteries ? this.ensureArteries() : null, this.layers.skull ? this.ensureSkull() : null]).then(() => { if (this.bodyOn) { this.spineView(true); if (this.arc && this.arc.route) this.routeFrame(this.arc.box); else this.frameFocus(); } });
+    else if (!this.bodyOn && wasB) { if (this.spineOn) this.spineView(true); else this.spineView(false); }
+    else if (this.spineOn && !was) this.ensureSpine().then(() => { if (this.spineOn) { this.spineView(true); this.frameFocus(); } }); else if (!this.spineOn && was) this.spineView(false);
     this.apply(); this.headFrame();
   }
   // v2.33 head layers on (muscles, skull, peel): step back so the whole head is in the frame, face included, keeping the
@@ -892,14 +908,15 @@ class Brain {
     this.dirty = true; }
   // v2.16 spine on: frame brain and spine together (no floor shadow, wider zoom range); off: back to the brain
   spineView(on) {
+    if (this.fitted && this.center0) { this.center = this.center0; this.radius = this.radius0; }
     if (on) {
       this.shadowOn = false; this.fit('left');
       // a tall subject: fit its height to the vertical field of view (plus a margin), seen from the left and slightly in front
       const box = new THREE.Box3(); for (const m of this.meshes) if (m.userData.tw ? m.userData.tw.to.v : m.visible) box.union(new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position));
       const sz = box.getSize(new THREE.Vector3()), fov = THREE.MathUtils.degToRad(this.camera.fov) / 2;
-      const dist = Math.max(sz.y / 2 / Math.tan(fov), sz.z / 2 / Math.tan(fov) / Math.max(0.5, this.camera.aspect)) * 1.12;
+      const dist = Math.max(sz.y / 2 / Math.tan(fov), (this.bodyOn ? sz.x : sz.z) / 2 / Math.tan(fov) / Math.max(0.5, this.camera.aspect)) * 1.12;
       this.setLimits(this.center, this.radius, Math.max(this.radius * 14, dist * 3));
-      this.fly(box.getCenter(new THREE.Vector3()), dist, new THREE.Vector3(-1, 0.04, -0.28).normalize(), 1100);
+      this.fly(box.getCenter(new THREE.Vector3()), dist, (this.bodyOn ? new THREE.Vector3(-0.34, 0.05, -1) : new THREE.Vector3(-1, 0.04, -0.28)).normalize(), 1100);
     }
     else { this.shadowOn = true; if (this.fitted) this.unfit(); }
   }
@@ -919,6 +936,23 @@ class Brain {
       this.apply(); if (this.opts.onSpine) this.opts.onSpine();
     }).catch(() => { this.spnLoading = null; });
     return this.spnLoading;
+  }
+  ensureBody() {
+    if (this.bod || !this.mf.body) return Promise.resolve();
+    if (this.bodLoading) return this.bodLoading;
+    this.bodLoading = loadBody(this.mf).then(S => {
+      if (!S || this.disposed) return;
+      this.bod = [];
+      for (const me of S.mf.meshes) {
+        const g = me.so !== undefined ? arteryGeometry(me, S.buf) : geometryFor(me, S.buf);
+        const m = new THREE.Mesh(g, spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: me.kind, body: true, art: me.kind === 'artery' };
+        m.visible = false; this.group.add(m); this.meshes.push(m); this.bod.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
+      }
+      this.addParticles('art_body', particleLines(S.mf.flow || [], S.buf), 'bodyart', 1800);
+      ART_U.uPulse.value = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
+      this.apply(); if (this.opts.onBody) this.opts.onBody();
+    }).catch(() => { this.bodLoading = null; });
+    return this.bodLoading;
   }
   ensurePaths() {
     if (this.pths || !this.mf.paths) return Promise.resolve();
@@ -1005,7 +1039,10 @@ class Brain {
   // v2.25 animated reflex arc: a light runs from the receptor through the afferent limb and the centre to the effector, and each
   // limb glows as the light passes. stages: [[structure ids], ...] in order; cols: one colour per stage. null stops it.
   playArc(stages, cols, labels) {
-    if (this.arcSpark) { this.group.remove(this.arcSpark); this.arcSpark.material.map.dispose(); this.arcSpark.material.dispose(); this.arcSpark = null; }
+    this.routeTok = null;
+    if (this.arcLine) { this.group.remove(this.arcLine); this.arcLine.geometry.dispose(); this.arcLine.material.dispose(); this.arcLine = null; }
+    if (this.arcTail) { this.arcTail.forEach(s => { this.group.remove(s); s.material.dispose(); }); this.arcTail = null; }
+    if (this.arcSpark) { this.group.remove(this.arcSpark); if (!this.arc || !this.arc.route) this.arcSpark.material.map.dispose(); this.arcSpark.material.dispose(); this.arcSpark = null; }
     if (this.arcTags) { this.arcTags.forEach(t => { this.group.remove(t); t.material.map.dispose(); t.material.dispose(); }); this.arcTags = null; }
     const had = !!this.arc; this.arc = null;
     if (!stages) { if (had) this.apply(); return; }
@@ -1035,7 +1072,49 @@ class Brain {
                  starts: brk.slice(0, -1).map(i => ui(Math.min(i, pts.length - 1))), t0: performance.now() };
     this.dirty = true;
   }
+  // v3.0 animated route: pts = one list of points (MNI mm) per step, ids = its structures ('id' or 'id@L'), col = one colour.
+  // Loads what it needs, frames the whole route, then a light with a tail runs along it; onStep(k) reports the step reached.
+  playRoute(pts, ids, col, onStep) {
+    const tok = this.routeTok = {}, need = new Set(ids.flat().map(k => k.split('@')[0])), lob = k => (this.info[k] || {}).lobe;
+    const L = [...need].map(k => (this.info[k] || {}).body ? this.ensureBody() : lob(k) === 'arteries' ? this.ensureArteries() : lob(k) === 'long pathways' ? this.ensurePaths() : SPINE_LOBES[lob(k)] ? this.ensureSpine() : lob(k) === 'cranial nerves' ? this.ensureSkull() : null);
+    Promise.all([...L, this.layers && this.layers.body ? this.ensureBody() : null]).then(() => {
+      if (this.disposed || this.routeTok !== tok) return;
+      const V = pts.map(p => p.map(q => new THREE.Vector3(q[0], q[2], -q[1]))), all = V.flat(), brk = []; let n = 0;
+      V.forEach(v => { brk.push(n); n += v.length; });
+      this.playArc(null); this.routeTok = tok;
+      const D = [0]; for (let i = 1; i < all.length; i++) D.push(D[i - 1] + all[i].distanceTo(all[i - 1]));
+      const tot = D[D.length - 1], box = new THREE.Box3().setFromPoints(all);
+      const at = u => { const d = u * tot; let i = 1; while (i < D.length - 1 && D[i] < d) i++; const k = (d - D[i - 1]) / Math.max(1e-6, D[i] - D[i - 1]); return all[i - 1].clone().lerp(all[i], Math.min(1, Math.max(0, k))); };
+      const meshesOf = k1 => { const [id, side] = k1.split('@'); return (this.byId[id] || []).filter(m => !side || m.userData.side === side || m.userData.side === 'M'); };
+      const mk = () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(col), depthTest: false, transparent: true, blending: THREE.NormalBlending, sizeAttenuation: false })); s.renderOrder = 12; this.group.add(s); return s; };
+      this.arcTail = Array.from({ length: 14 }, mk); this.arcSpark = mk();
+      const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('#ffffff'), depthTest: false, transparent: true, sizeAttenuation: false })); core.renderOrder = 13; this.arcTail.push(core); this.group.add(core);
+      // one unbroken guide line: from far away a nerve is thinner than a pixel and would look dashed
+      this.arcLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(all), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.75, depthTest: false, depthWrite: false }));
+      this.arcLine.renderOrder = 11; this.arcLine.raycast = () => {}; this.group.add(this.arcLine);
+      this.arc = { route: true, box, at, tot, stages: ids.map(st => st.flatMap(meshesOf)), cols: ids.map(() => new THREE.Color(col)), starts: brk.map(i => D[Math.min(i, D.length - 1)] / tot), t0: performance.now() + 900,
+                   T: Math.min(11, 4 + tot / 260), onStep, last: -1, still: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches };
+      this.routeFrame(box); this.dirty = true;
+    });
+  }
+  routeFrame(box) {
+    const sz = box.getSize(new THREE.Vector3()), fov = THREE.MathUtils.degToRad(this.camera.fov) / 2;
+    const d = Math.max((sz.y + 60) / 2 / Math.tan(fov), (Math.max(sz.x, 0.5 * sz.z) + 80) / 2 / Math.tan(fov) / this.camera.aspect) * 1.12 + sz.z / 2;
+    this.setLimits(this.center, this.radius, Math.max(this.radius * 14, d * 3));
+    this.fly(box.getCenter(new THREE.Vector3()), d, new THREE.Vector3(-0.42, 0.04, -1).normalize(), 1200);
+  }
+  tickRoute(now) {
+    const A = this.arc, t = Math.max(0, (now - A.t0) / 1000), cyc = A.T + 1.6, ph = A.still ? A.T : t % cyc, u = Math.min(1, ph / A.T), e = Math.max(0, 1 - Math.max(0, ph - A.T - 0.6) / 0.8);
+    const S = 0.02; this.arcSpark.position.copy(A.at(u)); this.arcSpark.scale.set(S, S, 1); this.arcSpark.material.opacity = A.still ? 0 : e;
+    this.arcTail.forEach((s, i) => { if (i === this.arcTail.length - 1) { s.position.copy(this.arcSpark.position); s.scale.set(S * 0.42, S * 0.42, 1); s.material.opacity = A.still ? 0 : e; return; }
+      const b = u - (i + 1) * 0.0085; s.position.copy(A.at(Math.max(0, b))); const q = S * (0.8 - 0.045 * i); s.scale.set(q, q, 1); s.material.opacity = A.still || b <= 0 ? 0 : e * 0.75 * (1 - i / 14); });
+    let k = 0; A.starts.forEach((s0, i) => { if (u >= s0 - 1e-6) k = i; });
+    if (k !== A.last) { A.last = k; if (A.onStep) A.onStep(A.still ? 99 : k); }
+    A.stages.forEach((ms, i) => { const on = A.still ? 0.45 : i === k ? 0.9 : i < k ? 0.4 : 0.05;
+      for (const m of ms) { const mt = m.material; if (!mt || !mt.emissive) continue; mt.emissive.copy(A.cols[i]); mt.emissiveIntensity = on; } });
+  }
   tickArc(now) {
+    if (this.arc.route) return this.tickRoute(now);
     const A = this.arc, T = 4.2, ph = ((now - A.t0) / 1000 % T) / T, u = Math.min(1, ph / 0.82);
     this.arcSpark.position.copy(A.curve.getPointAt(u)); this.arcSpark.material.opacity = ph < 0.86 ? 1 : Math.max(0, 1 - (ph - 0.86) / 0.1);
     let k = 0; A.starts.forEach((s0, i) => { if (u >= s0) k = i; });
@@ -1279,6 +1358,7 @@ class Brain {
   setFocus(map, sel) { this.focus = map || {}; this.sel = sel || null;
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'arteries')) this.ensureArteries();
     if (Object.keys(this.focus).some(k => SPINE_LOBES[(this.info[k.split('@')[0]] || {}).lobe])) this.ensureSpine();
+    if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).body)) this.ensureBody();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'long pathways')) this.ensurePaths();
     if (Object.keys(this.focus).some(k => SKULL_IDS[k.split('@')[0]])) this.ensureSkull();
     this.apply();
@@ -1347,7 +1427,7 @@ class Brain {
   }
   // frame the focused structures (atlas only)
   frameFocus() {
-    if (!this.opts.frame || !this.controls) return;
+    if (!this.opts.frame || !this.controls || this.frameHold) return;   // frameHold: an animated route frames itself
     const keys = Object.keys(this.focus), c0 = this.center0 || this.center, R = this.radius0 || this.radius;
     if (this.fitted) { // v2.16 spine view: glide to a chosen spine structure, back to the whole column when cleared
       if (!this.spineOn) return;
@@ -1479,8 +1559,9 @@ class Brain {
       // v2.23 cranial nerves in two parts: origins (brainstem to and through the skull openings) and branches (outside the skull)
       if (isNerve && m.userData.skull === 'nerve') {
         const br = m.userData.grp === 'br';
-        if (br ? !this.nBr : !this.nOrig) { m.visible = false; continue; }
-        if (br && nm === 'hide' && !this.nBr) { m.visible = false; continue; }
+        const whole = br && Lz.body && Lz.peripheral && (f || id === 'nerve10');   // v3.0 whole body: the vagus runs on through the neck
+        if (br ? !this.nBr && !whole : !this.nOrig) { m.visible = false; continue; }
+        if (br && nm === 'hide' && !this.nBr && !whole) { m.visible = false; continue; }
       } else if (isNerve && !this.nOrig && !f) { m.visible = false; continue; }
       if (isArt && !f && !Lz.arteries) { m.visible = false; continue; }
       if (isArt && !f && (m.userData.grp === 'br' ? !this.aBr : this.aMain === false)) { m.visible = false; continue; }
@@ -1489,8 +1570,9 @@ class Brain {
         // v2.19: the Spine layer shows the cord, its roots and ganglia, the spinal nerve trunks and the column; the rami,
         // plexuses, limb nerves and psoas only with the Peripheral nerves layer; the spinal arteries only with Arteries
         const periph = sk === 'ramus' || sk === 'plexus' || sk === 'muscle';
+        if (sk === 'muscle' && Lz.body) { m.visible = false; continue; }
         if ((!Lz.spine && !(periph && Lz.peripheral)) || nm === 'iso' || ((sk === 'bone' || sk === 'disc' || sk === 'cartilage') && bm === 0) || (sk === 'dura' && !Lz.meninges) || sk === 'grey'
-            || (periph && !Lz.peripheral) || (sk === 'artery' && !Lz.arteries)) { m.visible = false; continue; }
+            || (periph && !Lz.peripheral) || ((sk === 'artery' || sk === 'organ') && !Lz.arteries) || (m.userData.body && !Lz.body)) { m.visible = false; continue; }
       }
       const kk = m.userData.skull;
       if (kk && !f && kk !== 'nerve' && m.userData.grp === 'br') { // v2.26 inner ear, eyes, muscles and glands: with the Face switch
@@ -1540,6 +1622,8 @@ class Brain {
         mat.opacity = 0.16; mat.transparent = true; mat.depthWrite = false; m.renderOrder = 4; }
       if (m.visible && kk && SKULL_COL[kk] && !f && !any) mat.color.set(SKULL_COL[kk]);
       if (m.visible && sk === 'bone' && !f && !any) mat.color.set(BONE_COL); // v2.19 vertebrae, ribs and clavicles in the same bone colour as the skull
+      if (m.visible && Lz.body && !f && !any && (sk === 'bone' || kk === 'bone')) mat.color.lerp(BONE_W, 0.45);   // seen as a whole, a lighter bone
+      if (m.visible && Lz.body && !f && !any && (inf.lobe === 'plexuses' || inf.lobe === 'spinal nerves' || isNerve)) mat.color.set(document.documentElement.getAttribute('data-theme') === 'dark' ? '#f0c04a' : '#dc9a17');   // whole body: clear nerve colour
       if (mat.userData.glass && m.visible) { mat.opacity = Math.min(mat.opacity, f ? 0.42 : mat.userData.glass); mat.transparent = true; mat.depthWrite = false; m.renderOrder = 4; }
       if (m.userData.real) this.paintNet(m);
       if (this.net != null && m.userData.real && !any) { mat.color.set(isCortex ? '#ffffff' : (inf.tint || '#bbb')); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; m.visible = isCortex || inf.lobe === 'cerebellum'; }
@@ -1578,7 +1662,8 @@ class Brain {
       const on = id => !!(this.focus[id] || this.focus[id + '@L'] || this.focus[id + '@R'] || this.focus[id + '@M']);
       let n = 0;
       for (const L of this.pths) { const u = L.material.uniforms, v = on(L.userData.id);
-        L.userData.tgt = v ? (dark ? 0.95 : 0.9) : 0; u.uDark.value = dark ? 1 : 0; u.uCol.value.set(PATHCOL[L.userData.side]); if (v) n++;
+        const sc = this.focus[L.userData.id + '@' + L.userData.side], one = !this.focus[L.userData.id] && (this.focus[L.userData.id + '@L'] || this.focus[L.userData.id + '@R']);   // v3.0 one side only (animated routes)
+        L.userData.tgt = v && (!one || sc) ? (dark ? 0.95 : 0.9) : 0; u.uDark.value = dark ? 1 : 0; u.uCol.value.set(one && sc ? sc : PATHCOL[L.userData.side]); if (v && !one) n++;
         L.material.clippingPlanes = cp.length ? cp : []; L.material.clipIntersection = true; }
       for (const sp of this.pathMarks.children) { sp.userData.on = on(sp.userData.id); if (sp.userData.on) sp.visible = true; }
       if (this.pleg) this.pleg.classList.toggle('on', n > 0);
@@ -1600,6 +1685,7 @@ class Brain {
     const set = (k, v) => { if (this.pfx[k]) this.pfx[k].tgt = on && v ? (anyF ? 0.75 : 1) : 0; };
     set('art_main', vis(this.arts, m => m.userData.grp !== 'br'));
     set('art_br', vis(this.arts, m => m.userData.grp === 'br'));
+    set('art_body', vis(this.bod, m => m.userData.spine === 'artery'));
     set('vein', vis(this.vns));
     const csfOn = !!(Lyr.ventricles || this.peel === 7 || (Lyr.meninges && (this.peel == null || this.peel >= 4)) || this.focus.csf_flow);
     set('csf', csfOn); set('csf_spinal', csfOn && this.spineOn && (Lyr.meninges || this.focus.csf_flow));
