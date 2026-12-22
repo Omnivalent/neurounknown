@@ -860,7 +860,7 @@ class Brain {
       if (this.tweening) this.tickTween(now);
       if (this.moving4) this.tickTake(dt);
       if (this.condOn) { const ms = this.condAt != null ? this.condAt : this.beatOK === false ? -1 : (now * 0.17) % 800; COND_U.uT.value = this.condNow = ms; this.dirty = true; if (this.onCond4) this.onCond4(ms); }   // milliseconds since the sinus node fired, six times slowed down
-      if (this.cath4) this.tickCath(now);
+      if (this.cath4) this.tickCath(now); if (this.need4) this.tickNeedle(now);
       if (this.assembling) this.tickAssemble(now);
       if (this.flight) this.tickFly(now);
       if (this.nodeGroup) this.tickNodes(now);
