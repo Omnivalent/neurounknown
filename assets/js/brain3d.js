@@ -316,11 +316,11 @@ function veinMaterial(me) {
 }
 // v2.20 peel mode: layers come off from the outside in (skull, dura with the sinuses, arachnoid, subarachnoid space, pia, cerebral
 // hemispheres, deep structures and cerebellum), leaving the brainstem and cranial nerves
-// v2.31 three head layers come off first (skin, subcutaneous fat, muscles), so the old steps move down by three
+// v2.31 the muscles of the scalp, face and neck come off first, so the old steps move down by one (v2.34: no skin or fat layer)
 const PEEL_B = { skull: k => k <= 0, dura: k => k <= 1, arachnoid: k => k <= 2, csf: k => k === 3, pia: k => k <= 4, vsup: k => k >= 2 && k <= 5,
   art: k => k >= 2 && k <= 6, cortex: k => k <= 5, deep: k => k <= 6, vdeep: k => k >= 5 && k <= 6, stem: () => true };
-const PEEL_ON = { skin: k => k <= 0, fat: k => k <= 1, muscle: k => k <= 2, xart: () => true };
-for (const c in PEEL_B) PEEL_ON[c] = k => PEEL_B[c](k - 3);
+const PEEL_ON = { muscle: k => k <= 0, xart: () => true };
+for (const c in PEEL_B) PEEL_ON[c] = k => PEEL_B[c](k - 1);
 const HEAD_MUS = { m_masseter: 1, m_scm: 1, m_trapezius: 1, m_orbicularis_oculi: 1 };   // skull.bin muscles that join the Muscles layer
 const PEEL_DEEP = { 'basal ganglia': 1, subcortical: 1, ventricles: 1, cerebellum: 1 };
 // v2.17 long pathways (brain to cord): fibre lines coloured by the side they start on, so each crossing shows as a colour swap
@@ -338,7 +338,7 @@ async function loadSkull(m) {
   if (!m.skull) return null;
   SKL = { mf: m.skull, buf: await meshBin('skull', m.skull.file, m.skull.meshes, m.skull.bytes) }; return SKL;
 }
-// v2.31 head layers (skin, subcutaneous fat, galea, muscles of the scalp, face and neck): separate file, loaded with those layers;
+// v2.31 head layers (galea, muscles of the scalp, face and neck): separate file, loaded with those layers;
 // ambient occlusion of the skull baked per vertex (skull_ao.bin, 1 byte per vertex) darkens its hollows
 let SFT = null, SAO = null;
 async function loadSoft(m) {
@@ -351,11 +351,9 @@ async function loadSkullAO(m) {
   if (!m.soft || !m.soft.ao_file) return null;
   SAO = { list: m.soft.ao, buf: await rawBin(m.soft.ao_file) }; return SAO;
 }
-const SOFT_COL = { skin: '#d9a58b', fat: '#e3bf5c', muscle: '#a8443a', fascia: '#e4dfd2', gland: '#dfae7c' };
+const SOFT_COL = { muscle: '#a8443a', fascia: '#e4dfd2', gland: '#dfae7c' };
 function softMaterial(me) {
   const k = me.kind, P = o => new Phys(Object.assign({ metalness: 0, transparent: true, opacity: 1 }, o));
-  if (k === 'skin') return tissueMaterial(P({ color: SOFT_COL.skin, roughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.55, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color('#ffd3bd'), side: THREE.DoubleSide }), { relief: 0.04, scale: 2.6, pattern: 'skin' });
-  if (k === 'fat') return tissueMaterial(P({ color: SOFT_COL.fat, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.3, sheenColor: new THREE.Color('#fff3c4'), side: THREE.DoubleSide }), { relief: 0.1, scale: 1.2, pattern: 'fat' });
   if (k === 'gland') return tissueMaterial(P({ color: SOFT_COL.gland, roughness: 0.55, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffd7c8') }), { relief: 0.35, scale: 2.4 });
   const fas = k === 'fascia';
   return tissueMaterial(P({ color: fas ? SOFT_COL.fascia : SOFT_COL.muscle, roughness: fas ? 0.3 : 0.46, clearcoat: fas ? 0.8 : 0.4, clearcoatRoughness: 0.3, sheen: 0.35, sheenColor: new THREE.Color(fas ? '#ffffff' : '#ffb4a4'), side: THREE.DoubleSide }),
@@ -508,18 +506,8 @@ const PATTERN = {
       float pH = mix(smoothstep(0.0, 0.35, sf) * smoothstep(1.0, 0.55, sf), 0.6, clamp((sw - 0.2) * 3.0, 0.0, 1.0));
       diffuseColor.rgb *= mix(0.9, 1.02, pH);` }
 };
-// v2.31 head layers: skin pores and a warm blush; fat lobules between thin septa; muscle fibre bundles running along the muscle
+// v2.31 head layers: muscle fibre bundles running along the muscle
 // (aMus: position along the fibres, across the muscle, attachment weight) that turn into white tendon at origin and insertion
-PATTERN.skin = { k: '0.06', code: `
-      float pp = smoothstep(0.72, 0.95, nuVN(vPosO * 3.3)) * (1.0 - smoothstep(0.0, 1.5, fwidth(vPosO.x * 3.3)));
-      float pH = 1.0 - pp;
-      diffuseColor.rgb *= 1.0 - 0.07 * pp;
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.92, 0.9), 0.6 * nuVN(vPosO * 0.11));` };
-PATTERN.fat = { k: '0.5', code: `
-      float lb = nuVN(vPosO * 0.75) * 0.7 + nuVN(vPosO * 2.2) * 0.3, lw = fwidth(lb);
-      float sep = (1.0 - smoothstep(0.0, 0.035 + lw, abs(lb - 0.5))) * (1.0 - smoothstep(0.08, 0.3, lw));
-      float pH = 1.0 - sep;
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.0, 0.86, 0.78), sep * 0.8);` };
 PATTERN.mus = { k: '0.3', code: `
       float fg = vMus.y * 36.0 + 0.9 * nuVN(vPosO * vec3(0.5)) + 0.3 * nuVN(vPosO * 2.0), fgw = fwidth(fg);
       float fb = fract(fg), str = mix(smoothstep(0.0, 0.3, fb) * smoothstep(1.0, 0.65, fb), 0.6, clamp((fgw - 0.25) * 3.0, 0.0, 1.0));
@@ -766,7 +754,7 @@ class Brain {
   resize() { this.dirty = true; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; this.renderer.setSize(W, H); this.camera.aspect = W / H; this.camera.updateProjectionMatrix(); if (this.panelUpd) this.panelUpd(); this.applyShift(); }
   view(name) {
     if (name === 'reset') return this.reset();
-    // v2.33 with skin, muscles, skull or peel on, named views turn around the whole head, so the face is never cropped
+    // v2.33 with muscles, skull or peel on, named views turn around the whole head, so the face is never cropped
     const H = this.headOn && this.headFlown && !this.fitted && !this.spineOn ? this.headFit() : null;
     const d = H ? H.d : this.radius * 2.6, c = H ? H.c : this.center;
     const v = { left: [-d, 0, 0], right: [d, 0, 0], top: [0, d * 0.99, d * 0.13], front: [0, 0, -d], back: [0, 0, d], below: [0, -d * 0.99, -d * 0.13], medial: [d, 0, 0] }[name] || [-d, 0, 0];
@@ -861,18 +849,18 @@ class Brain {
     // the page passes the same (mutated) layers object each time, so remember the spine state here
     const was = !!this.spineOn; this.layers = L || {}; this.spineOn = !!(this.layers.spine || this.layers.peripheral); if (this.layers.arteries) this.ensureArteries();
     if (this.layers.skull) this.ensureSkull();
-    if (this.layers.skin || this.layers.fat || this.layers.muscles) this.ensureSoft();
-    if (this.layers.skin || this.layers.fat || this.layers.muscles) this.ensureSkull();   // v2.31.1: the eyes fill the openings of the skin
+    if (this.layers.muscles) this.ensureSoft();
+    if (this.layers.muscles) this.ensureSkull();   // v2.31.1: the eyes show with the muscles
     if (this.layers.meninges) this.ensureMeninges();
     if (this.layers.veins) this.ensureVeins(); if (this.layers.ventricles && this.flowOn !== false) this.ensureMeninges();
     if (this.spineOn && !was) this.ensureSpine().then(() => { if (this.spineOn) { this.spineView(true); this.frameFocus(); } }); else if (!this.spineOn && was) this.spineView(false);
     this.apply(); this.headFrame();
   }
-  // v2.33 head layers on (skin, fat, muscles, skull, peel): step back so the whole head is in the frame, face included, keeping the
+  // v2.33 head layers on (muscles, skull, peel): step back so the whole head is in the frame, face included, keeping the
   // viewing direction; off again: back to the brain. Not while a structure is chosen, the spine is shown or the view is fitted.
   headFrame() {
     if (!this.opts.frame || !this.controls) return;
-    const Lz = this.layers || {}, on = !!(Lz.skin || Lz.fat || Lz.muscles || Lz.skull || this.peel != null), was = !!this.headOn;
+    const Lz = this.layers || {}, on = !!(Lz.muscles || Lz.skull || this.peel != null), was = !!this.headOn;
     if (on === was) return; this.headOn = on;
     const free = () => !this.disposed && !this.spineOn && !this.fitted && !this.framed && !Object.keys(this.focus).length;
     if (!on) { if (this.headFlown && free()) this.fly(this.center0 || this.center, (this.radius0 || this.radius) * 2.6, null, 1000); this.headFlown = false; return; }
@@ -1107,11 +1095,11 @@ class Brain {
     }).catch(() => { this.vnsLoading = null; });
     return this.vnsLoading;
   }
-  // k = null: off; 0..10: how many layers are off (see PEEL_ON)
+  // k = null: off; 0..8: how many layers are off (see PEEL_ON)
   setPeel(k) { this.peel = k; if (k != null) { this.ensureSoft(); this.ensureSkull(); this.ensureMeninges(); this.ensureVeins(); } this.apply(); this.headFrame(); }
   peelCat(m, inf) {
     const u = m.userData;
-    if (u.soft) return u.soft === 'skin' ? 'skin' : u.soft === 'fat' ? 'fat' : 'muscle';
+    if (u.soft) return 'muscle';
     if (u.skull === 'muscle' && HEAD_MUS[u.id]) return 'muscle';
     if (u.art && (inf.src === 'neckartery')) return 'xart';
     if (u.skull) return u.skull === 'bone' || u.skull === 'tooth' ? 'skull' : null;
@@ -1160,7 +1148,7 @@ class Brain {
     const W = this.el.clientWidth, H = this.el.clientHeight, v = new THREE.Vector3(), Lz = this.layers || {};
     for (const t of this.menTags) {
       // cistern names only while the subarachnoid space is the top layer of the peel; the other sites with the Meninges layer
-      const show = MEN_CIST.has(t.id) ? this.peel === 6 : Lz.meninges && this.peel == null && (!t.spinal || this.spineOn);
+      const show = MEN_CIST.has(t.id) ? this.peel === 4 : Lz.meninges && this.peel == null && (!t.spinal || this.spineOn);
       if (!show) { if (t.on) { t.el.style.opacity = 0; t.on = false; } continue; }
       v.copy(t.p).project(this.camera);
       if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { t.el.style.opacity = 0; t.on = false; continue; }
@@ -1452,15 +1440,15 @@ class Brain {
       const id = m.userData.id, mat = m.material, inf = this.info[id] || {}, isCortex = CORTEX[inf.lobe];
       m.visible = !(this.cut && !cp.length && m.userData.side === 'R');
       mat.clippingPlanes = cp.length ? cp : (m.userData.side === 'M' ? planes : []); mat.clipIntersection = true;
-      const Lz = this.layers || {}, showHidden = (Lz.tracts && inf.lobe === 'white matter' && id !== 'cerebral_wm' && id !== 'cerebellar_wm') || (Lz.ventricles && inf.lobe === 'ventricles') || (this.peel === 9 && inf.lobe === 'ventricles');
+      const Lz = this.layers || {}, showHidden = (Lz.tracts && inf.lobe === 'white matter' && id !== 'cerebral_wm' && id !== 'cerebellar_wm') || (Lz.ventricles && inf.lobe === 'ventricles') || (this.peel === 7 && inf.lobe === 'ventricles');
       if (this.peel != null && !(this.focus[id + '@' + m.userData.side] || this.focus[id])) {
         const pc = this.peelCat(m, inf); if (pc && !PEEL_ON[pc](this.peel)) { m.visible = false; continue; } }
       const so = m.userData.soft;
-      if (so) { // v2.31 head layers: skin, fat, muscles (galea and gland with the muscles); in peel mode by step
-        const fs = this.focus[id + '@' + m.userData.side] || this.focus[id], lay = so === 'skin' ? Lz.skin : so === 'fat' ? Lz.fat : Lz.muscles;
+      if (so) { // v2.31 head layers: muscles (galea and gland with the muscles); in peel mode by step
+        const fs = this.focus[id + '@' + m.userData.side] || this.focus[id], lay = Lz.muscles;
         if (!fs && !lay && this.peel == null) { m.visible = false; continue; }
         mat.color.set(fs || SOFT_COL[so] || SOFT_COL.muscle);
-        const op = any && !fs ? (so === 'skin' || so === 'fat' ? 0.05 : 0.12) : 1;
+        const op = any && !fs ? 0.12 : 1;
         mat.opacity = op; mat.transparent = op < 1; mat.depthWrite = op >= 1; m.renderOrder = op < 1 ? 3 : 1;
         mat.emissive.set(id === this.sel && fs ? fs : '#000000'); mat.emissiveIntensity = 0.15;
         if (mat.userData.selAmp) mat.userData.selAmp.value = id === this.sel && fs && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1 : 0;
@@ -1506,7 +1494,7 @@ class Brain {
       }
       const kk = m.userData.skull;
       if (kk && !f && kk !== 'nerve' && m.userData.grp === 'br') { // v2.26 inner ear, eyes, muscles and glands: with the Face switch
-        const headEye = id === 'eye' && (Lz.skin || Lz.fat || Lz.muscles || (this.peel != null && this.peel <= 2));   // v2.31.1
+        const headEye = id === 'eye' && (Lz.muscles || (this.peel != null && this.peel === 0));   // v2.31.1
         if (!this.face && !headEye && !(HEAD_MUS[id] && (Lz.muscles || this.peel != null))) { m.visible = false; continue; }
       } else if (kk && !f) { // v2.18 skull and teeth with the Skull layer and the bone mode; eyes and orbital optic nerves with the nerves or the skull
         if (kk === 'bone' || kk === 'tooth') { if ((!Lz.skull && this.peel == null) || bm === 0) { m.visible = false; continue; } }
@@ -1516,7 +1504,7 @@ class Brain {
       const Ly = this.layers || {}, grp = LAYER_OF[inf.lobe];
       if (!f && nm !== 'iso' && grp && Ly[grp] === false) { m.visible = false; continue; }
       if (!f && !any && nm !== 'iso' && Ly.tracts && inf.lobe === 'white matter' && id !== 'cerebral_wm' && id !== 'cerebellar_wm') { m.visible = !(this.cut && m.userData.side === 'R'); mat.color.set(inf.tint || '#e6e0d2'); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; mat.emissive.set('#000000'); mat.clippingPlanes = cp.length ? cp : mat.clippingPlanes; mat.needsUpdate = true; continue; }
-      if (!f && nm !== 'iso' && (Ly.ventricles || this.peel === 9) && inf.lobe === 'ventricles') { m.visible = !(this.cut && m.userData.side === 'R'); mat.color.set(inf.tint || '#8fb3c9'); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; mat.emissive.set('#000000'); mat.needsUpdate = true; continue; }
+      if (!f && nm !== 'iso' && (Ly.ventricles || this.peel === 7) && inf.lobe === 'ventricles') { m.visible = !(this.cut && m.userData.side === 'R'); mat.color.set(inf.tint || '#8fb3c9'); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; mat.emissive.set('#000000'); mat.needsUpdate = true; continue; }
       if (nm === 'iso' && !any) { // nerve view: nerves and nuclei in matching colours, see-through brainstem
         m.visible = !(this.cut && m.userData.side === 'R') || isNerve;
         let c = isArt ? (inf.tint || '#b3262e') : inf.ncol || (id === 'optic_chiasm' || id === 'lgn' ? '#e9c46a' : null);
@@ -1557,21 +1545,6 @@ class Brain {
       if (this.net != null && m.userData.real && !any) { mat.color.set(isCortex ? '#ffffff' : (inf.tint || '#bbb')); mat.opacity = 1; mat.transparent = false; mat.depthWrite = true; m.renderOrder = 1; m.visible = isCortex || inf.lobe === 'cerebellum'; }
       mat.needsUpdate = true;
     }
-    // v2.31.1: what the closed skin (or fat) and the skull hide is not drawn: with both opaque and no cut, the brain, meninges,
-    // intracranial vessels and their tracts inside the cranial cavity cannot be seen from any side (same picture, far less to draw)
-    const opq = m => m.visible && !m.material.transparent && m.material.opacity >= 0.99;
-    const sealed = !this.noCull && !this.cut && !cp.length && !planeView && !this.assembling &&
-      (this.skullSeals || this.meshes.some(m => (m.userData.soft === 'skin' || m.userData.soft === 'fat') && opq(m) && !(m.material.clippingPlanes || []).length)) &&
-      this.meshes.some(m => m.userData.id === 'skull' && m.userData.skull === 'bone' && opq(m) && !(m.material.clippingPlanes || []).length);
-    if (sealed) for (const m of this.meshes) {
-      const u = m.userData;
-      if (!m.visible || !('real' in u || u.men || u.art === true || u.vein)) continue;
-      if (u.inCranium === undefined) {
-        const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox;   // three (x, y, z) = MNI (x, z, -y)
-        u.inCranium = !/ophthalmic/.test(u.id) && bb.min.x > -72 && bb.max.x < 72 && bb.min.y > -52 && bb.max.y < 85 && bb.min.z > -75 && bb.max.z < 110;
-      }
-      if (u.inCranium) m.visible = false;
-    }
     // v2.31 shadows: opaque bone and head layers cast; everything solid receives. Off when nothing casts (no cost for the brain alone)
     if (this.renderer.shadowMap.enabled) {
       let cast = false;
@@ -1611,11 +1584,11 @@ class Brain {
       if (this.pleg) this.pleg.classList.toggle('on', n > 0);
     }
     if (this.csf) { // v2.19 CSF circulation: from the choroid plexus through the ventricles to the subarachnoid space
-      const on = !!((Lyr.meninges && (this.peel == null || this.peel >= 6)) || this.focus.csf_flow), anyF = Object.keys(this.focus).length > 0;
+      const on = !!((Lyr.meninges && (this.peel == null || this.peel >= 4)) || this.focus.csf_flow), anyF = Object.keys(this.focus).length > 0;
       for (const L of this.csf) { const u = L.material.uniforms; u.uDark.value = dark ? 1 : 0; u.uCol.value.set(CSFCOL);
         L.userData.tgt = on && (!L.userData.spinal || this.spineOn) ? (anyF && !this.focus.csf_flow ? 0.35 : 0.95) : 0;
         L.material.clippingPlanes = cp.length ? cp : planes; L.material.clipIntersection = true; }
-      if (this.menTagBox) this.menTagBox.classList.toggle('on', !!Lyr.meninges || this.peel === 6);
+      if (this.menTagBox) this.menTagBox.classList.toggle('on', !!Lyr.meninges || this.peel === 4);
     }
     this.updParticles();
   }
@@ -1628,7 +1601,7 @@ class Brain {
     set('art_main', vis(this.arts, m => m.userData.grp !== 'br'));
     set('art_br', vis(this.arts, m => m.userData.grp === 'br'));
     set('vein', vis(this.vns));
-    const csfOn = !!(Lyr.ventricles || this.peel === 9 || (Lyr.meninges && (this.peel == null || this.peel >= 6)) || this.focus.csf_flow);
+    const csfOn = !!(Lyr.ventricles || this.peel === 7 || (Lyr.meninges && (this.peel == null || this.peel >= 4)) || this.focus.csf_flow);
     set('csf', csfOn); set('csf_spinal', csfOn && this.spineOn && (Lyr.meninges || this.focus.csf_flow));
     this.dirty = true;
   }
