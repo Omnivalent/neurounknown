@@ -2,7 +2,7 @@
 <html lang="fr" data-page-lang="fr" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-SMOw6F6gH+xUuxO7ZutFTcI0GD+/gmZKQes3D4rjEgw=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0POyY7p+HLYkaVcTMI7ngRE9jGMKqmtskz1w4j4qMHI=' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -2868,10 +2868,10 @@ function dxPick(id){ if(!id) return;
 function dxCtlHTML(){ if(DX.tab!=='eeg') return '';   /* electrode sets only matter for the EEG */
  return '<div class="dxrow"><span class="mono">Electrodes</span>'+[[1,'10-20 (19)'],[2,'IFCN 25'],[3,'10-10 (71)']].map(function(o){ return '<button type="button" class="chip" data-dxset="'+o[0]+'" aria-pressed="'+(DX.set===o[0])+'">'+o[1]+'</button>'; }).join('')+
   '<button type="button" class="chip" id="dxScalp" aria-pressed="'+DX.scalp+'">Scalp</button></div>'; }
-var DXSEC=[['Normal',['Background']],['Epilepsy',['Epilepsy']],['Dementia',['Dementia']],['Other brain diseases',['Infection','Encephalopathy','Vascular']]];
+var DXGRP=[['Normal',['Background']],['Epilepsy',['Epilepsy']],['Dementia',['Dementia']],['Other brain diseases',['Infection','Encephalopathy','Vascular']]];
 function dxPickHTML(){ var cur;
  if(DX.tab==='eeg'){ cur=A.dx.patterns.filter(function(p){ return p.id===DX.pat; })[0];
-  return pbox('dxBox','EEG pattern',cur?cur.n:'Choose a pattern',DXSEC.map(function(S){ var l=A.dx.patterns.filter(function(p){ return S[1].indexOf(p.g)>=0; }); return l.length?'<div class="pgrp"><div class="phd">'+esc(S[0])+'</div>'+l.map(function(p){ return prow('dxpat',p.id,p.n,DXC[p.g]||'#888',' aria-pressed="'+(p.id===DX.pat&&!DX.el)+'"'); }).join('')+'</div>':''; }).join('')); }
+  return pbox('dxBox','EEG pattern',cur?cur.n:'Choose a pattern',DXGRP.map(function(S){ var l=A.dx.patterns.filter(function(p){ return S[1].indexOf(p.g)>=0; }); return l.length?'<div class="pgrp"><div class="phd">'+esc(S[0])+'</div>'+l.map(function(p){ return prow('dxpat',p.id,p.n,DXC[p.g]||'#888',' aria-pressed="'+(p.id===DX.pat&&!DX.el)+'"'); }).join('')+'</div>':''; }).join('')); }
  if(DX.tab==='nuc'){ var ct=A.dx.nuc.filter(function(T){ return T.id===DX.nuc; })[0], cs=ct&&ct.scen.filter(function(x){ return x.id===DX.nsc; })[0];
   return pbox('dxBox',ct?ct.short:'Scan',cs?cs.n:'Choose a scan',A.dx.nuc.map(function(T){ return '<div class="pgrp"><div class="phd">'+esc(T.short)+'</div>'+T.scen.map(function(x){ return prow('dxnuc',T.id+':'+x.id,x.n,null,' aria-pressed="'+(T.id===DX.nuc&&x.id===DX.nsc)+'"'); }).join('')+'</div>'; }).join('')); }
  if(DX.tab==='ep'){ cur=A.dx.eps.filter(function(p){ return p.id===DX.ep; })[0]; return pbox('dxBox','Evoked potential',cur?cur.short:'Choose a test','<div class="pgrp">'+A.dx.eps.map(function(p){ return prow('dxep',p.id,p.short,null,' aria-pressed="'+(p.id===DX.ep)+'"'); }).join('')+'</div>'); }
