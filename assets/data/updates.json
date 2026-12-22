@@ -1,38 +1,69 @@
 {
- "checked": "2026-12-21T20:22+00:00",
- "checked_local": "21 Dec 2026, 21:19 CET",
+ "checked": "2026-12-22T18:04+00:00",
+ "checked_local": "22 Dec 2026, 19:01 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 2 gene counts changed; 0 flag(s) removed; 4 new records listed. 582 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 4 gene counts changed; 0 flag(s) removed; 8 new records listed. 149 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 4,
- "new_in_our_diseases_24h": 582,
+ "records_in_topics": 8,
+ "new_in_our_diseases_24h": 149,
  "count_changes": [
   {
-   "gene": "MED12L",
-   "before": 35,
-   "now": 36
+   "gene": "MAN2C1",
+   "before": 25,
+   "now": 26
   },
   {
-   "gene": "NCAPD3",
-   "before": 37,
-   "now": 38
+   "gene": "PSMC3",
+   "before": 62,
+   "now": 61
+  },
+  {
+   "gene": "UFSP2",
+   "before": 56,
+   "now": 57
+  },
+  {
+   "gene": "WDR45B",
+   "before": 27,
+   "now": 28
   }
  ],
  "unflagged": [],
  "new_papers": [
   {
-   "pmid": "43218033",
-   "topic": "MED12L",
-   "title": "A frameshift variant of the MED12L gene escaping mRNA decay and presenting with unremarkable phenotype in a family: challenges for prenatal diagnosis and ACMG classification.",
-   "journal": "Gene",
-   "date": "2026 Dec 20"
+   "pmid": "43224049",
+   "topic": "Selected journals",
+   "title": "Polygenic risk for schizophrenia is associated with alternative polyadenylation as a molecular mechanism contributing to synaptic impairment.",
+   "journal": "Nat Genet",
+   "date": "2026 Dec 21"
   },
   {
-   "pmid": "43219577",
-   "topic": "NCAPD3",
-   "title": "NCAPD3 expression is associated with altered glycolytic gene signatures in allergic rhinitis.",
-   "journal": "J Allergy Clin Immunol Glob",
-   "date": "2027 Mar"
+   "pmid": "43224044",
+   "topic": "Selected journals",
+   "title": "Author Correction: Resistance to autosomal dominant Alzheimer's disease in an APOE3 Christchurch homozygote: a case report.",
+   "journal": "Nat Med",
+   "date": "2026 Dec 21"
+  },
+  {
+   "pmid": "43226061",
+   "topic": "MAN2C1",
+   "title": "7SK loss perturbs the transcriptome in axons but not cell bodies of motoneurons and is accompanied by compensatory protein changes.",
+   "journal": "Nucleic Acids Res",
+   "date": "2026 Nov 23"
+  },
+  {
+   "pmid": "43225326",
+   "topic": "UFSP2",
+   "title": "Altered Expression of UFMylation Pathway Proteins Is Linked with Cancer Stem Cell Features and Aggressive Clinical Phenotype of Head and Neck Cancer.",
+   "journal": "Oncol Res",
+   "date": "2027"
+  },
+  {
+   "pmid": "43223840",
+   "topic": "WDR45B",
+   "title": "Bringing ULK1 to the right location.",
+   "journal": "Autophagy",
+   "date": "2027 Jan"
   },
   {
    "pmid": "43216291",
@@ -47,9 +78,22 @@
    "title": "Cognitive and Educational Outcomes Among Carriers of Rare Variants in Schizophrenia-Related Genes.",
    "journal": "Schizophr Bull",
    "date": "2026 Oct 27"
+  },
+  {
+   "pmid": "43224229",
+   "topic": "ALS genetics",
+   "title": "Clinical implications of variants of uncertain significance identified by multi-gene panel analysis in Korean patients with amyotrophic lateral sclerosis.",
+   "journal": "BMC Neurol",
+   "date": "2026 Sep 5"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-22",
+   "changes": 4,
+   "new": 8,
+   "diseases_24h": 149
+  },
   {
    "date": "2026-12-21",
    "changes": 2,
