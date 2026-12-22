@@ -1,7 +1,7 @@
 // NeuroUnknown 3D viewer, version 4.0: the whole body in regions and systems, take-apart mode (every part can be moved aside),
 // and "look inside" modes for the organs. Extends the viewer class of brain3d.js.
 import * as THREE from 'three';
-import { installClinic } from './clinic4.js?v=44';
+import { installClinic } from './clinic4.js?v=45';
 
 const HEART = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const GONE_WM = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };
@@ -52,6 +52,7 @@ export const DIVES = {
 // order in which "next layer" takes parts off, from outside in
 export const LAYERS = [
   ['muscles', m => m.userData.sys === 'muscles'],
+  ['glands', m => m.userData.sys === 'glands'],
   ['ribs', m => /^(ribs|costal_cartilages|sternum|clavicle|skull|mandible|teeth)$/.test(m.userData.id)],
   ['lungs', m => m.userData.id === 'lung' || m.userData.id === 'pulmonary_vessels' || m.userData.sys === 'cortex'],
   ['bowel', m => /^(small_bowel|large_bowel)$/.test(m.userData.id)],
@@ -70,14 +71,15 @@ export function install(Brain, H) {
   P.classify = function (m) {
     const u = m.userData, id = u.id, inf = this.info[id] || {}, l = inf.lobe || '';
     let s; if (u.x4 === 'fill') { u.sys = 'fill'; u.rg = 'h'; return; }
-    if (u.soft) s = 'muscles'; else if (u.men) s = 'meninges'; else if (u.vein) s = 'veins';
-    else if (u.skull) s = u.skull === 'nerve' ? 'nerves' : u.skull === 'bone' || u.skull === 'tooth' ? 'bones' : u.skull === 'muscle' ? (/^m_(lat|med|sup|inf|levator_palp)/.test(id) || id === 'm_stapedius' ? 'eyes' : 'muscles') : u.skull === 'cartilage' ? 'bones' : u.skull === 'gland' ? 'muscles' : 'eyes';
+    if (u.x4 === 'glands' || u.skull === 'gland') s = 'glands'; else if (u.soft) s = 'muscles'; else if (u.men) s = 'meninges'; else if (u.vein) s = 'veins';
+    else if (u.skull) s = u.skull === 'nerve' ? 'nerves' : u.skull === 'bone' || u.skull === 'tooth' ? 'bones' : u.skull === 'muscle' ? (/^m_(lat|med|sup|inf|levator_palp)/.test(id) || id === 'm_stapedius' ? 'eyes' : 'muscles') : u.skull === 'cartilage' ? 'bones' : 'eyes';
     else if (u.spine) { const k = u.spine; s = k === 'organ' ? 'organs' : k === 'bone' || k === 'disc' || k === 'cartilage' ? 'bones' : k === 'muscle' ? 'muscles' : k === 'artery' ? 'arteries' : k === 'vein' ? 'veins' : k === 'dura' || k === 'grey' ? 'inner' : 'nerves'; }
     else if (u.art) s = 'arteries';
     else if (l === 'cranial nerves') s = 'nerves'; else if (l === 'white matter' || l === 'ventricles') s = l === 'ventricles' ? 'ventricles' : (id === 'cerebral_wm' ? 'wm' : 'inner'); else s = CORTEX[l] ? 'cortex' : 'brain';
     u.sys = s;
     let r;
     if (u.reg) r = u.reg;
+    else if (s === 'glands') r = /^(thyroid|parathyroid)$/.test(id) ? 'ht' : /^(thymus|testis|prostate)$/.test(id) ? 't' : 'h';
     else if (/^muscles_(shoulder|arm|forearm|hand)$/.test(id) || /^(humerus|radius|ulna|hand_bones|radial_artery|ulnar_artery|median_nerve|ulnar_nerve|radial_nerve|musculocutaneous_nerve|axillary_nerve|suprascapular_nerve|brachial_plexus|axillary_branches|arm_veins|subclavian_artery)$/.test(id)) r = 'a';
     else if (id === 'scapula' || id === 'clavicle' || id === 'subclavian_vein') r = 'ta';
     else if (/^muscles_(thigh|leg|foot)$/.test(id) || /^(femur|patella|tibia|fibula|foot_bones|femoral_artery|popliteal_artery|anterior_tibial_artery|posterior_tibial_artery|sciatic_nerve|tibial_nerve|common_fibular_nerve|sural_nerve|saphenous_nerve|plantar_nerves|femoral_nerve|obturator_nerve|deep_leg_veins|saphenous_veins|deep_femoral_artery|posterior_femoral_cutaneous_nerve|lateral_femoral_cutaneous_nerve)$/.test(id)) r = 'l';
@@ -110,6 +112,7 @@ export function install(Brain, H) {
   P.ensureVessels = loader('ves4', 'vessels', 'ves4', me => {
     const blue = me.kind === 'vein' ? !/pulmonary/.test(me.id) : /pulmonary/.test(me.id);
     const m = me.kind === 'vein' ? H.veinMaterial({ id: me.id, kind: 'vein_sup' }) : H.arteryMaterial(); m.userData.col = me.id === 'portal_vein' ? '#6d4fa8' : blue ? '#3f63b0' : '#b3262e'; m.color.set(m.userData.col); return m; });
+  P.ensureGlands = loader('gld4', 'glands', 'gld4', me => H.organMaterial(me));
   P.ensureInside = loader('ins4', 'inside', 'ins4', me => H.organMaterial(me));
   // v4.1 the inside of the lobes and the cerebellum: grey and white matter on every cut face, so that nothing taken away is an empty shell
   P.ensureFill = loader('fill4', 'fill', 'fill4', (me, g) => {
@@ -142,6 +145,7 @@ export function install(Brain, H) {
     if (S.nerves) jobs.push(this.ensureSpine('a'), this.ensureBody('a'), hd && this.ensureSkull('a')); if (S.bones) jobs.push(this.ensureSpine(), this.ensureBody(), hd && this.ensureSkull());
     if (S.organs) jobs.push(this.ensureOrgans()); if (S.arteries) jobs.push(this.ensureSpine('b'), this.ensureBody('b'), this.ensureArteries(), this.ensureVessels(), this.ensureOrgans()); if (S.veins) jobs.push(this.ensureVeins(), this.ensureVessels());
     if (S.muscles) jobs.push(this.ensureSpine('b'), this.ensureMuscles(), this.ensureSoft(), this.ensureSkull());
+    if (S.glands) jobs.push(this.ensureGlands(), this.ensureOrgans(), hd && this.ensureSkull('b'));
     this.apply(); const hold = this.lodHold = {};       // which copy to draw is decided once the camera is on its way
     return Promise.all(jobs).then(() => { if (this.disposed || this.bm4 !== null && !this.bm4) return; this.apply(); return this.warmed(); }).then(() => { if (this.lodHold === hold) this.lodHold = null; if (this.disposed || this.bm4 !== null && !this.bm4) return; if (!quiet && !sameR && !this.dive4 && !(this.arc && this.arc.route)) this.frameBody(); });
   };
@@ -355,8 +359,9 @@ export function install(Brain, H) {
     if (s === 'fill') return !!B.sys.brain && this.fillNow;
     if (s === 'wm' && this.fillNow) return false;
     if (s === 'cortex' || s === 'brain' || s === 'wm') { if (!B.sys.brain) return false; const o = this.headOpen4; return s === 'cortex' ? true : s === 'brain' ? o || (this.info[id] || {}).lobe !== 'basal ganglia' : o; }
+    if (s === 'glands') return !!B.sys.glands || u.skull === 'gland' && !!B.sys.muscles;
     if (s === 'eyes') return !!(B.sys.organs || B.sys.muscles);
-    if (s === 'organs') { if (id === 'diaphragm') return !!B.sys.muscles || !!B.sys.organs && B.sys.organs > 1; return !!B.sys.organs || (!!B.sys.arteries && (id === 'heart' || id === 'great_vessels' || id === 'kidney')); }
+    if (s === 'organs') { if (id === 'diaphragm') return !!B.sys.muscles || !!B.sys.organs && B.sys.organs > 1; return !!B.sys.organs || (!!B.sys.glands && (id === 'adrenal' || id === 'pancreas')) || (!!B.sys.arteries && (id === 'heart' || id === 'great_vessels' || id === 'kidney')); }
     if (s === 'arteries' && u.grp === 'br') return !!B.sys.arteries && this.headOpen4;
     if (id === 'pulmonary_vessels') return !!B.sys.organs && B.lungs;
     if (id === 'pial_arteries') return false;
@@ -393,9 +398,10 @@ export function install(Brain, H) {
       if (segs && segs.includes(m)) mat.color.set(SEG[segs.indexOf(m) % SEG.length]);
       if (!dv && this.bm4 && this.bm4.only) { const o = this.bm4.only; op = o.ids[id] !== undefined ? o.ids[id] : o.sys[s] || op; if (id === 'heart' && op < 1) op = mat.userData.organ === 'cor' || u.mat === 'cor' ? 1 : u.mat === 'cvein' ? 0.4 : Math.min(op, 0.28); }
       else if (!dv && s === 'bones' && S.bones === 1) op = NOTE.boneGhost; if (!dv && s === 'cortex' && this.cortexMode === 1) op = 0.22;
+      if (!dv && S.glands && !S.muscles && S.bones !== 2 && this.bm4 && !this.bm4.only && !hasF && (s === 'cortex' || s === 'brain')) op = s === 'cortex' ? 0.16 : 0.12;   // the pituitary and pineal gland lie inside
       if (hasF && !dv) {
-        if (f) { op = 1; if (s === 'organs' || s === 'muscles' || soft) { mat.color.lerp(new THREE.Color(f), id === sel ? (soft ? 0.22 : 0.12) : 0.3); } else mat.color.set(f);
-          if (id === sel && mat.emissive) { mat.emissive.set(s === 'organs' ? '#000000' : f); mat.emissiveIntensity = 0.16; if (sup) sup.value = reduce() ? 0 : 1; } }
+        if (f) { op = 1; if (s === 'organs' || s === 'muscles' || s === 'glands' || soft) { mat.color.lerp(new THREE.Color(f), id === sel ? (soft ? 0.22 : 0.12) : 0.3); } else mat.color.set(f);
+          if (id === sel && mat.emissive) { mat.emissive.set(s === 'organs' || s === 'glands' ? '#000000' : f); mat.emissiveIntensity = 0.16; if (sup) sup.value = reduce() ? 0 : 1; } }
         else if (!soft) { if (s === 'muscles' || (selOrg && s === 'organs' && !(sel === 'heart' && id === 'great_vessels'))) { m.visible = false; } else op = s === 'bones' ? 0.09 : s === 'cortex' || s === 'brain' ? 0.08 : selOrg && sel === 'heart' && (id === 'great_vessels' || id === 'aortic_arch') ? 1 : 0.07; }
       } else if (dv && id === sel && f && sup) sup.value = 0;
       if (dv && dv.pick && dv.pick === m.uuid) { mat.emissive.set('#ffb020'); mat.emissiveIntensity = 0.22; }

@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { RoomEnvironment } from './three/RoomEnvironment.js';
-import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=44';
-import { install } from './body3d.js?v=44';   // v4.0 whole body, take-apart mode, inside the organs
+import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=45';
+import { install } from './body3d.js?v=45';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
@@ -43,7 +43,7 @@ class Phys extends THREE.MeshPhysicalMaterial { constructor(p) { super(p); this.
 class Std extends THREE.MeshStandardMaterial { constructor(p) { super(p); this.envMapIntensity = ENV_I; } }
 // v4.4 light copies (tools/far3d.mjs, within 0.4 mm of the original): shown while the whole body is in the window, where a millimetre is
 // smaller than a pixel or two; the full files are fetched when somebody comes closer (tickLod)
-let FARN = null; const FARP = {}, FARSEC = new Set(['brain', 'spine', 'arteries', 'veins', 'skull', 'soft', 'body', 'organs', 'muscles', 'vessels']);
+let FARN = null; const FARP = {}, FARSEC = new Set(['brain', 'spine', 'arteries', 'veins', 'skull', 'soft', 'body', 'organs', 'muscles', 'vessels', 'glands']);
 const farCounts = () => FARN || (FARN = fetch('assets/brain3d/far.json').then(r => { if (!r.ok) throw new Error('far ' + r.status); return r.json(); }).catch(e => { FARN = null; throw e; }));
 function farSec(sec, meshes, part) {
   const k = sec + '_far' + (part ? '_' + part : '');
@@ -460,7 +460,8 @@ const ORGAN_MAT = {
   pa: ['#6f86bd', 0.55, 0.12, 'wall'], pv: ['#c0493f', 0.55, 0.12, 'wall'], vc: ['#46639f', 0.55, 0.12, 'wall'],
   lung: ['#d99c94', 0.4, 0.16, 'lung'], airway: ['#e6d8c3', 0.45, 0.12, 'wall'], oeso: ['#c07f70', 0.6, 0.2, 'gut'], stomach: ['#d6957f', 0.75, 0.16, 'gut'],
   liver: ['#7c3123', 0.9, 0.1, 'liver'], gall: ['#5c7a3a', 0.85, 0.1, 'gut'], pancreas: ['#dba582', 0.5, 0.2, 'lob'], spleen: ['#68283a', 0.85, 0.12, 'liver'],
-  adrenal: ['#d6a648', 0.4, 0.25, 'lob'], kidney: ['#97443a', 0.9, 0.08, 'liver'], smallb: ['#dc9b8a', 0.8, 0.14, 'gut'], largeb: ['#cb9479', 0.7, 0.16, 'gut'],
+  adrenal: ['#d6a648', 0.4, 0.25, 'lob'], gland: ['#c98f78', 0.6, 0.1, 'lob'], thyroid: ['#a5433a', 0.7, 0.16, 'lob'], parath: ['#dba03c', 0.6, 0.05, ''], thymus: ['#d9a79b', 0.45, 0.22, 'lob'], testis: ['#dcc3b0', 0.75, 0.06, 'wall'], prost: ['#b9705d', 0.6, 0.12, 'lob'], saliv: ['#dda877', 0.45, 0.26, 'lob'], duct: ['#f0dcae', 0.6, 0.02, ''],
+  kidney: ['#97443a', 0.9, 0.08, 'liver'], smallb: ['#dc9b8a', 0.8, 0.14, 'gut'], largeb: ['#cb9479', 0.7, 0.16, 'gut'],
   bladder: ['#d3a093', 0.7, 0.14, 'gut'], diaphragm: ['#a4483c', 0.45, 0.2, 'sheet'],
   valve: ['#e6cfae', 0.7, 0.06, 'wall'], papil: ['#a84a3e', 0.7, 0.14, 'myo'], cord: ['#efe4cf', 0.6, 0.02, ''], cond: ['#e8b21c', 0.5, 0.02, ''], bile: ['#4c8c3c', 0.8, 0.06, ''],
   cortex: ['#a5564b', 0.6, 0.14, 'liver'], column: ['#b5705f', 0.6, 0.14, 'liver'], pyramid: ['#7d2f36', 0.6, 0.16, 'liver'], papilla: ['#d8a08c', 0.6, 0.1, ''], pelvis: ['#ead9ae', 0.6, 0.08, 'wall'] };
@@ -1624,6 +1625,7 @@ class Brain {
     if (Object.keys(this.focus).some(k => SPINE_LOBES[(this.info[k.split('@')[0]] || {}).lobe])) this.ensureSpine();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).body)) this.ensureBody();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).organ)) this.ensureOrgans();
+    if (this.ensureGlands && Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'glands')) this.ensureGlands();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'long pathways')) this.ensurePaths();
     if (Object.keys(this.focus).some(k => SKULL_IDS[k.split('@')[0]])) this.ensureSkull();
     this.apply();
