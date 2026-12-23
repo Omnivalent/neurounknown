@@ -1,31 +1,21 @@
 {
- "checked": "2026-12-22T18:04+00:00",
- "checked_local": "22 Dec 2026, 19:01 CET",
+ "checked": "2026-12-23T18:01+00:00",
+ "checked_local": "23 Dec 2026, 18:57 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 4 gene counts changed; 0 flag(s) removed; 8 new records listed. 149 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 2 gene counts changed; 0 flag(s) removed; 5 new records listed. 184 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 8,
- "new_in_our_diseases_24h": 149,
+ "records_in_topics": 5,
+ "new_in_our_diseases_24h": 184,
  "count_changes": [
   {
-   "gene": "MAN2C1",
-   "before": 25,
-   "now": 26
+   "gene": "CDC42BPB",
+   "before": 45,
+   "now": 46
   },
   {
-   "gene": "PSMC3",
-   "before": 62,
-   "now": 61
-  },
-  {
-   "gene": "UFSP2",
-   "before": 56,
-   "now": 57
-  },
-  {
-   "gene": "WDR45B",
-   "before": 27,
-   "now": 28
+   "gene": "HNRNPR",
+   "before": 57,
+   "now": 58
   }
  ],
  "unflagged": [],
@@ -45,39 +35,18 @@
    "date": "2026 Dec 21"
   },
   {
-   "pmid": "43226061",
-   "topic": "MAN2C1",
-   "title": "7SK loss perturbs the transcriptome in axons but not cell bodies of motoneurons and is accompanied by compensatory protein changes.",
-   "journal": "Nucleic Acids Res",
-   "date": "2026 Nov 23"
+   "pmid": "43228261",
+   "topic": "CDC42BPB",
+   "title": "Komagataella phaffii cell-free protein synthesis system for AOX1 promoter engineering.",
+   "journal": "J Biotechnol",
+   "date": "2026 Dec 22"
   },
   {
-   "pmid": "43225326",
-   "topic": "UFSP2",
-   "title": "Altered Expression of UFMylation Pathway Proteins Is Linked with Cancer Stem Cell Features and Aggressive Clinical Phenotype of Head and Neck Cancer.",
-   "journal": "Oncol Res",
-   "date": "2027"
-  },
-  {
-   "pmid": "43223840",
-   "topic": "WDR45B",
-   "title": "Bringing ULK1 to the right location.",
-   "journal": "Autophagy",
-   "date": "2027 Jan"
-  },
-  {
-   "pmid": "43216291",
-   "topic": "Schizophrenia genetics",
-   "title": "Potential effects of BTN3A2 expression in peripheral immune and brain cells on schizophrenia risk: Evidence from sc-eQTL and Mendelian randomization.",
-   "journal": "Schizophr Res",
-   "date": "2026 Dec 19"
-  },
-  {
-   "pmid": "43217711",
-   "topic": "Schizophrenia genetics",
-   "title": "Cognitive and Educational Outcomes Among Carriers of Rare Variants in Schizophrenia-Related Genes.",
-   "journal": "Schizophr Bull",
-   "date": "2026 Oct 27"
+   "pmid": "43228197",
+   "topic": "HNRNPR",
+   "title": "The RNA-binding protein hnRNP R regulates stress granule organization and disassembly.",
+   "journal": "J Biol Chem",
+   "date": "2026 Dec 22"
   },
   {
    "pmid": "43224229",
@@ -88,6 +57,12 @@
   }
  ],
  "history": [
+  {
+   "date": "2026-12-23",
+   "changes": 2,
+   "new": 5,
+   "diseases_24h": 184
+  },
   {
    "date": "2026-12-22",
    "changes": 4,
