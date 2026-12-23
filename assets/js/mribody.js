@@ -59,9 +59,9 @@
       var v = val(x, y, z), l = L[i] = lab(x, y, z), o = i * 4; if (gam !== 1) v = 255 * Math.pow(v / 255, gam); D[o] = D[o + 1] = D[o + 2] = v; D[o + 3] = 255;
       if (l) { var f = l === S.sel ? 0.42 : names ? 0.16 : 0; if (f) { var C = l === S.sel ? [255, 176, 32] : col[l]; D[o] += (C[0] - v) * f; D[o + 1] += (C[1] - v) * f; D[o + 2] += (C[2] - v) * f; } }
     }
-    tg.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, Wd, Hd); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tg.putImageData(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); /* the canvas keeps the scale of the last picture */ g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, Wd, Hd); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // crosshair
-    var q = px(p, w, S.pos); g.strokeStyle = 'rgba(95,190,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, q[1]); g.lineTo(q[0] - 9, q[1]); g.moveTo(q[0] + 9, q[1]); g.lineTo(W, q[1]); g.moveTo(q[0], 0); g.lineTo(q[0], q[1] - 9); g.moveTo(q[0], q[1] + 9); g.lineTo(q[0], H); g.stroke();
+    if (!opt.small) { var q = px(p, w, S.pos); g.strokeStyle = 'rgba(95,190,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, q[1]); g.lineTo(q[0] - 9, q[1]); g.moveTo(q[0] + 9, q[1]); g.lineTo(W, q[1]); g.moveTo(q[0], 0); g.lineTo(q[0], q[1] - 9); g.moveTo(q[0], q[1] + 9); g.lineTo(q[0], H); g.stroke(); }   // the small picture is kept, its line is drawn in over()
     // letters for the directions
     g.font = '600 11px system-ui,sans-serif'; g.fillStyle = 'rgba(255,255,255,.72)'; g.textBaseline = 'middle'; var E = p === 'sa' ? ['A', 'P', 'S', 'I'] : p === 'co' ? ['R', 'L', 'S', 'I'] : ['R', 'L', 'A', 'P'];
     g.textAlign = 'left'; g.fillText(E[0], 7, H / 2); g.textAlign = 'right'; g.fillText(E[1], W - 7, H / 2); g.textAlign = 'center'; g.fillText(E[3], W / 2, H - 9);

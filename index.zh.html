@@ -2,7 +2,7 @@
 <html lang="zh-Hans" data-page-lang="zh" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU=' 'sha256-o1QUZjwWIwvRGJ30pzNC5hGVPg51JFZ+wC+5FUNdOOA=' 'sha256-pPvsexh0eBn9atVQfQRMXC0j+lMjoPKlbG8r+89PR74='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4otKpZKk/SF9NEXvYis4GBYXSrxqgvIPtbQQ/3rltJ8=' 'sha256-BgqtUVYlsv3SuogVjnjbm+WbbPk60EkD3qhUKVaZ6Lk=' 'sha256-Hkc7h0KZ1hDfiS+SIhECDnKDoH6l3JO/XwL8AHIPt1c=' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU=' 'sha256-qwywCwJUsTvlGw3aMgZN7jqO+lvvA1ZobObEcm36chw='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -943,7 +943,7 @@ html[data-layout="phone"] .b3wrap.lzb{height:320px}
 <script type="importmap">{"imports":{"three":"./assets/js/three/three.module.min.js"}}</script>
 <script>
 /* v4.4 the 3D code (about 250 KB) is fetched at once only on pages that open with a 3D view; elsewhere when one is opened */
-function load3D(){ if(window.L3D) return; window.L3D=1; var s=document.createElement('script'); s.type='module'; s.src='assets/js/brain3d.js?v=45'; s.onerror=function(){ window.L3D=0; window.dispatchEvent(new Event('nubrain-failed')); }; document.head.appendChild(s); }
+function load3D(){ if(window.L3D) return; window.L3D=1; var s=document.createElement('script'); s.type='module'; s.src='assets/js/brain3d.js?v=46'; s.onerror=function(){ window.L3D=0; window.dispatchEvent(new Event('nubrain-failed')); }; document.head.appendChild(s); }
 if(/^#\/(atlas|diagnostics)/.test(location.hash)) load3D();
 </script>
 </head>
@@ -1457,7 +1457,7 @@ function regStructs(rids){ var out=[]; rids.forEach(function(r){ ((A.regions[r]|
 function withBrain(cb){ if(window.NUBrain) cb(); else { window.addEventListener('nubrain-ready',cb,{once:true}); load3D(); } }
 /* v4.4 once a page has been open for a moment, the browser fetches the 3D code and the first model at low priority, so that the atlas opens faster (not on data-saver or slow connections) */
 window.addEventListener('load',function(){ var c=navigator.connection||{}; if(c.saveData||/2g|3g/.test(c.effectiveType||'')) return;
- setTimeout(function(){ if(window.L3D) return; ['js/three/three.module.min.js','js/brain3d.js?v=45','js/body3d.js?v=45','js/clinic4.js?v=45','js/unpack3d.js?v=45','js/three/OrbitControls.js','js/three/RoomEnvironment.js','brain3d/far.json','brain3d/brain_far_a.pk'].forEach(function(u){ var l=document.createElement('link'); l.rel='prefetch'; l.href='assets/'+u; document.head.appendChild(l); }); },3500); });
+ setTimeout(function(){ if(window.L3D) return; ['js/three/three.module.min.js','js/brain3d.js?v=46','js/body3d.js?v=46','js/clinic4.js?v=46','js/unpack3d.js?v=46','js/three/OrbitControls.js','js/three/RoomEnvironment.js','brain3d/far.json','brain3d/brain_far_a.pk'].forEach(function(u){ var l=document.createElement('link'); l.rel='prefetch'; l.href='assets/'+u; document.head.appendChild(l); }); },3500); });
 function make3D(hostId,msgId,tipId,onPick,fallbackId,fallbackView){
  var host=document.getElementById(hostId), msg=document.getElementById(msgId), tip=tipId?document.getElementById(tipId):null, out={b:null,svg:null}, done=false;
  function fallback(){ if(done) return; done=true; msg.textContent='The 3D brain could not start here (it needs WebGL). Showing the schematic map instead.';
@@ -1618,7 +1618,7 @@ var BMI='cerebellum spinal_cord airways lung oesophagus heart thoracic_aorta abd
 function bmOpen(id){ var f=document.querySelector('.pane.isfs .fsbtn'); if(f) f.click(); if(at.jy){ jyStop(); atlasApply(); } toolsOff(); diveEnd(true); takeSet(false); if(!at.bd){ at.bodyAuto=false; at.body='user'; at.bd={reg:'htal',sys:bdSys()}; bdPush(); }
  var w=document.querySelector('[data-view=atlas]'), h=document.getElementById('bodyMri'); BM.on=true; w.classList.add('mrimode'); if(at.v&&at.v.b) at.v.b.pause(true); if(typeof tEmit==='function') tEmit('panes');
  var go=function(){ if(!BM.on) return; window.NUBodyMRI.open(h,{tr:T,phone:phone,info:info,back:function(){ bmClose(); info(atlasIntro()); },brain:function(){ bmClose(); document.querySelector('[data-rg=brain]').click(); mriOpen(); },atlas:function(a){ bmClose(); atlasPick(a); }},id).then(function(){ if(BM.on) window.scrollTo({top:h.getBoundingClientRect().top+scrollY-(phone()?70:90),behavior:RM?'auto':'smooth'}); }); };
- if(window.NUBodyMRI) return go(); h.hidden=false; h.innerHTML='<p class="bm-st">Loading the MRI&hellip;</p>'; var s=document.createElement('script'); s.src='assets/js/mribody.js'; s.onload=go; s.onerror=function(){ s.remove(); h.innerHTML='<p class="bm-st">The MRI could not be loaded. Please check the connection and open it again.</p>'; BM.fail=true; document.querySelector('[data-view=atlas]').classList.remove('mrimode'); BM.on=false; if(at.v&&at.v.b) at.v.b.pause(false); }; document.head.appendChild(s); }
+ if(window.NUBodyMRI) return go(); h.hidden=false; h.innerHTML='<p class="bm-st">Loading the MRI&hellip;</p>'; var s=document.createElement('script'); s.src='assets/js/mribody.js?v=46'; s.onload=go; s.onerror=function(){ s.remove(); h.innerHTML='<p class="bm-st">The MRI could not be loaded. Please check the connection and open it again.</p>'; BM.fail=true; document.querySelector('[data-view=atlas]').classList.remove('mrimode'); BM.on=false; if(at.v&&at.v.b) at.v.b.pause(false); }; document.head.appendChild(s); }
 function bmClose(){ if(!BM.on) return; BM.on=false; document.querySelector('[data-view=atlas]').classList.remove('mrimode'); if(window.NUBodyMRI) window.NUBodyMRI.close(); document.getElementById('bodyMri').hidden=true; if(at.v&&at.v.b) at.v.b.pause(false); if(location.hash==='#/atlas/mri') history.replaceState(null,'','#/atlas'); }
 function bmHTML(id){ return BMI.indexOf(id)<0?'':'<div class="sec"><button type="button" class="chip" data-bmo="'+id+'">See it on the MRI</button></div>'; }
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-bmo]'); if(b) bmOpen(b.dataset.bmo||null); });

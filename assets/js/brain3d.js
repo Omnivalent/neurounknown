@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { RoomEnvironment } from './three/RoomEnvironment.js';
-import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=45';
-import { install } from './body3d.js?v=45';   // v4.0 whole body, take-apart mode, inside the organs
+import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=46';
+import { install } from './body3d.js?v=46';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
