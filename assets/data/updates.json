@@ -1,25 +1,57 @@
 {
- "checked": "2026-12-23T18:01+00:00",
- "checked_local": "23 Dec 2026, 18:57 CET",
+ "checked": "2026-12-24T17:52+00:00",
+ "checked_local": "24 Dec 2026, 18:49 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 2 gene counts changed; 0 flag(s) removed; 5 new records listed. 184 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 7 gene counts changed; 0 flag(s) removed; 12 new records listed. 286 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 5,
- "new_in_our_diseases_24h": 184,
+ "records_in_topics": 12,
+ "new_in_our_diseases_24h": 286,
  "count_changes": [
   {
-   "gene": "CDC42BPB",
-   "before": 45,
-   "now": 46
+   "gene": "B3GALNT2",
+   "before": 43,
+   "now": 44
   },
   {
-   "gene": "HNRNPR",
-   "before": 57,
-   "now": 58
+   "gene": "CNKSR2",
+   "before": 56,
+   "now": 57
+  },
+  {
+   "gene": "EEFSEC",
+   "before": 54,
+   "now": 55
+  },
+  {
+   "gene": "SLC25A19",
+   "before": 53,
+   "now": 54
+  },
+  {
+   "gene": "SMPD4",
+   "before": 44,
+   "now": 45
+  },
+  {
+   "gene": "UBR7",
+   "before": 36,
+   "now": 37
+  },
+  {
+   "gene": "ZBTB11",
+   "before": 31,
+   "now": 32
   }
  ],
  "unflagged": [],
  "new_papers": [
+  {
+   "pmid": "43235016",
+   "topic": "Selected journals",
+   "title": "Toxic TDP-43 protein rewrites the Alzheimer's script.",
+   "journal": "Nature",
+   "date": "2027 Jan"
+  },
   {
    "pmid": "43224049",
    "topic": "Selected journals",
@@ -35,18 +67,60 @@
    "date": "2026 Dec 21"
   },
   {
-   "pmid": "43228261",
-   "topic": "CDC42BPB",
-   "title": "Komagataella phaffii cell-free protein synthesis system for AOX1 promoter engineering.",
-   "journal": "J Biotechnol",
-   "date": "2026 Dec 22"
+   "pmid": "43238212",
+   "topic": "B3GALNT2",
+   "title": "Translational Challenges: Therapeutic Strategies and Research Gaps in Walker-Warburg Syndrome.",
+   "journal": "Cells",
+   "date": "2026 Dec 19"
   },
   {
-   "pmid": "43228197",
-   "topic": "HNRNPR",
-   "title": "The RNA-binding protein hnRNP R regulates stress granule organization and disassembly.",
-   "journal": "J Biol Chem",
-   "date": "2026 Dec 22"
+   "pmid": "43235218",
+   "topic": "CNKSR2",
+   "title": "A novel splice-site variant in CNKSR2 causes exon 16 skipping and X-linked syndromic intellectual developmental disorder.",
+   "journal": "BMC Med Genomics",
+   "date": "2026 Oct 2"
+  },
+  {
+   "pmid": "43233257",
+   "topic": "EEFSEC",
+   "title": "Exploratory transcriptomic screening and proteomic intersection analysis of mitophagy-related candidate genes in hyperuricemia and obesity.",
+   "journal": "PLoS One",
+   "date": "2026"
+  },
+  {
+   "pmid": "43234610",
+   "topic": "SLC25A19",
+   "title": "Ganglionic Eminence Anomalies And Novel Genotypes Underpinning Fetal MRI Phenotypes: A Case Series.",
+   "journal": "AJNR Am J Neuroradiol",
+   "date": "2026 Dec 23"
+  },
+  {
+   "pmid": "43238691",
+   "topic": "SMPD4",
+   "title": "Molecular Basis of Adducted Thumbs Syndrome in the Old Order Amish Community: Evidence for a Putative Founder Variant in SMPD4.",
+   "journal": "Am J Med Genet A",
+   "date": "2026 Dec 24"
+  },
+  {
+   "pmid": "43235408",
+   "topic": "UBR7",
+   "title": "Context-dependent transcriptional heterogeneity of new markers expands our understanding of stem cells in Hydractinia.",
+   "journal": "BMC Biol",
+   "date": "2026 Sep 21"
+  },
+  {
+   "pmid": "43236606",
+   "topic": "ZBTB11",
+   "title": "Recent discoveries of cereblon (CRBN)-based molecular glue degraders (2020-2026): targeted protein degradation, medicinal chemistry aspects and perspectives.",
+   "journal": "RSC Med Chem",
+   "date": "2026 Dec 15"
+  },
+  {
+   "pmid": "43236624",
+   "topic": "Schizophrenia genetics",
+   "title": "Genetic Vulnerability and Its Relationship With Clinical Course and Treatment Outcomes in Schizophrenia: A Narrative Review With Evidence From Low- and Middle-Income Countries.",
+   "journal": "Cureus",
+   "date": "2026 Nov"
   },
   {
    "pmid": "43224229",
@@ -57,6 +131,12 @@
   }
  ],
  "history": [
+  {
+   "date": "2026-12-24",
+   "changes": 7,
+   "new": 12,
+   "diseases_24h": 286
+  },
   {
    "date": "2026-12-23",
    "changes": 2,
