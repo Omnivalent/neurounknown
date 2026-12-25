@@ -100,6 +100,7 @@ html[data-layout="phone"] header.site nav.mainnav{order:3;width:calc(100% + 20px
 html[data-layout="phone"] header.site .hdr-tools{margin-left:auto}
 @media(max-width:640px){header.site .hdr{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:6px;row-gap:4px}
  header.site nav.mainnav{order:3;width:calc(100% + 20px);margin:0 -10px}header.site .hdr-tools{margin-left:auto}}
+@media(max-width:400px){header.site .hdr{gap:8px;padding-left:12px;padding-right:12px}header.site .brand{gap:7px;font-size:17px}header.site details.more{margin-left:0}header.site details.more summary{padding:8px 6px}header.site .hdr-tools{gap:6px}}
 /* phone layout forced on a wide screen: show the site in a phone-width column */
 html.frame{background:var(--panel)}
 html.frame body{max-width:430px;margin:0 auto;min-height:100vh;border-left:1px solid var(--line);border-right:1px solid var(--line);box-shadow:0 0 0 12px var(--panel)}
@@ -111,7 +112,7 @@ html.frame body{max-width:430px;margin:0 auto;min-height:100vh;border-left:1px s
 /* the menu must fit in every language: the logo is the Home link, and Self-disorders is reached from the home page */
 html:not([data-layout="phone"]) header.site nav.mainnav{gap:0}
 html:not([data-layout="phone"]) header.site nav.mainnav a{padding:8px 8px;font-size:13px}
-html:not([data-layout="phone"]) header.site nav.mainnav a[data-nav="Self-disorders"]:not([aria-current]),html:not([data-layout="phone"]) header.site nav.mainnav a[data-nav="Home"]{display:none}
+html:not([data-layout="phone"]) header.site nav.mainnav a[data-nav="Self-disorders"]:not([aria-current]){display:none}
 @media(max-width:1239px){html:not([data-layout="phone"]) .layout-seg{display:none}html:not([data-layout="phone"]) header.site .hdr{gap:10px}html:not([data-layout="phone"]) header.site nav.mainnav a{padding:8px 5px;font-size:12.5px}}
 .cat{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
 .view[data-view="atlas"] .vhead{padding:20px 0 14px}

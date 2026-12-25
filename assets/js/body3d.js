@@ -1,7 +1,7 @@
 // NeuroUnknown 3D viewer, version 4.0: the whole body in regions and systems, take-apart mode (every part can be moved aside),
 // and "look inside" modes for the organs. Extends the viewer class of brain3d.js.
 import * as THREE from 'three';
-import { installClinic } from './clinic4.js?v=46';
+import { installClinic } from './clinic4.js?v=47';
 
 const HEART = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const GONE_WM = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };
@@ -131,7 +131,7 @@ export function install(Brain, H) {
   P.setTrim = function () { if (this.fillNow && this.trimShards() === false) return; if (!!this.trimmed === !!this.fillNow) return; this.trimmed = !!this.fillNow; for (const m of this.meshes) { const x = m.userData.ix4; if (x) m.geometry.setIndex(x[this.trimmed ? 1 : 0]); } };
   P.fillOn = function () {     // needed as soon as one part of the brain is away from its place
     if (!this.fill4) return false; if (this.off4) for (const [k, o] of this.off4) if (BRAINKEY.test(k) && (o.gone || o.cur.length() > 0.05 || (o.to && o.to.length() > 0.05))) return true; return false; };
-  P.ensureClinic = function () { return this.clinP || (this.clinP = fetch('assets/data/clinic3d.json').then(r => r.json()).then(d => (this.clin = d)).catch(() => { this.clinP = null; })); };
+  P.ensureClinic = function () { return this.clinP || (this.clinP = fetch('assets/data/clinic3d.json?v=47').then(r => r.json()).then(d => (this.clin = d)).catch(() => { this.clinP = null; })); };
 
   // ---------------------------------------------------------------- the body: regions and systems
   // cfg: {reg: 'htal' (any combination), sys: {bones: 0|1|2, muscles, organs, arteries, veins, nerves, brain}} or null (brain view)
@@ -351,7 +351,7 @@ export function install(Brain, H) {
     const u = m.userData; if (!u.sys) this.classify(m); const s = u.sys, id = u.id;
     if (this.dive4) return this.dive4.on ? !!this.dive4.on(m) : false;
     const B = this.bm4; if (!B) return false; let hit = false; for (const c of u.rg) if (B.reg.includes(c)) { hit = true; break; } if (!hit) return false;
-    if (B.only) { const o = B.only.ids[id] !== undefined ? B.only.ids[id] : u.x4 === 'vessels' && s === 'veins' ? 0 : B.only.sys[s]; if (!o || s === 'inner' || u.men || u.grp === 'br' && !this.brainArt4) return false; if (s === 'organs' && !B.only.ids[id]) return false; if ((id === 'superior_vena_cava' && this.org) || id === 'pulmonary_vessels') return false; return !(u.x4 === 'vessels' && /Segmental arteries|liver segment|caudate|^(Right|Left) hepatic artery/.test(u.bn || '')); }
+    if (B.only) { const o = B.only.ids[id] !== undefined ? B.only.ids[id] : u.x4 === 'vessels' && s === 'veins' ? 0 : B.only.sys[s]; if (!o || s === 'inner' || u.men || u.grp === 'br' && !this.brainArt4 && !B.only.ids[id]) return false; if (s === 'organs' && !B.only.ids[id]) return false; if ((id === 'superior_vena_cava' && this.org) || id === 'pulmonary_vessels') return false; return !(u.x4 === 'vessels' && /Segmental arteries|liver segment|caudate|^(Right|Left) hepatic artery/.test(u.bn || '')); }
     if (s === 'meninges' || s === 'inner' || s === 'ventricles' || u.x4 === 'inside') return false;
     if (id === 'heart_valves' || id === 'papillary_muscles' || id === 'conduction_system') return false;                     // seen when the heart is opened
     if (id === 'psoas_major') return !!B.sys.muscles && !this.mus4;
