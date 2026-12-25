@@ -138,3 +138,5 @@ html[data-layout="phone"] .view[data-view="atlas"] .vhead .lede{font-size:14px;l
 .fb-g{margin-inline-start:auto;margin-inline-end:14px;color:var(--ink);font-weight:600;font-size:13px;white-space:nowrap}
 html[data-layout="phone"] .fb-row .fb-t{display:none}html[data-layout="phone"] .fb-g{margin-inline-start:0}
 html[data-theme] .cltb thead th,html[data-theme] .exhist th{color:var(--muted);background:none}html[data-theme] .cltb tbody th{color:var(--ink);background:none}
+
+html[lang="en"] .tr-note{display:none}
