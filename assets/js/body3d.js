@@ -1,7 +1,7 @@
 // NeuroUnknown 3D viewer, version 4.0: the whole body in regions and systems, take-apart mode (every part can be moved aside),
 // and "look inside" modes for the organs. Extends the viewer class of brain3d.js.
 import * as THREE from 'three';
-import { installClinic } from './clinic4.js?v=47';
+import { installClinic } from './clinic4.js?v=49';
 
 const HEART = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const GONE_WM = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };
@@ -47,6 +47,9 @@ export const DIVES = {
   spleen: { need: 1, modes: { whole: [[any('spleen'), 1]], blood: { tags: [['Coeliac trunk', 'coeliac_trunk'], 'Splenic artery', 'Splenic vein'], rules: [[any('splenic_artery + coeliac_trunk + portal_vein|Splenic'), 1], [any('spleen'), 0.35], [any('pancreas'), 0.15]] } } },
   small_bowel: { need: 1, modes: { whole: [[any('small_bowel'), 1]], blood: { tags: [['Superior mesenteric artery', 'superior_mesenteric_artery|^$'], 'Arteries of the small bowel', 'Ileocolic artery', 'Superior mesenteric vein', 'Portal vein'], rules: [[any('superior_mesenteric_artery + portal_vein|mesenteric|^Portal vein'), 1], [any('small_bowel + large_bowel'), 0.22]] } } },
   large_bowel: { need: 1, modes: { whole: [[any('large_bowel'), 1]], blood: { tags: [['Superior mesenteric artery', 'superior_mesenteric_artery|^$'], 'Middle colic artery', 'Right colic artery', 'Ileocolic artery', 'Marginal artery of the colon', 'Left colic artery', 'Sigmoid arteries', 'Superior rectal artery', 'Inferior mesenteric vein'], rules: [[any('superior_mesenteric_artery|colic|colon + inferior_mesenteric_artery + portal_vein|mesenteric|^Portal vein'), 1], [m => m.userData.id === 'superior_mesenteric_artery' && !m.userData.bn, 1], [any('large_bowel'), 0.25]] } } },
+  eye: { need: 1, side: 'R', skull: 1, modes: {
+    whole: [[any('eye'), 1]],
+    half: { cut: 'side', tags: ['Lens', 'Vitreous body', 'Retina', 'Choroid', 'Ciliary body', ['Sclera', '%sclera'], ['Cornea', '%cornea'], ['Iris', '%iris'], ['Optic nerve', 'nerve2']], rules: [[m => m.userData.id === 'eye' && m.userData.side === 'R' && m.userData.skull !== 'pupil', 1, null, 1], [m => m.userData.id === 'eye_inside' && m.userData.side === 'R' && m.userData.mat === 'vitreous', 0.16, null, 1], [m => m.userData.id === 'eye_inside' && m.userData.side === 'R', 1, null, 1], [m => m.userData.id === 'nerve2' && m.userData.skull && m.userData.side === 'R', 1, null, 1]] } } },
   adrenal: { need: 1, modes: { whole: [[any('adrenal + kidney'), 1]], blood: { tags: ['Suprarenal arteries', 'Inferior phrenic artery', 'Suprarenal vein'], rules: [[any('suprarenal_phrenic_arteries + inferior_vena_cava|uprarenal + renal_artery|Branches'), 1], [any('adrenal'), 0.55], [any('kidney'), 0.18], [any('abdominal_aorta + inferior_vena_cava|^Inferior vena'), 0.3]] } } }
 };
 // order in which "next layer" takes parts off, from outside in
@@ -58,8 +61,8 @@ export const LAYERS = [
   ['bowel', m => /^(small_bowel|large_bowel)$/.test(m.userData.id)],
   ['liver', m => /^(liver|stomach|diaphragm)$/.test(m.userData.id)],
   ['heart', m => !!HEART[m.userData.id] || m.userData.id === 'great_vessels'],
-  ['pancreas', m => /^(pancreas|spleen|bladder)$/.test(m.userData.id)],
-  ['kidneys', m => /^(kidney|adrenal)$/.test(m.userData.id)],
+  ['pancreas', m => /^(pancreas|spleen|bladder|urethra|seminal_vesicle|deferent_duct)$/.test(m.userData.id)],
+  ['kidneys', m => /^(kidney|adrenal|ureter)$/.test(m.userData.id)],
   ['veins', m => m.userData.sys === 'veins']
 ];
 const NOTE = { boneGhost: 0.16 }, BRAINKEY = /^(lobe:|id:(cerebral_wm|cerebellum|vermis|hippocampus|amygdala|caudate|putamen|pallidum|thalamus|midbrain|pons|medulla)@)/;
@@ -81,6 +84,7 @@ export function install(Brain, H) {
     if (u.reg) r = u.reg;
     else if (s === 'glands') r = /^(thyroid|parathyroid)$/.test(id) ? 'ht' : /^(thymus|testis|prostate)$/.test(id) ? 't' : 'h';
     else if (/^muscles_(shoulder|arm|forearm|hand)$/.test(id) || /^(humerus|radius|ulna|hand_bones|radial_artery|ulnar_artery|median_nerve|ulnar_nerve|radial_nerve|musculocutaneous_nerve|axillary_nerve|suprascapular_nerve|brachial_plexus|axillary_branches|arm_veins|subclavian_artery)$/.test(id)) r = 'a';
+    else if (id === 'muscles_neck_deep') r = 'h';
     else if (id === 'scapula' || id === 'clavicle' || id === 'subclavian_vein') r = 'ta';
     else if (/^muscles_(thigh|leg|foot)$/.test(id) || /^(femur|patella|tibia|fibula|foot_bones|femoral_artery|popliteal_artery|anterior_tibial_artery|posterior_tibial_artery|sciatic_nerve|tibial_nerve|common_fibular_nerve|sural_nerve|saphenous_nerve|plantar_nerves|femoral_nerve|obturator_nerve|deep_leg_veins|saphenous_veins|deep_femoral_artery|posterior_femoral_cutaneous_nerve|lateral_femoral_cutaneous_nerve)$/.test(id)) r = 'l';
     else if (id === 'muscles_hip' || id === 'hip_bone' || id === 'external_iliac_artery' || /gluteal_nerve/.test(id)) r = 'tl';
@@ -131,7 +135,7 @@ export function install(Brain, H) {
   P.setTrim = function () { if (this.fillNow && this.trimShards() === false) return; if (!!this.trimmed === !!this.fillNow) return; this.trimmed = !!this.fillNow; for (const m of this.meshes) { const x = m.userData.ix4; if (x) m.geometry.setIndex(x[this.trimmed ? 1 : 0]); } };
   P.fillOn = function () {     // needed as soon as one part of the brain is away from its place
     if (!this.fill4) return false; if (this.off4) for (const [k, o] of this.off4) if (BRAINKEY.test(k) && (o.gone || o.cur.length() > 0.05 || (o.to && o.to.length() > 0.05))) return true; return false; };
-  P.ensureClinic = function () { return this.clinP || (this.clinP = fetch('assets/data/clinic3d.json?v=47').then(r => r.json()).then(d => (this.clin = d)).catch(() => { this.clinP = null; })); };
+  P.ensureClinic = function () { return this.clinP || (this.clinP = fetch('assets/data/clinic3d.json?v=49').then(r => r.json()).then(d => (this.clin = d)).catch(() => { this.clinP = null; })); };
 
   // ---------------------------------------------------------------- the body: regions and systems
   // cfg: {reg: 'htal' (any combination), sys: {bones: 0|1|2, muscles, organs, arteries, veins, nerves, brain}} or null (brain view)
@@ -147,7 +151,7 @@ export function install(Brain, H) {
     if (S.muscles) jobs.push(this.ensureSpine('b'), this.ensureMuscles(), this.ensureSoft(), this.ensureSkull());
     if (S.glands) jobs.push(this.ensureGlands(), this.ensureOrgans(), hd && this.ensureSkull('b'));
     this.apply(); const hold = this.lodHold = {};       // which copy to draw is decided once the camera is on its way
-    return Promise.all(jobs).then(() => { if (this.disposed || this.bm4 !== null && !this.bm4) return; this.apply(); return this.warmed(); }).then(() => { if (this.lodHold === hold) this.lodHold = null; if (this.disposed || this.bm4 !== null && !this.bm4) return; if (!quiet && !sameR && !this.dive4 && !(this.arc && this.arc.route)) this.frameBody(); });
+    return Promise.all(jobs).then(() => { if (this.disposed || this.bm4 !== null && !this.bm4) return; this.apply(); return this.warmed(); }).then(() => { if (this.lodHold === hold) this.lodHold = null; if (this.disposed || this.bm4 !== null && !this.bm4) return; if (!quiet && !sameR && !this.dive4 && !(this.arc && this.arc.route)) { if (Object.keys(this.focus).length) { this.fSig = null; this.frame4(); } else this.frameBody(); } });
   };
   const RBOX = { h: [[-95, -175, -112], [95, 118, 105]], t: [[-150, -640, -75], [150, -178, 115]], a: [[-235, -870, -80], [235, -175, 130]], l: [[-190, -1520, -110], [190, -545, 140]] };
   P.frameBody = function (ms) {
@@ -171,7 +175,7 @@ export function install(Brain, H) {
     const R = D.modes[mode] || D.modes.whole, spec = Array.isArray(R) ? { rules: R } : R;
     if (wasId !== id || (this.dive4 && this.dive4.mode !== mode)) this.takeReset(true);
     const dv = this.dive4 = { id, mode, spec, cutAt: cutAt == null ? 0.5 : cutAt }; if (this.lab) this.setLabel(null);
-    return Promise.all([this.ensureOrgans(), this.ensureInside(), this.ensureVessels(), this.ensureBody(), this.ensureArteries(), spec.flow || spec.cut || spec.tags ? this.ensureClinic() : null]).then(() => {
+    return Promise.all([this.ensureOrgans(), this.ensureInside(), this.ensureVessels(), this.ensureBody(), this.ensureArteries(), spec.flow || spec.cut || spec.tags ? this.ensureClinic() : null, D.skull ? this.ensureSkull() : null]).then(() => {
       if (this.disposed || this.dive4 !== dv) return;
       dv.on = m => { for (const r of spec.rules) if (r[0](m)) return r; return null; };
       const sd = D.side && mode !== 'blood' && mode !== 'whole' ? D.side : null, main = this.boxOf(m => { const r = dv.on(m); return r && (!sd || m.userData.side === sd) && (m.userData.id === id || m.userData.of === id || HEART[id] && HEART[m.userData.id]) && r[1] > 0; }); dv.box = main;
@@ -181,7 +185,7 @@ export function install(Brain, H) {
       if (spec.beat === 'cond') this.condOn = true;
       this.apply(); if (spec.tags) this.diveTags(spec.tags);
       if (wasId !== id || dv.first !== false) { const b = main.clone(); if (spec.seg) b.expandByScalar(b.getSize(new THREE.Vector3()).length() * 0.06); if (spec.flow) b.expandByScalar(14); if (spec.cut === 'echo') b.expandByPoint(this.fan(spec.win).p);
-        this.flyBox(b.expandByScalar(6), spec.cut ? dv.view : id === 'heart' ? (mode === 'conduction' ? [-0.45, 0.12, -1] : [-0.25, 0.1, -1]) : id === 'pancreas' || id === 'kidney' ? [0.05, 0.12, -1] : null, 1000); }
+        this.flyBox(b.expandByScalar(6), spec.cut ? dv.view : id === 'heart' ? (mode === 'conduction' ? [-0.45, 0.12, -1] : [-0.25, 0.1, -1]) : id === 'pancreas' || id === 'kidney' || id === 'eye' ? [0.05, 0.12, -1] : null, 1000); }
     });
   };
   P.endDive = function () {
@@ -199,6 +203,7 @@ export function install(Brain, H) {
       const A = this.meshes.find(M('pancreatic_duct')).geometry.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3(), N = A.count; for (let i = 0; i < N; i++) c.add(v.fromBufferAttribute(A, i)); c.divideScalar(N);
       let best = 1e12; n = new THREE.Vector3(0, 0, -1); for (let a = -70; a <= 70; a += 2) for (let b = -70; b <= 70; b += 2) { const p = a * Math.PI / 180, q = b * Math.PI / 180, w = new THREE.Vector3(Math.sin(p) * Math.cos(q), Math.sin(q), -Math.cos(p) * Math.cos(q)); let e = 0; for (let i = 0; i < N; i += 23) { const d = (A.getX(i) - c.x) * w.x + (A.getY(i) - c.y) * w.y + (A.getZ(i) - c.z) * w.z; e += d * d; } if (e < best) { best = e; n = w; } }
       o = c; span = 14; dv.view = [n.x, n.y, n.z];
+    } else if (dv.spec.cut === 'side') { n = new THREE.Vector3(1, 0, 0); o = C; span = sz.x * 0.46; dv.view = [1, 0.12, -0.4];
     } else { n = new THREE.Vector3(0, 0, -1); o = C; span = sz.z * 0.46; dv.view = [0.12, 0.12, -1]; }
     o = o.clone().addScaledVector(n, (0.5 - dv.cutAt) * 2 * span);
     dv.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n.clone().negate(), o); H.CAP.value = 1;
@@ -212,7 +217,7 @@ export function install(Brain, H) {
       const name = Array.isArray(q) ? q[0] : q, src = Array.isArray(q) ? q[1] : null; let pos, m = null;
       if (Array.isArray(src)) pos = new THREE.Vector3(src[0], src[2], -src[1]);
       else if (src && src[0] === '@') { const P0 = this.clin && this.clin.pts[src.slice(1)]; if (!P0) continue; pos = new THREE.Vector3(P0[0], P0[2], -P0[1]); if (this.dive4 && this.dive4.plane) { if (this.dive4.spec.cut === 'echo' && Math.abs(this.dive4.plane.distanceToPoint(pos)) > 11) continue; this.dive4.plane.projectPoint(pos.clone(), pos); } }
-      else { const t = src ? M(src) : (k => k.userData.bn === name && !!(this.dive4 ? this.dive4.on(k) : 1)); m = this.meshes.find(k => t(k)); if (!m) continue; pos = this.midPoint(m); }
+      else { const t = src && src[0] === '%' ? k => k.userData.id === 'eye' && k.userData.skull === src.slice(1) && k.userData.side === 'R' : src ? M(src) : (k => k.userData.bn === name && !!(this.dive4 ? this.dive4.on(k) : 1)); m = this.meshes.find(k => t(k)); if (!m) continue; pos = this.midPoint(m); }
       const el = document.createElement(m ? 'button' : 'span'); if (m) { el.type = 'button'; el.addEventListener('click', () => { if (this.opts.onPick) this.opts.onPick(m.userData.id, m.userData.bn, m.userData.side); }); }
       const sh = SHORT[name]; if (sh) { const bb = document.createElement('b'); bb.textContent = sh; el.appendChild(bb); el.appendChild(document.createTextNode(' ')); } el.appendChild(document.createTextNode(T(name)));
       if (q[2]) el.className = 'n'; const num = Array.isArray(q) && q[2]; if (num) { const i = document.createElement('i'); i.textContent = num; el.insertBefore(i, el.firstChild); }
@@ -271,6 +276,7 @@ export function install(Brain, H) {
     if (id === 'cerebral_wm') return 'id:cerebral_wm@' + u.side;
     if (u.of) return 'id:' + u.of + '@' + u.side;
     if (u.x4 || u.soft) return 'bn:' + id + '|' + (u.bn || '') + '@' + u.side;
+    if (/^(hand|foot)_bones$/.test(id) && u.bn) return 'bn:' + id + '|' + u.bn + '@' + u.side;
     if (id === 'liver' && u.bn) return 'bn:liver|' + u.bn + '@M';
     if (/^(eye|nerve2)$/.test(id) && u.skull) return 'id:eye@' + u.side;
     return 'id:' + id + '@' + u.side;
@@ -341,7 +347,10 @@ export function install(Brain, H) {
     if (d.moved) { const o = this.off4.get(d.key); if (o.cur.length() < 4) { o.to = null; o.back = true; } this.moving4 = true; this.apply(); this.takeChanged(); }
     else { const o = this.off4 && this.off4.get(d.key); if (o && !o.auto && o.to && o.to.length() > 1) this.putBack(d.key); else this.pullAside(d.key); this.apply(); }
     return true; };
-  P.markPart = function (id, bn) { const m = this.meshes.find(x => x.userData.id === id && x.visible && (!bn || x.userData.bn === bn)) || this.meshes.find(x => x.userData.id === id && (!bn || x.userData.bn === bn)); this.pick4 = m ? m.uuid : null; if (this.dive4) this.dive4.pick = this.pick4; this.noTween = true; this.apply(); this.noTween = false; };
+  P.markPart = function (id, bn) { const m = this.meshes.find(x => x.userData.id === id && x.visible && (!bn || x.userData.bn === bn)) || this.meshes.find(x => x.userData.id === id && (!bn || x.userData.bn === bn)); this.pick4 = m ? m.uuid : null; if (this.dive4) this.dive4.pick = this.pick4; this.noTween = true; this.apply(); this.noTween = false;
+    if (!m || !bn || this.dive4) return; const b = this.boxOf(x => x === m), c = b.getCenter(new THREE.Vector3());      // name the part and go to it
+    if (this.lab) { this.labAt = { p: c, m }; this.lab.querySelector('b').textContent = (this.opts.tr || (x => x))(bn); this.lab.querySelector('i').style.background = '#ffb020'; }
+    if (this.bm4) this.flyBox(b.clone().expandByScalar(b.getSize(new THREE.Vector3()).length() * 0.6 + 14), null, 1000); };
   P.aim = function (e) { const b = this.renderer.domElement.getBoundingClientRect(); this.ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); this.ray.setFromCamera(this.ptr, this.camera); };
   P.hit4 = function (e) { this.aim(e); const hs = this.ray.intersectObjects(this.meshes.filter(m => m.visible && m.material.opacity > 0.05), false).filter(h => { const c = h.object.material.clippingPlanes; return !c || !c.length || !c.some(p => p.distanceToPoint(h.point) < 0); }); return hs.find(h => h.object.material.opacity > 0.3) || hs[0] || null; };
 
@@ -411,6 +420,7 @@ export function install(Brain, H) {
       mat.opacity = op; mat.transparent = op < 1; mat.depthWrite = op >= 1; m.renderOrder = op < 1 ? (op < 0.3 ? 4 : 3) : 1; mat.needsUpdate = true;
     }
     if (this.noCull !== true) this.cullHead(hasF, S);
+    if (hasF && !this.fSig && !dv && this.bm4) this.frame4();   // the chosen part has just been loaded
     if (this.fibs) for (const m of this.meshes) if (m.userData.fib) m.userData.fib.userData.tgt = 0;
   };
   P.after4 = function () {   // particles in these modes

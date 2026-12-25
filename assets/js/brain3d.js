@@ -2,9 +2,9 @@
 // several atlases in ICBM 2009 space; cranial nerve nuclei are schematic ellipsoids). Population-average anatomy.
 import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
-import { RoomEnvironment } from './three/RoomEnvironment.js';
-import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=47';
-import { install } from './body3d.js?v=47';   // v4.0 whole body, take-apart mode, inside the organs
+import { studio, Contact } from './look3d.js?v=49';
+import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=49';
+import { install } from './body3d.js?v=49';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
@@ -38,7 +38,7 @@ function loadPart(m, sec, part) {
 async function gzBin(file) { try { return await gunzipFetch('assets/brain3d/' + file + '.gz'); } catch (e) { return rawBin(file); } }
 // v2.33 strength of the studio environment light. It has to be set on every material: scene.environmentIntensity does not exist
 // in the bundled three.js r160 and was silently ignored, so everything was lit at full strength (chalky cortex, salmon arteries).
-const ENV_I = 0.42;
+const ENV_I = 0.36;
 class Phys extends THREE.MeshPhysicalMaterial { constructor(p) { super(p); this.envMapIntensity = ENV_I; } }
 class Std extends THREE.MeshStandardMaterial { constructor(p) { super(p); this.envMapIntensity = ENV_I; } }
 // v4.4 light copies (tools/far3d.mjs, within 0.4 mm of the original): shown while the whole body is in the window, where a millimetre is
@@ -432,15 +432,15 @@ function meningesMaterial(me) {
     { relief: k === 'dura' || k === 'fold' ? 0.12 : 0.05, scale: 0.9 });
   return m;
 }
-function skullMaterial(me) {
+function skullMaterial(me, g) {
   const k = me.kind;
   if (k === 'nerve') return nerveMaterial(me.id, me.dir || 0);
   if (k === 'cornea') { const m = new Phys({ color: SKULL_COL.cornea, roughness: 0.05, metalness: 0, clearcoat: 1, transmission: 0, transparent: true, opacity: 0.28, depthWrite: false }); m.userData.glass = 0.28; return m; }
   if (k === 'iris' || k === 'pupil') return new Phys({ color: SKULL_COL[k], roughness: 0.6, metalness: 0, transparent: true, opacity: 1, side: THREE.DoubleSide });
-  if (k === 'sclera') return tissueMaterial(new Phys({ color: SKULL_COL.sclera, roughness: 0.35, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, transparent: true, opacity: 1 }), { relief: 0.05, scale: 1.5 });
+  if (k === 'sclera') return tissueMaterial(new Phys({ color: SKULL_COL.sclera, roughness: 0.35, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, transparent: true, opacity: 1, side: THREE.DoubleSide }), { relief: 0.05, scale: 1.5 });
   // v2.25 organs and muscles shown with the cranial nerve branches
   if (k === 'muscle' && me.id === 'm_orbicularis_oculi') { const m = tissueMaterial(new Phys({ color: '#c0604f', roughness: 0.5, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), { relief: 0.3, scale: 1.6 }); m.userData.glass = 0.55; return m; }
-  if (k === 'muscle') return tissueMaterial(new Phys({ color: '#b4554a', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1 }), { relief: 0.25, scale: 1.6, tone: '1.0, 0.92, 0.9' });
+  if (k === 'muscle') return tissueMaterial(new Phys({ color: '#b4554a', roughness: 0.5, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1 }), { relief: 0.12, scale: 1.6, tone: '1.0, 0.92, 0.9', pattern: 'limb', axis: longAxis(g) });
   if (k === 'gland') return tissueMaterial(new Phys({ color: '#e3a08a', roughness: 0.55, metalness: 0, clearcoat: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#ffd7c8'), transparent: true, opacity: 1 }), { relief: 0.3, scale: 2.2 });
   if (k === 'organ') return tissueMaterial(new Phys({ color: '#efe1b8', roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0.3, sheenColor: new THREE.Color('#fff6dc'), transparent: true, opacity: 1 }), { relief: 0.08, scale: 3.0 });
   if (k === 'cartilage') return tissueMaterial(new Phys({ color: '#bcd4dd', roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, transparent: true, opacity: 1 }), { relief: 0.1, scale: 1.2 });
@@ -462,11 +462,12 @@ const ORGAN_MAT = {
   liver: ['#7c3123', 0.9, 0.1, 'liver'], gall: ['#5c7a3a', 0.85, 0.1, 'gut'], pancreas: ['#dba582', 0.5, 0.2, 'lob'], spleen: ['#68283a', 0.85, 0.12, 'liver'],
   adrenal: ['#d6a648', 0.4, 0.25, 'lob'], gland: ['#c98f78', 0.6, 0.1, 'lob'], thyroid: ['#a5433a', 0.7, 0.16, 'lob'], parath: ['#dba03c', 0.6, 0.05, ''], thymus: ['#d9a79b', 0.45, 0.22, 'lob'], testis: ['#dcc3b0', 0.75, 0.06, 'wall'], prost: ['#b9705d', 0.6, 0.12, 'lob'], saliv: ['#dda877', 0.45, 0.26, 'lob'], duct: ['#f0dcae', 0.6, 0.02, ''],
   kidney: ['#97443a', 0.9, 0.08, 'liver'], smallb: ['#dc9b8a', 0.8, 0.14, 'gut'], largeb: ['#cb9479', 0.7, 0.16, 'gut'],
-  bladder: ['#d3a093', 0.7, 0.14, 'gut'], diaphragm: ['#a4483c', 0.45, 0.2, 'sheet'],
+  bladder: ['#d3a093', 0.7, 0.14, 'gut'], ureter: ['#e2b9a4', 0.6, 0.08, 'wall'], semves: ['#cf9a86', 0.6, 0.16, 'lob'], defer: ['#e6d3bd', 0.6, 0.06, 'wall'],
+  lens: ['#f1e6c4', 1, 0, ''], vitreous: ['#cfe3ea', 1, 0, ''], retina: ['#d98a5e', 0.6, 0.03, ''], choroid: ['#7d2f25', 0.5, 0.06, ''], ciliary: ['#5a3427', 0.5, 0.06, ''], diaphragm: ['#a4483c', 0.45, 0.2, 'sheet'],
   valve: ['#e6cfae', 0.7, 0.06, 'wall'], papil: ['#a84a3e', 0.7, 0.14, 'myo'], cord: ['#efe4cf', 0.6, 0.02, ''], cond: ['#e8b21c', 0.5, 0.02, ''], bile: ['#4c8c3c', 0.8, 0.06, ''],
   cortex: ['#a5564b', 0.6, 0.14, 'liver'], column: ['#b5705f', 0.6, 0.14, 'liver'], pyramid: ['#7d2f36', 0.6, 0.16, 'liver'], papilla: ['#d8a08c', 0.6, 0.1, ''], pelvis: ['#ead9ae', 0.6, 0.08, 'wall'] };
 // v4.0 cut parts: the inside of a wall that is closed on both sides is drawn as a flat cut face
-const CAP = { value: 0 }, CAPPED = { myo: '0.36, 0.085, 0.065', atrium: '0.42, 0.13, 0.10', papil: '0.36, 0.085, 0.065', cortex: '0.40, 0.12, 0.09', column: '0.46, 0.17, 0.13', pyramid: '0.22, 0.035, 0.045', papilla: '0.66, 0.34, 0.26', pancreas: '0.72, 0.42, 0.24', valve: '0.75, 0.55, 0.36' };
+const CAP = { value: 0 }, CAPPED = { myo: '0.36, 0.085, 0.065', atrium: '0.42, 0.13, 0.10', papil: '0.36, 0.085, 0.065', cortex: '0.40, 0.12, 0.09', column: '0.46, 0.17, 0.13', pyramid: '0.22, 0.035, 0.045', papilla: '0.66, 0.34, 0.26', pancreas: '0.72, 0.42, 0.24', valve: '0.75, 0.55, 0.36', lens: '0.86, 0.78, 0.56', retina: '0.66, 0.30, 0.15', choroid: '0.22, 0.035, 0.025', ciliary: '0.13, 0.05, 0.03' };
 const HEARTY = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const COND_U = { uT: { value: -1 } };   // milliseconds since the sinus node fired, slowed down
 const HEART_BEAT = { uBeat: { value: 0 } };
@@ -476,13 +477,16 @@ function organMaterial(me) {
     transparent: true, opacity: 1, vertexColors: true, side: THREE.DoubleSide }), { relief: q[2], scale: 0.7, pattern: q[3], organ: true, beat: !!HEARTY[me.id], cap: me.id === 'kidney' || me.id === 'pancreas' ? null : CAPPED[me.mat], inner: me.sto !== undefined, cond: me.mat === 'cond', nofat: me.sko === undefined });
   mat.userData.col = q[0]; return mat;
 }
-// v4.0 muscles of the trunk and limbs: fibres run along the long axis of the muscle, white tendons at the ends
-function muscleMaterial(me, g) {
+function longAxis(g) {
   const P = g.attributes.position, n = P.count, c = [0, 0, 0], C = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) { c[0] += P.getX(i) / n; c[1] += P.getY(i) / n; c[2] += P.getZ(i) / n; }
   for (let i = 0; i < n; i += 3) { const x = P.getX(i) - c[0], y = P.getY(i) - c[1], z = P.getZ(i) - c[2]; C[0] += x * x; C[1] += x * y; C[2] += x * z; C[3] += y * y; C[4] += y * z; C[5] += z * z; }
   let a = [0.3, 1, 0.2]; for (let k = 0; k < 40; k++) { const b = [C[0] * a[0] + C[1] * a[1] + C[2] * a[2], C[1] * a[0] + C[3] * a[1] + C[4] * a[2], C[2] * a[0] + C[4] * a[1] + C[5] * a[2]], l = Math.hypot(...b) || 1; a = b.map(v => v / l); }
-  const mat = tissueMaterial(new Phys({ color: '#a03c33', roughness: 0.5, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.34, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1, vertexColors: true, side: THREE.DoubleSide }),
-    { relief: 0.1, scale: 0.8, pattern: 'limb', organ: true, axis: a }); mat.userData.col = '#a03c33'; return mat;
+  return a;
+}
+// v4.0 muscles of the trunk and limbs: fibres run along the long axis of the muscle, white tendons at the ends
+function muscleMaterial(me, g) {
+  const mat = tissueMaterial(new Phys({ color: '#8e3029', roughness: 0.5, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.34, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1, vertexColors: true, side: THREE.DoubleSide }),
+    { relief: 0.1, scale: 0.8, pattern: 'limb', organ: true, axis: longAxis(g) }); mat.userData.col = '#8e3029'; return mat;
 }
 function spineMaterial(me) {
   const k = me.kind;
@@ -607,8 +611,9 @@ PATTERN.myo = { k: '0.22', code: `
       float pH = mix(mf * 0.8, 1.2 + 0.9 * fb, fat);` };
 PATTERN.limb = { k: '0.24', code: `
       float al = dot(vPosO, uAx); vec3 lq = vPosO - uAx * al, lw = vec3(nuVN(vPosO * 0.05), nuVN(vPosO * 0.05 + 7.0), nuVN(vPosO * 0.05 + 19.0)) * 5.0;
-      vec3 fq = (lq + lw) * 1.15 + uAx * al * 0.045; float lfw = smoothstep(1.3, 0.35, length(fwidth(fq)));
-      float fbm = mix(0.5, nuVN(fq) * 0.6 + nuVN(fq * 2.3) * 0.4, lfw), ten = smoothstep(0.35, 0.9, vFat);
+      vec3 fq = (lq + lw) * 1.15 + uAx * al * 0.045; float lfw = smoothstep(1.3, 0.35, length(fwidth(fq))), lf2 = smoothstep(1.3, 0.35, length(fwidth(fq)) * 0.24);
+      // fine fibres close up, bundles of fibres from farther away
+      float fbm = mix(mix(0.5, nuVN(fq * 0.24 + 31.0) * 0.7 + nuVN(fq * 0.5) * 0.3, lf2), nuVN(fq) * 0.6 + nuVN(fq * 2.3) * 0.4, lfw * 0.75), ten = smoothstep(0.35, 0.9, vFat);
       diffuseColor.rgb *= 0.76 + 0.46 * fbm;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.75, 0.66) * (0.90 + 0.16 * fbm), ten * 0.92);
       float pH = fbm * (1.0 - 0.5 * ten);` };
@@ -676,13 +681,17 @@ function tissueMaterial(mat, opts) {
     sh.vertexShader = (mu ? 'attribute vec4 aMus; varying vec3 vMus;\n' : '') + (fat ? 'attribute float aFat; varying float vFat;\n' : '') + (inn ? 'attribute float aInner; varying float vInner;\n' : '') + (cond ? 'attribute float aFlow; varying float vFlow;\n' : '') + (o.beat ? 'uniform float uBeat;\n' : '') + 'varying vec3 vPosO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPosO = position;' + (mu ? ' vMus = aMus.xyz;' : '') + (fat ? ' vFat = aFat;' : '') + (inn ? ' vInner = aInner;' : '') + (cond ? ' vFlow = aFlow;' : '')
       // heartbeat: the ventricles draw in towards their long axis, the base stays with the great vessels
       + (o.beat ? ' { vec3 hc = vec3(-18.0, -316.0, -16.0); vec3 ax = normalize(vec3(-0.66, -0.55, -0.51)); float hs = dot(position - hc, ax), hw = smoothstep(-22.0, 18.0, hs); vec3 hp = hc + ax * hs; transformed += ((hp - position) * 0.075 - ax * 2.2) * hw * uBeat; }' : ''));
-    sh.fragmentShader = (mu ? 'varying vec3 vMus;\n' : '') + (fat ? 'varying float vFat;\n' : org && o.pattern === 'myo' ? 'const float vFat = 0.0;\n' : '') + (inn ? 'varying float vInner;\n' : '') + (cap ? 'uniform float uCap;\n' : '') + (lim ? 'uniform vec3 uAx;\n' : '') + (cond ? 'varying float vFlow; uniform float uT;\n' : '') + 'uniform float uTime; uniform float uSel; varying vec3 vPosO;\n' + sh.fragmentShader
+    sh.fragmentShader = (mu ? 'varying vec3 vMus;\n' : '') + (fat ? 'varying float vFat;\n' : org && o.pattern === 'myo' || o.pattern === 'limb' ? 'const float vFat = 0.0;\n' : '') + (inn ? 'varying float vInner;\n' : '') + (cap ? 'uniform float uCap;\n' : '') + (lim ? 'uniform vec3 uAx;\n' : '') + (cond ? 'varying float vFlow; uniform float uT;\n' : '') + 'uniform float uTime; uniform float uSel; varying vec3 vPosO;\n' + sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + GLSL_NOISE + (org ? GLSL_ORGAN : ''))
       .replace('#include <color_fragment>', `${org ? 'float oao = clamp(vColor.r, 0.0, 1.0); diffuseColor.rgb *= mix(vec3(0.30, 0.17, 0.16), vec3(1.0), smoothstep(0.05, 0.80, oao));' : '#include <color_fragment>'}
       float tH = nuVN(vPosO * ${(0.55 * scale).toFixed(3)}) * 0.62 + nuVN(vPosO * ${(1.9 * scale).toFixed(3)}) * 0.38;
       diffuseColor.rgb *= (0.95 + 0.09 * tH) * vec3(${o.tone || '1.0, 1.0, 1.0'});${PATTERN[o.pattern] ? PATTERN[o.pattern].code : ''}${inn ? '\n      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.27, 0.22) * (0.84 + 0.30 * tH) * mix(vec3(0.45, 0.30, 0.30), vec3(1.0), smoothstep(0.1, 0.85, oao)), vInner * 0.82);' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = nuBump(normal, tH, ${relief.toFixed(3)});${PATTERN[o.pattern] ? '\n      normal = nuBump(normal, pH, ' + PATTERN[o.pattern].k + ');' : ''}`)
+      // v4.9 a film of moisture: the gloss follows the fine relief and is uneven, so tissue no longer looks like varnished plastic
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + 0.22 * (nuVN(vPosO * 0.8) - 0.45), 0.2, 1.0);')
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n clearcoatNormal = normalize(mix(clearcoatNormal, normal, 0.7));')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n { float wt = nuVN(vPosO * 0.21) * 0.6 + nuVN(vPosO * 0.9) * 0.4; material.clearcoatRoughness = clamp(material.clearcoatRoughness + 0.24 * wt, 0.0, 1.0); material.clearcoat *= 0.55 + 0.6 * wt; }')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);
       totalEmissiveRadiance += diffuseColor.rgb * rim * 0.16;
@@ -692,7 +701,7 @@ function tissueMaterial(mat, opts) {
       #include <opaque_fragment>`);
   };
   mat.userData.join = !(o.organ || o.axis || o.inner || o.cap || o.cond || o.beat || o.pattern === 'mus');
-  mat.customProgramCacheKey = () => (o.nofat ? 'nf' : '') + (o.inner ? 'in' : '') + (o.cap || '') + (o.axis ? 'ax' : '') + (o.cond ? 'cd' : '') + 'tissue-v5-' + relief + '-' + scale + '-' + (o.tone || '') + '-' + (o.pattern || '') + (o.organ ? '-o' : '') + (o.beat ? '-b' : '');
+  mat.customProgramCacheKey = () => (o.nofat ? 'nf' : '') + (o.inner ? 'in' : '') + (o.cap || '') + (o.axis ? 'ax' : '') + (o.cond ? 'cd' : '') + 'tissue-v6-' + relief + '-' + scale + '-' + (o.tone || '') + '-' + (o.pattern || '') + (o.organ ? '-o' : '') + (o.beat ? '-b' : '');
   return mat;
 }
 export const NETCOL = ['#000000', '#781180', '#4682b4', '#00760e', '#c43afa', '#b8cf6e', '#e69422', '#cd3e4e'];
@@ -732,7 +741,7 @@ class Brain {
     const s = this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, W / H, 1, 14000);
     // soft studio lighting: image-based light from a neutral room + a key light that follows the camera
-    try { const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(r), 0.04).texture; pm.dispose(); } catch (e) { /* older GPUs: lights only */ }
+    try { const pm = new THREE.PMREMGenerator(r); const st = studio(); s.environment = pm.fromScene(st, 0.03).texture; st.userData.free(); pm.dispose(); } catch (e) { /* older GPUs: lights only */ }
     s.add(new THREE.HemisphereLight(0xfffaf2, 0x6a5f58, 0.95));
     const key = this.key = new THREE.DirectionalLight(0xfff6ea, 1.95); s.add(key); s.add(key.target);
     if (r.shadowMap.enabled) { key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.7; key.shadow.radius = 3; }
@@ -895,7 +904,7 @@ class Brain {
         this.shadow.visible = dy > 0; this.shadow.material.opacity = 0.6 * THREE.MathUtils.clamp(dy / dd * 1.6, 0, 1) * (this.shadowOn === false ? 0 : 1); }
       const cold = this.warmUp(), J = this.tickJoin(now, cold.length); for (const m of cold) m.visible = false;
       if (J) { for (const m of J.of) m.visible = false; for (const m of J.on) m.visible = true; }
-      r.render(s, this.camera); for (const m of cold) m.visible = true;
+      r.render(s, this.camera); this.tickContact(now, cold.length); for (const m of cold) m.visible = true;
       if (J) { for (const m of J.of) m.visible = true; for (const m of J.on) m.visible = false; }
     };
     loop(); if (!this.bodyFirst) await this.warmed();
@@ -950,6 +959,20 @@ class Brain {
     return cold;
   }
   async warmed() { this.warmUp(); const t = performance.now(); while (this.warmP && !this.disposed && performance.now() - t < 6000) { await this.warmP; } }
+  // v4.9 contact shadows (look3d.js): computed again when the view or the parts change; on slower devices only once the picture is calm
+  tickContact(now, busy) {
+    if (DETAIL.weak || this.noContact) return;
+    if (!this.contact) { try { this.contact = new Contact(this.renderer, this.camera); } catch (e) { this.noContact = true; return; } this.cMove = !DETAIL.lite; this.cSlow = 0; }
+    const C = this.contact, cam = this.camera, e = cam.matrixWorld.elements, d = cam.position.distanceTo(this.controls.target), moving = !!(this.tweening || this.assembling || this.flight || this.moving4 || this.netTw || busy);
+    let k = this.lookN + '|' + this.renderer.domElement.width + '|' + this.renderer.domElement.height + '|' + (cam.view ? cam.view.offsetX + ',' + cam.view.offsetY : ''); for (let i = 0; i < 16; i++) k += '|' + e[i].toFixed(i > 11 ? 2 : 4);
+    const same = k === C.key && !moving; if (!same) { C.key = k; this.cAt = now; }
+    if (this.cMove && !same) { const gap = now - (this.cLast || 0); if (gap < 200) { this.cSlow = gap > 28 ? this.cSlow + 1 : Math.max(0, this.cSlow - 1); if (this.cSlow > 12) this.cMove = false; } }
+    this.cLast = now;
+    if (this.cMove ? !same || !C.have || C.done !== k : same && C.done !== k && now - this.cAt > 160) { C.compute(this.scene, d); C.done = moving ? '' : k; }
+    const want = this.cMove || (same && C.done === k) ? 1 : 0, st = want ? 0.16 : 1; C.op += THREE.MathUtils.clamp(want - C.op, -st, st);
+    if (C.op < 1 && !(this.cMove === false && !same) || !same) this.dirty = true;
+    C.draw(C.op * 0.85);
+  }
   resize() { this.dirty = true; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; this.renderer.setSize(W, H); this.camera.aspect = W / H; this.camera.updateProjectionMatrix(); if (this.panelUpd) this.panelUpd(); this.applyShift(); }
   view(name) {
     if (name === 'reset') return this.reset();
@@ -1203,7 +1226,7 @@ class Brain {
     return this.both('bod', (S, _, q) => {
       for (const me of S.meshes) {
         const g = buildGeo('body', me, S.buf);
-        const m = new THREE.Mesh(g, spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: me.kind, body: true, art: me.kind === 'artery' };
+        const m = new THREE.Mesh(g, spineMaterial(me)); m.userData = { id: me.id, side: me.side, spine: me.kind, body: true, bn: me.bn, art: me.kind === 'artery' };
         m.visible = false; this.group.add(m); this.meshes.push(m); this.bod.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
       }
       if (q === 'b') this.flowFor('body', S);
@@ -1253,7 +1276,7 @@ class Brain {
     return this.both('skl', (S, _, q) => {
       for (const me of S.meshes) {
         const g = buildGeo('skull', me, S.buf);
-        const m = new THREE.Mesh(g, skullMaterial(me)); m.userData = { id: me.id, side: me.side, skull: me.kind, grp: me.grp, bn: me.bn };
+        const m = new THREE.Mesh(g, skullMaterial(me, g)); m.userData = { id: me.id, side: me.side, skull: me.kind, grp: me.grp, bn: me.bn };
         if (me.lod && me.ao !== undefined) m.material.vertexColors = true;
         if (me.kind === 'cornea') m.renderOrder = 5;
         m.visible = false; this.group.add(m); this.meshes.push(m); this.skl.push(m); (this.byId[me.id] = this.byId[me.id] || []).push(m);
@@ -2027,7 +2050,7 @@ class Brain {
     cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect();
     for (const m of this.meshes) { for (const g of [m.geometry, m.lo4, m.hi4]) if (g) g.dispose(); m.material.dispose(); }
     if (this.io) this.io.disconnect();
-    this.controls.dispose(); this.renderer.dispose(); try { this.renderer.forceContextLoss(); } catch (e) {}
+    if (this.contact) this.contact.dispose(); this.controls.dispose(); this.renderer.dispose(); try { this.renderer.forceContextLoss(); } catch (e) {}
     this.renderer.domElement.remove(); this.meshes = []; this.disposed = true;
   }
 }
