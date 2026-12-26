@@ -1,11 +1,11 @@
 {
- "checked": "2026-12-25T17:55+00:00",
- "checked_local": "25 Dec 2026, 18:50 CET",
+ "checked": "2026-12-26T16:56+00:00",
+ "checked_local": "26 Dec 2026, 17:53 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 0 gene counts changed; 0 flag(s) removed; 2 new records listed. 145 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 0 gene counts changed; 0 flag(s) removed; 3 new records listed. 39 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 2,
- "new_in_our_diseases_24h": 145,
+ "records_in_topics": 3,
+ "new_in_our_diseases_24h": 39,
  "count_changes": [],
  "unflagged": [],
  "new_papers": [
@@ -17,6 +17,13 @@
    "date": "2027 Jan"
   },
   {
+   "pmid": "43242344",
+   "topic": "Selected journals",
+   "title": "The cognitive-behavioural architecture of amyotrophic lateral sclerosis.",
+   "journal": "Brain",
+   "date": "2026 Dec 26"
+  },
+  {
    "pmid": "43236624",
    "topic": "Schizophrenia genetics",
    "title": "Genetic Vulnerability and Its Relationship With Clinical Course and Treatment Outcomes in Schizophrenia: A Narrative Review With Evidence From Low- and Middle-Income Countries.",
@@ -25,6 +32,12 @@
   }
  ],
  "history": [
+  {
+   "date": "2026-12-26",
+   "changes": 0,
+   "new": 3,
+   "diseases_24h": 39
+  },
   {
    "date": "2026-12-25",
    "changes": 0,
