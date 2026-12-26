@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-VgIPj9hcLHbu1g5BdliWT0k+q7/k/FHCnCkRnh72zu0=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU=' 'sha256-xDuXE1tNlJB5kPgHZwmeImjig1c0Jv0MYWrlbucu/Sw='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1NDnvmpnHFrlqfw1YjXgadrs0bS02uHOTNS6Ky3YKXo=' 'sha256-VgIPj9hcLHbu1g5BdliWT0k+q7/k/FHCnCkRnh72zu0=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU=' 'sha256-xDuXE1tNlJB5kPgHZwmeImjig1c0Jv0MYWrlbucu/Sw='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -96,9 +96,9 @@ td.gene{white-space:nowrap}
 td.hyp{min-width:260px}
 .wave{font-size:11px;color:var(--muted)}
 .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#fff}
-.chip.low{background:var(--low)} .chip.mod{background:var(--mod)}
-.chip.high{background:var(--high)} .chip.unknown{background:var(--unknown)}
-.chip.lead{background:var(--accent2)} .chip.bkp{background:#64748b}
+.chip.low{background:#27763b} .chip.mod{background:var(--mod);color:#14161b}
+.chip.high{background:var(--high)} .chip.unknown{background:var(--unknown);color:#14161b} html[data-theme=dark] .chip.high,html[data-theme=dark] .chip.lead,html[data-theme=dark] .chip.low,html[data-theme=dark] .filters button.active,html[data-theme=dark] .genebar button.active{color:#14161b} html[data-theme=dark] .chip.low{background:#5fd07e} html[data-theme=dark] .chip.bkp{background:#9aa3b0;color:#14161b}
+.chip.lead{background:var(--accent2)} .chip.bkp{background:#4b5768;color:#fff}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
 .filters button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;
  padding:5px 12px;font-size:13px;cursor:pointer}
@@ -123,7 +123,7 @@ td.hyp{min-width:260px}
 .plddt{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
 .plddt i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
 .note{background:var(--note);border:1px solid var(--note-line);border-radius:12px;padding:16px 18px;margin:18px 0}
-.note b{color:var(--note-line)}
+.note b{color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:720px){.two{grid-template-columns:1fr}}
 .dl{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
@@ -133,7 +133,7 @@ td.hyp{min-width:260px}
 .dl span{color:var(--muted);font-size:13px;display:block;margin-top:4px}
 footer.site{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--muted);font-size:13px}
 footer.site a{color:var(--muted);text-decoration:underline}
-.small{font-size:13px;color:var(--muted)}
+.small{font-size:13px;color:var(--muted)} .small a{text-decoration:underline}
 header .brand:hover{text-decoration:none}
 header nav a[aria-current]{color:var(--accent2);font-weight:700}
 .progress{height:3px;background:transparent}
@@ -630,15 +630,15 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
  <p>A separate module from the main (neuronal) screen. Brain and spinal-cord tumours arise mostly from glial and
  progenitor cells, so the neuronal filter does not apply; instead we used public cancer genetics
  (<b>Open Targets</b>), PubMed and the <b>2021 WHO classification</b> to do two things: map the <b>established
- drivers</b> of each tumour family, and — separately — shortlist proteins that genetics implicates yet almost no
- one has studied. Every protein was checked against the primary literature before naming it.</p>
+ drivers</b> of each tumour family, and — separately — shortlist proteins that genetics implicates but that have
+ been little studied in these tumours. Every protein was checked against the primary literature before naming it.</p>
  <div class="caution">
   <b>Nearest-gene is not causal.</b> A gene can sit at a tumour-risk signal simply because a DNA change lies
   <i>near</i> it. Our clearest example: the mystery gene <b>C2orf80</b> scores top at a glioma risk locus but lies
   only ~70&nbsp;kb from <b>IDH1</b>, the most important glioma gene — so that signal almost certainly belongs to
   IDH1. We flag this rather than oversell C2orf80. No discovery claims; these are leads to check, not conclusions.
  </div>
- <p><b>The overlooked leads.</b> At glioma risk loci: <b>HEATR3, VTI1A, ZBTB16</b> (barely studied in glioma).
+ <p><b>The little-studied leads.</b> At glioma risk loci: <b>HEATR3, VTI1A, ZBTB16</b> (barely studied in glioma).
  From an independent Mendelian-randomisation study (Thornton 2025): <b>CEP192, FAIM</b>. A recurrently-mutated,
  under-studied medulloblastoma chromatin regulator: <b>ZMYM3</b>. Under-studied structural-driver proteins behind
  recently named tumour types: <b>PLAGL1, PLAGL2, PATZ1</b>.</p>
@@ -688,7 +688,7 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
  structural figures from the project's own analyses of public data (GTEx v11, the Siletti 2023 human whole-brain
  atlas, gnomAD v4.1, the Monarch knowledge graph, FinnGen R12). Full provenance and code are in the project
  repository.</p>
- <p>NeuroUnknown — computational hypotheses only, no discovery claims. Last updated 7 November 2026.</p>
+ <p>NeuroUnknown — computational hypotheses only, no discovery claims. Last updated 26 December 2026.</p>
 </div></footer>
 
 <script>
@@ -845,9 +845,9 @@ section,figure,.card,.lead-box{transition:opacity .6s ease,transform .6s ease}
   // v2.21.1 every part in its own element, so each is translated on its own whatever parts a day has
   var parts=['<b>Checked '+esc(u.checked_local||u.checked)+'</b>',
    '<span>'+(u.queries||0).toLocaleString('en-US')+' PubMed searches run</span>'];
-  if(u.genes_rechecked!=null) parts.push('<span>'+u.genes_rechecked+' flagged or watched genes re-counted</span>');
-  if(u.new_in_our_diseases_24h!=null) parts.push('<span>'+u.new_in_our_diseases_24h.toLocaleString('en-US')+' new records on our 7 diseases in 24 h</span>');
-  parts.push('<span>'+(u.count_changes||[]).length+' gene counts changed, '+(u.unflagged||[]).length+' flags removed</span>');
+  if(u.genes_rechecked!=null) parts.push('<span>'+u.genes_rechecked+' little-studied genes checked for new papers</span>');
+  if(u.new_in_our_diseases_24h!=null) parts.push('<span>'+u.new_in_our_diseases_24h.toLocaleString('en-US')+' new papers in 24 hours on the 7 brain diseases of our gene screen</span>');
+  parts.push('<span>'+(u.count_changes||[]).length+' genes with a new number of papers</span>');
   (u.new_papers||[]).slice(0,8).forEach(function(p){ parts.push('<a href="https://pubmed.ncbi.nlm.nih.gov/'+esc(p.pmid)+'/" target="_blank" rel="noopener">'+((p.topic==='Major journals'||p.topic==='Selected journals')?'<i>New in '+esc(p.journal||'a selected journal')+':</i> ':'<i>'+esc(p.topic)+':</i> ')+esc(p.title)+'</a>'); });
   var h=parts.join('<span class="tk-sep">&#9679;</span>'); run.innerHTML=h+'<span class="tk-sep">&#9679;</span>'+h;
   run.classList.add('go'); run.style.animationDuration=Math.max(30,parts.length*9)+'s';

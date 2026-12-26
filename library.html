@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QUT5M7f/YtWRXiCzPUv3Lad+EpEDm38ecd+Ea1RO2cM=' 'sha256-cJd0x9bMA4NCxAHGINEXJ8o3tHAtO2OpTWQuHbCHE2o=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1NDnvmpnHFrlqfw1YjXgadrs0bS02uHOTNS6Ky3YKXo=' 'sha256-cJd0x9bMA4NCxAHGINEXJ8o3tHAtO2OpTWQuHbCHE2o=' 'sha256-ncgtooppzI/LR7jwjIsdbW2pnDPwsumB0RebNmvJ0pU='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
 <meta name="robots" content="noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="tdm-policy" content="https://omnivalent.github.io/neurounknown/LICENSE.md">
@@ -242,9 +242,9 @@ footer.site{border-top:1px solid var(--line);padding:24px 0 50px;color:var(--mut
   // v2.21.1 every part in its own element, so each is translated on its own whatever parts a day has
   var parts=['<b>Checked '+esc(u.checked_local||u.checked)+'</b>',
    '<span>'+(u.queries||0).toLocaleString('en-US')+' PubMed searches run</span>'];
-  if(u.genes_rechecked!=null) parts.push('<span>'+u.genes_rechecked+' flagged or watched genes re-counted</span>');
-  if(u.new_in_our_diseases_24h!=null) parts.push('<span>'+u.new_in_our_diseases_24h.toLocaleString('en-US')+' new records on our 7 diseases in 24 h</span>');
-  parts.push('<span>'+(u.count_changes||[]).length+' gene counts changed, '+(u.unflagged||[]).length+' flags removed</span>');
+  if(u.genes_rechecked!=null) parts.push('<span>'+u.genes_rechecked+' little-studied genes checked for new papers</span>');
+  if(u.new_in_our_diseases_24h!=null) parts.push('<span>'+u.new_in_our_diseases_24h.toLocaleString('en-US')+' new papers in 24 hours on the 7 brain diseases of our gene screen</span>');
+  parts.push('<span>'+(u.count_changes||[]).length+' genes with a new number of papers</span>');
   (u.new_papers||[]).slice(0,8).forEach(function(p){ parts.push('<a href="https://pubmed.ncbi.nlm.nih.gov/'+esc(p.pmid)+'/" target="_blank" rel="noopener">'+((p.topic==='Major journals'||p.topic==='Selected journals')?'<i>New in '+esc(p.journal||'a selected journal')+':</i> ':'<i>'+esc(p.topic)+':</i> ')+esc(p.title)+'</a>'); });
   var h=parts.join('<span class="tk-sep">&#9679;</span>'); run.innerHTML=h+'<span class="tk-sep">&#9679;</span>'+h;
   run.classList.add('go'); run.style.animationDuration=Math.max(30,parts.length*9)+'s';

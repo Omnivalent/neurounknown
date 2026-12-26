@@ -3,7 +3,7 @@
  --bg:#f5f3ee;--bg-soft:#efece4;--surface:#fffdf8;--panel:#ece8de;--panel2:#e9e8f6;
  --ink:#14161b;--muted:#5c636e;--faint:#8a8f98;--accent:#16192e;--accent2:#3340c4;--line:#dcd6ca;--line-strong:#c4bcac;
  --violet:#6a3fc9;--violet-soft:#ece6fb;--note:#fbf1d6;--note-line:#9a6400;--ok:#e9f3ea;--ok-line:#2f6b3a;
- --low:#2f8a46;--mod:#c98a12;--high:#c4372b;--unknown:#8a8f98;--warn:#9a6400;--amber:#c77700;--signal:#d98a00;
+ --low:#2f8a46;--mod:#c98a12;--high:#c4372b;--unknown:#8a8f98;--warn:#9a6400;--amber:#c77700;--signal:#d98a00;--signal-ink:#8a5700;
  --helix-a:#3340c4;--helix-b:#6a3fc9;--pair-at:#c9cdea;--pair-gc:#ddd2f2;--station:#c77700;--station-ink:#ffffff;
  --hdr-bg:rgba(245,243,238,.86);--shadow:none;
  --serif:"Fraunces","Iowan Old Style","Palatino Linotype",Georgia,serif;
@@ -15,7 +15,7 @@
  --bg:#0b0d11;--bg-soft:#101319;--surface:#13161d;--panel:#191d26;--panel2:#1b1f33;
  --ink:#ebe8e1;--muted:#a0a6af;--faint:#6f7580;--accent:#f1eee7;--accent2:#9aa3ff;--line:#252a35;--line-strong:#363c4a;
  --violet:#b9a2ff;--violet-soft:#211a38;--note:#2a2312;--note-line:#f5b544;--ok:#10241a;--ok-line:#6fd38a;
- --low:#5fd07e;--mod:#f2bd4f;--high:#ff7d6e;--unknown:#8a8f98;--warn:#f5b544;--amber:#f5b544;--signal:#f5b544;
+ --low:#5fd07e;--mod:#f2bd4f;--high:#ff7d6e;--unknown:#8a8f98;--warn:#f5b544;--amber:#f5b544;--signal:#f5b544;--signal-ink:#f5b544;
  --helix-a:#9aa3ff;--helix-b:#b9a2ff;--pair-at:#2a3050;--pair-gc:#33294f;--station:#f5b544;--station-ink:#1a1304;
  --hdr-bg:rgba(11,13,17,.82);--shadow:none;
  color-scheme:dark;
@@ -31,6 +31,9 @@ header.site{position:sticky;top:0;z-index:60;background:var(--hdr-bg);-webkit-ba
 
 .fb-bar{border-bottom:1px solid var(--line);background:var(--bg-soft,var(--panel))}
 .fb-row{display:flex;align-items:center;gap:12px;justify-content:space-between;padding-top:7px;padding-bottom:7px}
+.fb-g{margin-inline-start:auto;margin-inline-end:14px;color:var(--ink);font-weight:600;font-size:13px;white-space:nowrap}
+html[data-layout="phone"] .fb-row .fb-t{display:none}html[data-layout="phone"] .fb-g{margin-inline-start:0}
+html[data-theme] .cltb thead th,html[data-theme] .exhist th{color:var(--muted);background:none}html[data-theme] .cltb tbody th{color:var(--ink);background:none}
 .fb-t{font:500 13px/1.35 var(--sans);color:var(--muted)}
 .fb-btn{font:600 13px/1 var(--sans);color:var(--bg);background:var(--ink);border:0;border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 .fb-x{font:500 13px/1 var(--sans);color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
@@ -54,7 +57,7 @@ header.site details.more summary:after{content:" \25BE";font-size:10px}
 header.site details.more[open] summary,header.site details.more summary[aria-current]{color:var(--ink)}
 header.site .more-menu{position:absolute;right:0;top:calc(100% + 8px);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.12);z-index:80;display:flex;flex-direction:column}
 header.site .more-menu a{padding:8px 12px;border-radius:8px;white-space:nowrap;color:var(--ink);font:500 13.5px/1.2 var(--sans);text-decoration:none}
-header.site .more-menu a[aria-current="page"]{color:var(--signal)}
+header.site .more-menu a[aria-current="page"]{color:var(--signal-ink)}
 header.site .more-menu a:hover{background:var(--bg-soft)}
 
 .lang-sel{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 6px;font:500 12.5px var(--sans);max-width:96px;cursor:pointer}
@@ -70,14 +73,14 @@ html[dir="rtl"] .tk-track,html[dir="rtl"] .brand{direction:ltr}
 .tk-run{display:inline-block;padding-left:14px;color:var(--muted)}
 .tk-run.go{animation:tkscroll 60s linear infinite}
 .ticker:hover .tk-run{animation-play-state:paused}
-.tk-run b{color:var(--ink)}.tk-run a{color:var(--ink)}.tk-run i{font-style:normal;color:var(--signal);font-weight:600}
-.tk-sep{color:var(--signal);margin:0 14px;font-size:8px;vertical-align:middle}
+.tk-run b{color:var(--ink)}.tk-run a{color:var(--ink)}.tk-run i{font-style:normal;color:var(--signal-ink);font-weight:600}
+.tk-sep{color:var(--signal-ink);margin:0 14px;font-size:8px;vertical-align:middle}
 @keyframes tkscroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes tkpulse{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.tk-run.go{animation:none}.ticker .tk-live:before{animation:none}.tk-track{overflow-x:auto}}
 header.site .hdr{display:flex;flex-wrap:nowrap;align-items:center;gap:18px;height:60px;min-height:0;padding-top:0;padding-bottom:0;max-width:1280px}
 header.site .brand{display:inline-flex;align-items:center;gap:9px;font:600 18px/1 var(--serif);color:var(--ink);letter-spacing:-.01em;white-space:nowrap;text-decoration:none}
-header.site .brand span{color:var(--signal);font-style:italic}
+header.site .brand span{color:var(--signal-ink);font-style:italic}
 header.site .brand .mark{width:16px;height:22px;display:inline-block;background:
  linear-gradient(var(--ink),var(--ink)) 3px 0/2px 100% no-repeat,linear-gradient(var(--signal),var(--signal)) 11px 0/2px 100% no-repeat;
  -webkit-mask:repeating-linear-gradient(180deg,#000 0 3px,transparent 3px 5px);mask:repeating-linear-gradient(180deg,#000 0 3px,transparent 3px 5px);transform:skewY(-18deg)}
@@ -108,35 +111,3 @@ html.frame body{max-width:430px;margin:0 auto;min-height:100vh;border-left:1px s
 :root[data-theme="dark"] body:not(.app) .btn:not(.ghost){color:#0b0d11}
 :root[data-theme="dark"] th{color:#0b0d11}
 :root[data-theme="dark"] body:not(.app) .chip{color:#0b0d11}
-/* v2.33 layout fixes; this file loads after the page's own styles, so all languages share them */
-/* the menu must fit in every language: the logo is the Home link, and Self-disorders is reached from the home page */
-html:not([data-layout="phone"]) header.site nav.mainnav{gap:0}
-html:not([data-layout="phone"]) header.site nav.mainnav a{padding:8px 8px;font-size:13px}
-html:not([data-layout="phone"]) header.site nav.mainnav a[data-nav="Self-disorders"]:not([aria-current]){display:none}
-@media(max-width:1239px){html:not([data-layout="phone"]) .layout-seg{display:none}html:not([data-layout="phone"]) header.site .hdr{gap:10px}html:not([data-layout="phone"]) header.site nav.mainnav a{padding:8px 5px;font-size:12.5px}}
-.cat{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
-.view[data-view="atlas"] .vhead{padding:20px 0 14px}
-.view[data-view="atlas"] .vhead h2.title{font-size:clamp(26px,2.6vw,38px);margin:6px 0 8px}
-.view[data-view="atlas"] .vhead .lede{font-size:15px;line-height:1.5;max-width:118ch}
-html[data-layout="phone"] .view[data-view="atlas"] .vhead{padding:16px 0 12px}
-html[data-layout="phone"] .hero-aside{margin-bottom:26px}
-.dxtc label{min-width:0;max-width:100%}
-.dxtc select{min-width:0;max-width:100%;text-overflow:ellipsis}
-.tabbar a{hyphens:manual;overflow-wrap:break-word}
-html[data-layout="phone"] .dxtc,html[data-layout="phone"] .dxth{min-width:0;max-width:100%}
-html[data-layout="phone"] #dxMont{width:100%;max-width:calc(100vw - 72px)}
-.vhead .lede{max-width:80ch}
-header.site .brand{gap:0}header.site .brand .mark{margin-inline-end:10px}
-html[data-layout="phone"] header.site .hdr{gap:4px 10px}
-html[data-layout="phone"] header.site .lang-sel{max-width:84px}
-@media(max-width:640px){.layout-seg{display:none}html[data-layout="phone"] header.site .hdr{gap:4px 6px}html[data-layout="phone"] header.site details.more{margin-left:0}html[data-layout="phone"] header.site details.more summary{padding:8px 4px}}
-html[data-layout="phone"] .view[data-view="atlas"] .vhead .lede{font-size:14px;line-height:1.45}
-.slctl2:not(.strip) .crow{gap:5px}
-.slctl2:not(.strip) .crow .cl{flex:0 0 auto;min-width:58px;letter-spacing:.02em}
-.slctl2:not(.strip) .crow input[type=range]{flex:1 1 30px;min-width:24px}
-.slctl2:not(.strip) .crow .cv{flex:0 0 auto;min-width:0;font-size:11px;letter-spacing:0;white-space:nowrap}
-.fb-g{margin-inline-start:auto;margin-inline-end:14px;color:var(--ink);font-weight:600;font-size:13px;white-space:nowrap}
-html[data-layout="phone"] .fb-row .fb-t{display:none}html[data-layout="phone"] .fb-g{margin-inline-start:0}
-html[data-theme] .cltb thead th,html[data-theme] .exhist th{color:var(--muted);background:none}html[data-theme] .cltb tbody th{color:var(--ink);background:none}
-
-html[lang="en"] .tr-note{display:none}
