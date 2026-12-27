@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { studio, Contact } from './look3d.js?v=49';
 import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=49';
-import { install } from './body3d.js?v=51';   // v4.0 whole body, take-apart mode, inside the organs
+import { install } from './body3d.js?v=52';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
@@ -819,7 +819,7 @@ class Brain {
     r.domElement.tabIndex = 0; r.domElement.setAttribute('role', 'img');
     r.domElement.setAttribute('aria-label', '3D brain. Drag or use the arrow keys to turn it, scroll or + and - to zoom, double-click a structure to zoom in, right-drag or two fingers to move, 0 to reset.');
     r.domElement.addEventListener('keydown', e => {
-      const k = e.key, cam = this.camera, t = c.target; let used = true;
+      const k = e.key, cam = this.camera, t = c.target; let used = true; if (this.game4) return;   // the practice page steers with these keys
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
         const off = cam.position.clone().sub(t), sp = new THREE.Spherical().setFromVector3(off), a = 0.12;
         if (k === 'ArrowLeft') sp.theta -= a; if (k === 'ArrowRight') sp.theta += a;
@@ -1722,7 +1722,8 @@ class Brain {
   }
   tickFly(now) {
     const f = this.flight, k = Math.min(1, (now - f.t0) / f.ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    const t = f.ft.clone().lerp(f.tt, e), u = f.u0.clone().lerp(f.u1, e).normalize(), dist = f.d0 + (f.dist - f.d0) * e;
+    const u = f.u0.clone().lerp(f.u1, e).normalize(); if (f.sph) { const a = new THREE.Spherical().setFromVector3(f.u0), b = new THREE.Spherical().setFromVector3(f.u1); let q = b.theta - a.theta; q -= Math.PI * 2 * Math.round(q / Math.PI / 2); u.setFromSpherical(new THREE.Spherical(1, a.phi + (b.phi - a.phi) * e, a.theta + q * e)); }   // round the body, never through it
+    const t = f.ft.clone().lerp(f.tt, e), dist = f.d0 + (f.dist - f.d0) * e;
     this.controls.target.copy(t); this.camera.position.copy(t).add(u.multiplyScalar(dist)); this.camera.lookAt(t);
     if (k >= 1) this.flight = null;
     this.lastTouch = now;

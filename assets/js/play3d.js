@@ -1,4 +1,4 @@
-// NeuroUnknown 3D viewer, version 4.14: the catheter game. A wire is pushed along the real vessels of the model; at every fork the
+// NeuroUnknown 3D viewer, version 4.17: the catheter game. A wire is pushed along the real vessels of the model; at every fork the
 // player turns the tip and chooses the way. Routes and wrong turns: assets/data/cathgame.json (src/neurounknown/cathgame3d.py).
 import * as THREE from 'three';
 
@@ -16,7 +16,18 @@ export function installPlay(Brain) {
   const cut = (g, a, b) => { const r = [at(g, a)]; g.pts.forEach((p, i) => { if (g.L[i] > a + 0.5 && g.L[i] < b - 0.5) r.push(p); }); r.push(at(g, b)); return r; };
   const wide = (M, U, f) => { M.onBeforeCompile = sh => { sh.uniforms.uR = U; sh.vertexShader = 'uniform float uR;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * (uR * ${f} - 1.0);`); }; return M; };
 
-  P.ensureGame = function () { return this.gameP || (this.gameP = fetch('assets/data/cathgame.json?v=414').then(r => r.json()).then(d => (this.gameD = d)).catch(() => { this.gameP = null; })); };
+  // v4.17 the view belongs to the player: it follows the tip only while the wire moves, and never changes an angle or a zoom that was chosen by hand
+  P.gameHand = function () { const c = this.controls; if (!c || this.hand4) return; this.hand4 = true; let a = null; const pos = () => [...this.camera.position.toArray(), ...c.target.toArray()];
+    c.addEventListener('start', () => { const E = this.game4; if (E) { a = pos(); E.hold = true; } }); c.addEventListener('end', () => { const E = this.game4; if (!E) return; E.hold = false; if (a && pos().some((x, i) => Math.abs(x - a[i]) > 0.5)) E.free = true; a = null; });
+    this.renderer.domElement.addEventListener('wheel', () => { if (this.game4) this.game4.free = true; }, { passive: true }); };
+  P.gameRoom = function () { const E = this.game4; if (E) this.setLimits(E.mid, E.room, 2600); };
+  P.gameFly = function (b, dir, ms) { const E = this.game4, u = this.camera.position.clone().sub(this.controls.target).normalize(); this.flyBox(b, E.free ? u.toArray() : dir, ms); this.gameRoom(); };
+  P.gameView = function (d) { const E = this.game4, c = this.controls; if (!E || !c) return; const q = this.camera.position.clone().sub(c.target), D = { front: [-0.1, 0.05, -1], right: [1, 0.05, -0.05], left: [-1, 0.05, -0.05], back: [0.1, 0.05, 1] }[d]; E.free = true; this.fly(c.target, q.length(), new THREE.Vector3(...D), calm() ? 1 : 800); this.flight.sph = true; };
+  P.gameLook = function (a, b, z) { const E = this.game4, c = this.controls; if (!E || !c) return; const s = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(c.target)); s.theta += a; s.phi = THREE.MathUtils.clamp(s.phi + b, 0.12, Math.PI - 0.12); s.radius = THREE.MathUtils.clamp(s.radius * (z || 1), c.minDistance, c.maxDistance); this.flight = null; this.camera.position.copy(c.target).add(new THREE.Vector3().setFromSpherical(s)); this.camera.lookAt(c.target); E.free = true; this.dirty = true; };
+  P.gameCentre = function () { const E = this.game4; if (!E) return; E.free = false; if (E.box) this.gameFly(E.box[0].clone(), E.box[1], calm() ? 1 : 700); else { E.follow = true; E.settle = true; this.flight = null; } this.dirty = true; };
+  P.gameLayer = function (k) { const E = this.game4; if (!E) return false; const S = E.only.sys, on = !E.lay[k]; E.lay[k] = on; if (k === 'bones') S.bones = on ? 0.17 : 0; else for (const i of ['lung', 'airways', 'oesophagus', 'diaphragm', 'liver', 'stomach', 'spleen', 'pancreas', 'kidney', 'small_bowel', 'large_bowel', 'bladder']) if (on) { if (E.only.ids[i] == null) E.only.ids[i] = /lung|diaphragm|bowel/.test(i) ? 0.16 : 0.3; } else if (E.only.ids[i] === 0.16 || E.only.ids[i] === 0.3) delete E.only.ids[i]; this.apply(); this.dirty = true; return on; };
+
+  P.ensureGame = function () { return this.gameP || (this.gameP = fetch('assets/data/cathgame.json?v=417').then(r => r.json()).then(d => (this.gameD = d)).catch(() => { this.gameP = null; })); };
 
   // way: id of the route; o: {vein, head, acc, want}
   P.gameStart = function (way, o) {
@@ -33,7 +44,8 @@ export function installPlay(Brain) {
       F.forEach((f, i) => { f.at = Math.max(i ? F[i - 1].s1 + 3 : 6, f.s0 - 5); f.done = false; f.tried = {}; });
       const G = new THREE.Group(); this.group.add(G); const U = { value: 1.4 };
       const tip = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), new THREE.MeshBasicMaterial({ color: '#f59e0b', depthTest: false, transparent: true, toneMapped: false })); tip.renderOrder = 14; G.add(tip);
-      const E = this.game4 = { way, o, main: g, F, G, U, tip, ends: W.e, step: -1, s: 0, dir: 0, k: -1, sel: 0, side: null, tr: 1, dye: 0, xray: false, last: 0, opt: null, acc: null, follow: false, keep, only, won: false };
+      const E = this.game4 = { way, o, main: g, F, G, U, tip, ends: W.e, step: -1, s: 0, dir: 0, k: -1, sel: 0, side: null, tr: 1, dye: 0, xray: false, last: 0, opt: null, acc: null, follow: false, keep, only, won: false, free: false, lay: { bones: true, organs: false } };
+      { const b = new THREE.Box3().setFromPoints(g.pts); E.mid = b.getCenter(new THREE.Vector3()); E.room = b.getSize(new THREE.Vector3()).length() * 0.6 + 260; } this.gameHand();
       this.gameWire(g); this.setAutoRotate && this.setAutoRotate(false); this.dirty = true;
       if (o.acc) { const A = this.gameD.acc[o.acc]; E.acc = Object.keys(A).map(id => ({ id, p: V3(A[id]) })); for (let i = 0; i < way.length % 3; i++) E.acc.push(E.acc.shift()); } return E; });
   };
@@ -55,15 +67,15 @@ export function installPlay(Brain) {
   P.gameTurn = function (d) { const E = this.game4; if (!E || !E.opt) return; this.gameSel(E.sel + d); };
 
   // first question: which vessel is punctured
-  P.gameAccess = function () { const E = this.game4, L = E.acc.map((a, i) => ({ id: a.id, p: [a.p] })); E.stage = 'acc'; E.sel = 0; this.gameOpts(L); const b = new THREE.Box3().setFromPoints(E.acc.map(a => a.p)).expandByScalar(E.o.acc === 'wrist' ? 42 : 52); this.flyBox(b, E.o.acc === 'neck' ? [-0.35, 0.02, -1] : [-0.1, 0.05, -1], calm() ? 1 : 900); return L; };
-  P.gameGo = function () { const E = this.game4; E.stage = 'run'; this.gameOpts(null); for (const k in E.keep) { if (E.keep[k] == null) delete E.only.ids[k]; else E.only.ids[k] = E.keep[k]; } if (!E.o.vein) { for (const k of ['deep_leg_veins', 'iliac_veins', 'internal_jugular_vein', 'femoral_nerve']) E.only.ids[k] = 0; Object.assign(E.only.ids, { inferior_vena_cava: 0, brachiocephalic_vein: 0, subclavian_vein: 0 }); } else E.only.ids.common_carotid = 0; this.apply(); E.s = 1; this.gamePlace(); E.follow = true; if (!E.o.acc) { this.flyBox(new THREE.Box3().setFromPoints(E.main.pts).expandByScalar(20), [-0.16, 0.05, -1], calm() ? 1 : 900); E.follow = false; } };
-  P.gameMove = function (d) { const E = this.game4; if (!E || E.stage === 'acc' || E.won) return; E.dir = d; E.last = 0; if (d) { E.follow = true; if (this.flight) this.flight = null; } this.dirty = true; };
+  P.gameAccess = function () { const E = this.game4, L = E.acc.map((a, i) => ({ id: a.id, p: [a.p] })); E.stage = 'acc'; E.sel = 0; this.gameOpts(L); const b = new THREE.Box3().setFromPoints(E.acc.map(a => a.p)).expandByScalar(E.o.acc === 'wrist' ? 42 : 52), v = E.o.acc === 'neck' ? [-0.35, 0.02, -1] : [-0.1, 0.05, -1]; E.box = [b.clone(), v]; this.gameFly(b, v, calm() ? 1 : 900); return L; };
+  P.gameGo = function () { const E = this.game4; E.stage = 'run'; E.box = null; this.gameOpts(null); for (const k in E.keep) { if (E.keep[k] == null) delete E.only.ids[k]; else E.only.ids[k] = E.keep[k]; } if (!E.o.vein) { for (const k of ['deep_leg_veins', 'iliac_veins', 'internal_jugular_vein', 'femoral_nerve']) E.only.ids[k] = 0; Object.assign(E.only.ids, { inferior_vena_cava: 0, brachiocephalic_vein: 0, subclavian_vein: 0 }); } else E.only.ids.common_carotid = 0; this.apply(); E.s = 1; this.gamePlace(); E.follow = true; if (!E.o.acc) { E.box = [new THREE.Box3().setFromPoints(E.main.pts).expandByScalar(20), [-0.16, 0.05, -1]]; this.gameFly(E.box[0].clone(), E.box[1], calm() ? 1 : 900); E.follow = false; } };
+  P.gameMove = function (d) { const E = this.game4; if (!E || E.stage === 'acc' || E.won) return; E.dir = d; E.last = 0; if (d) { E.follow = true; E.box = null; if (this.flight) this.flight = null; } this.dirty = true; };
   P.gameXray = function (on) { const E = this.game4; if (E) { E.xray = !!on; this.dirty = true; } };
   P.gameDye = function () { const E = this.game4; if (E) { E.dye = performance.now() + 4500; this.dirty = true; } };
 
   const say = (T, e) => { if (T.opts.onGame) T.opts.onGame(e); };
   P.gameFork = function (k) { const E = this.game4, f = E.F[k], g = E.main; E.k = k; E.dir = 0; E.stage = 'fork'; const reach = Math.min(g.T, f.s1 + (g.pts[0] && f.s0 > g.T - 60 ? 16 : 30)), L = [{ id: 'on', p: cut(g, f.at, reach) }]; f.b.forEach(b => { const j = Math.max(3, b.L.findIndex(x => x > (f.s0 > g.T - 60 ? 16 : 30))); L.push({ id: b.id, br: b, tried: !!f.tried[b.id], p: [...cut(g, f.at, Math.max(f.at + 0.6, b.s)), ...b.pts.slice(1, (j < 0 ? b.pts.length : j) + 1)] }); });
-    const h = k * 7 + E.way.length * 3; if (!f.ord) { f.ord = L.map((_, i) => i); for (let i = 0; i < h % L.length; i++) f.ord.push(f.ord.shift()); } const Q = f.ord.map(i => L[i]); E.sel = Math.max(0, Q.findIndex(q => !q.tried)); this.gameOpts(Q); const b = new THREE.Box3(); Q.forEach(q => q.p.forEach(p => b.expandByPoint(p))); this.flyBox(b.expandByScalar(f.s0 > g.T - 60 || E.o.head && k >= E.F.length - 2 ? 14 : 30), E.o.head && k >= E.F.length - 1 ? [-0.5, 0.1, -1] : [-0.16, 0.05, -1], calm() ? 1 : 700); E.follow = false; say(this, { t: 'fork', k, L: Q.map(q => ({ id: q.id, tried: q.tried })) }); };
+    const h = k * 7 + E.way.length * 3; if (!f.ord) { f.ord = L.map((_, i) => i); for (let i = 0; i < h % L.length; i++) f.ord.push(f.ord.shift()); } const Q = f.ord.map(i => L[i]); E.sel = Math.max(0, Q.findIndex(q => !q.tried)); this.gameOpts(Q); const b = new THREE.Box3(); Q.forEach(q => q.p.forEach(p => b.expandByPoint(p))); b.expandByScalar(f.s0 > g.T - 60 || E.o.head && k >= E.F.length - 2 ? 14 : 30); E.box = [b.clone(), E.o.head && k >= E.F.length - 1 ? [-0.5, 0.1, -1] : [-0.16, 0.05, -1]]; this.gameFly(b, E.box[1], calm() ? 1 : 700); E.follow = false; say(this, { t: 'fork', k, L: Q.map(q => ({ id: q.id, tried: q.tried })) }); };
   // the chosen way: straight on, or into the wrong vessel
   P.gameTake = function () { const E = this.game4, q = E.opt[E.sel], f = E.F[E.k]; if (q.id === 'on') { f.done = true; this.gameOpts(null); E.stage = 'run'; say(this, { t: 'right', k: E.k }); return; }
     const b = q.br, pts = cut(E.main, 0, Math.max(1.5, b.s)).concat(b.pts.slice(1)), g = { pts, L: arc(pts) }; g.T = g.L[g.L.length - 1]; E.side = b; f.tried[b.id] = 1; this.gameOpts(null); E.stage = 'side'; E.told = false; this.gameWire(g); };
@@ -78,7 +90,9 @@ export function installPlay(Brain) {
         if (E.s >= lim - 0.01 && E.dir > 0) { if (f) this.gameFork(E.F.indexOf(f)); else { E.dir = 0; E.won = true; E.s = E.main.T; say(this, { t: 'goal' }); } } }
       else if (E.stage === 'side') { const g = E.cur, f = E.F[E.k]; E.s = Math.max(f.at, Math.min(g.T, E.s + E.dir * 30 * dt)); this.gamePlace(); if (!E.told && E.s > E.side.s + Math.min(16, E.side.T * 0.6)) { E.told = true; say(this, { t: 'wrong', id: E.side.id, k: E.k }); }
         if (E.s >= g.T) E.dir = 0; if (E.dir < 0 && E.s <= f.at + 0.01) { E.side = null; E.told = false; this.gameWire(E.main); this.gameFork(E.k); } } }
-    if (E.follow && !this.flight && this.controls) { const c = this.controls.target, p = E.tip.position, near = E.main.T - E.s, D = E.o.head && p.y > -140 ? 170 : p.y > -400 && p.y < -180 && near < 230 ? 250 : near < 60 ? 170 : 330, u = cam.position.clone().sub(c), d = u.length(), k = calm() ? 1 : 0.09, nd = d + (D - d) * k * 0.6, mv = p.distanceTo(c);
+    if (E.follow && E.free && !E.hold && !this.flight && this.controls && (E.dir || E.settle)) {   // only the place moves along, angle and zoom stay
+      const c = this.controls.target, p = E.tip.position, v = p.clone().sub(c).multiplyScalar(calm() ? 1 : 0.09); if (v.length() > 0.02) { c.add(v); cam.position.add(v); this.dirty = true; } }
+    if (E.follow && !E.free && !E.hold && !this.flight && this.controls) { const c = this.controls.target, p = E.tip.position, near = E.main.T - E.s, D = E.o.head && p.y > -140 ? 170 : p.y > -400 && p.y < -180 && near < 230 ? 250 : near < 60 ? 170 : 330, u = cam.position.clone().sub(c), d = u.length(), k = calm() ? 1 : 0.09, nd = d + (D - d) * k * 0.6, mv = p.distanceTo(c);
       if (mv > 0.4 || Math.abs(D - d) > 3) { c.lerp(p, k); cam.position.copy(c).addScaledVector(u.normalize(), nd); this.dirty = true; } }
   };
   // letters that would cover each other on the screen are moved apart
