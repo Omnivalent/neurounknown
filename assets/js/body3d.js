@@ -1,8 +1,8 @@
 // NeuroUnknown 3D viewer, version 4.0: the whole body in regions and systems, take-apart mode (every part can be moved aside),
 // and "look inside" modes for the organs. Extends the viewer class of brain3d.js.
 import * as THREE from 'three';
-import { installClinic } from './clinic4.js?v=49';
-import { installPlay } from './play3d.js?v=417';
+import { installClinic } from './clinic4.js?v=53';
+import { installPlay } from './play3d.js?v=418';
 
 const HEART = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const GONE_WM = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };
@@ -382,7 +382,7 @@ export function install(Brain, H) {
     if (this.dive4) return this.dive4.on ? !!this.dive4.on(m) : false;
     if (u.sys === 'own') return false;
     const B = this.bm4; if (!B) return false; let hit = false; for (const c of u.rg) if (B.reg.includes(c)) { hit = true; break; } if (!hit) return false;
-    if (B.only) { const o = B.only.ids[id] !== undefined ? B.only.ids[id] : u.x4 === 'vessels' && s === 'veins' ? 0 : B.only.sys[s]; if (!o || s === 'inner' || u.men || u.grp === 'br' && !this.brainArt4 && !B.only.ids[id]) return false; if (s === 'organs' && !B.only.ids[id]) return false; if ((id === 'superior_vena_cava' && this.org) || id === 'pulmonary_vessels') return false; return !(u.x4 === 'vessels' && /Segmental arteries|liver segment|caudate|^(Right|Left) hepatic artery/.test(u.bn || '')); }
+    if (B.only) { const o = B.only.ids[id] !== undefined ? B.only.ids[id] : u.x4 === 'vessels' && s === 'veins' ? 0 : B.only.sys[s]; if (!o || s === 'inner' || u.men || u.grp === 'br' && !this.brainArt4 && !B.only.ids[id]) return false; if (id === 'hepatic_artery' && B.only.ids[id] === 1 && /^(Right|Left|Common|Proper)/.test(u.bn || '')) return true; if (s === 'organs' && !B.only.ids[id]) return false; if ((id === 'superior_vena_cava' && this.org) || id === 'pulmonary_vessels') return false; return !(u.x4 === 'vessels' && /Segmental arteries|liver segment|caudate|^(Right|Left) hepatic artery/.test(u.bn || '')); }
     if (s === 'meninges' || s === 'inner' || s === 'ventricles' || u.x4 === 'inside') return false;
     if (id === 'heart_valves' || id === 'papillary_muscles' || id === 'conduction_system') return false;                     // seen when the heart is opened
     if (id === 'psoas_major') return !!B.sys.muscles && !this.mus4;

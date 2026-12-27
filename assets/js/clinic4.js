@@ -124,6 +124,8 @@ export function installClinic(Brain, H) {
   const show = (m, o) => { m.visible = o > 0; m.material.opacity = o; m.material.transparent = o < 1; m.material.depthWrite = o >= 0.99; m.renderOrder = o < 1 ? (/skin/.test(m.userData.id) ? 6 : 5) : 1; m.material.needsUpdate = true; };
   P.setSkin = function (o) { this.dirty = true; if (this.clin4) for (const m of this.clin4.children) if (/skin/.test(m.userData.id)) show(m, m.userData.id === (this.clinScene && this.clinScene.skin || 'skin') ? o : 0);
     /* under a solid skin the bones that reach beyond its cut edge are hidden */ const I = this.clinScene && this.clinScene.skin && this.bm4 && this.bm4.only && this.bm4.only.ids; if (I && this.apply) { for (const k of Object.keys(I)) I[k] = o >= 0.99 ? 0 : 1; if (this.clin4) for (const m of this.clin4.children) { const c = this.clinScene.clin[m.userData.id]; if (c && !/skin/.test(m.userData.id)) show(m, o >= 0.99 ? 0 : c); } this.apply(); } };
+  P.gameScene = k => MAPS[k];   // v4.18: the practice page shows the same surroundings
+  P.gameClin = function (c) { return this.ensureClin4().then(() => { if (this.clin4) for (const m of this.clin4.children) show(m, /skin/.test(m.userData.id) ? 0 : c[m.userData.id] || 0); }); };
   P.startMap = function (opt, key) {
     const S = MAPS[opt.sc], had = this.dive4; if (had) { this.endDive(); this.dive4 = null; } const sys = Object.assign({ bones: 2, organs: 2, arteries: 0, veins: 0, nerves: S.sys.nerves ? 2 : 0 }, S.load), same = this.clinScene === S && this.bm4; this.clinScene = S;
     const jobs = [this.setBody({ reg: S.reg, sys, only: { ids: Object.assign({}, S.ids, opt.ids), sys: S.sys } }, true), this.ensureClin4()]; if (S.load && S.load.inside) jobs.push(this.ensureInside());
