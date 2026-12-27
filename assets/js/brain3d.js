@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { studio, Contact } from './look3d.js?v=49';
 import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=49';
-import { install } from './body3d.js?v=49';   // v4.0 whole body, take-apart mode, inside the organs
+import { install } from './body3d.js?v=50';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
@@ -848,7 +848,7 @@ class Brain {
       c.autoRotate = this.idleOK && !this.holdRotate && now - this.lastTouch > 5000 && !document.hidden;
       c.update(dt);
       const pOn = !!this.pfx && Object.values(this.pfx).some(P => P.tgt > 0 || P.obj.visible);
-      const busy = this.dirty || c.autoRotate || this.flows || this.arc || this.tweening || this.assembling || this.flight || this.nodeGroup || this.netTw || this.eeg || this.moving4 || this.cath4;
+      const busy = this.dirty || c.autoRotate || this.flows || this.arc || this.tweening || this.assembling || this.flight || this.nodeGroup || this.netTw || this.eeg || this.moving4 || this.cath4 || this.game4;
       const vis = o => o && o.visible !== false, anyVis = a => !!a && a.some(x => x.visible);
       // the whole body seen from far away: pulse and flow are too small to see there, so an untouched picture is not redrawn
       const far = !!this.bm4 && !this.dive4 && !this.arc && !(this.focus && Object.keys(this.focus).length) && this.camera.position.distanceTo(c.target) > 800;
@@ -885,6 +885,7 @@ class Brain {
       if (this.tweening) this.tickTween(now);
       if (this.moving4) this.tickTake(dt);
       if (this.condOn) { const ms = this.condAt != null ? this.condAt : this.beatOK === false ? -1 : (now * 0.17) % 800; COND_U.uT.value = this.condNow = ms; this.dirty = true; if (this.onCond4) this.onCond4(ms); }   // milliseconds since the sinus node fired, six times slowed down
+      if (this.game4) this.tickGame(now);
       if (this.cath4) this.tickCath(now); if (this.need4) this.tickNeedle(now);
       if (this.assembling) this.tickAssemble(now);
       if (this.flight) this.tickFly(now);
@@ -904,7 +905,7 @@ class Brain {
         this.shadow.visible = dy > 0; this.shadow.material.opacity = 0.6 * THREE.MathUtils.clamp(dy / dd * 1.6, 0, 1) * (this.shadowOn === false ? 0 : 1); }
       const cold = this.warmUp(), J = this.tickJoin(now, cold.length); for (const m of cold) m.visible = false;
       if (J) { for (const m of J.of) m.visible = false; for (const m of J.on) m.visible = true; }
-      r.render(s, this.camera); this.tickContact(now, cold.length); for (const m of cold) m.visible = true;
+      if (this.game4 && this.game4.xray) this.renderXray(r, s); else { r.render(s, this.camera); this.tickContact(now, cold.length); } for (const m of cold) m.visible = true;
       if (J) { for (const m of J.of) m.visible = true; for (const m of J.on) m.visible = false; }
     };
     loop(); if (!this.bodyFirst) await this.warmed();

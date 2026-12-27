@@ -1,0 +1,100 @@
+// NeuroUnknown 3D viewer, version 4.14: the catheter game. A wire is pushed along the real vessels of the model; at every fork the
+// player turns the tip and chooses the way. Routes and wrong turns: assets/data/cathgame.json (src/neurounknown/cathgame3d.py).
+import * as THREE from 'three';
+
+const V3 = a => new THREE.Vector3(a[0], a[2], -a[1]);
+export const PCOL = ['#0ea5e9', '#f59e0b', '#a855f7', '#22c55e', '#ef4444'];
+const DYE = /artery|arteries|aorta|carotid|coronary|trunk|branch|vein|vena|vessels/i;
+
+export function installPlay(Brain) {
+  const P = Brain.prototype, calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const free = o => o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) { if (q.material.map) q.material.map.dispose(); q.material.dispose(); } });
+  const badge = (t, col, on) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.beginPath(); x.arc(64, 64, 54, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = on ? 14 : 7; x.strokeStyle = '#fff'; x.stroke(); if (on) { x.beginPath(); x.arc(64, 64, 61, 0, 7); x.lineWidth = 5; x.strokeStyle = '#0b1220'; x.stroke(); }
+    x.fillStyle = '#0b1220'; x.font = '800 64px system-ui,Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 64, 69); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; return m; };
+  const arc = pts => { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + pts[i].distanceTo(pts[i - 1])); return L; };
+  const at = (g, s) => { const L = g.L; let i = 1; while (i < L.length - 1 && L[i] < s) i++; return g.pts[i - 1].clone().lerp(g.pts[i], Math.max(0, Math.min(1, (s - L[i - 1]) / Math.max(0.01, L[i] - L[i - 1])))); };
+  const cut = (g, a, b) => { const r = [at(g, a)]; g.pts.forEach((p, i) => { if (g.L[i] > a + 0.5 && g.L[i] < b - 0.5) r.push(p); }); r.push(at(g, b)); return r; };
+  const wide = (M, U, f) => { M.onBeforeCompile = sh => { sh.uniforms.uR = U; sh.vertexShader = 'uniform float uR;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * (uR * ${f} - 1.0);`); }; return M; };
+
+  P.ensureGame = function () { return this.gameP || (this.gameP = fetch('assets/data/cathgame.json?v=414').then(r => r.json()).then(d => (this.gameD = d)).catch(() => { this.gameP = null; })); };
+
+  // way: id of the route; o: {vein, head, acc, want}
+  P.gameStart = function (way, o) {
+    this.gameEnd(); const key = this.gameKey = {}; this.clinKey = 'game'; if (this.endClinic) this.endClinic(); this.dive4 && this.setDive(null);
+    const ids = { heart: 0.42, great_vessels: 0.2, vagal_trunks: 0, pulmonary_vessels: 0.16 };
+    if (o.vein) Object.assign(ids, { inferior_vena_cava: 0.55, iliac_veins: 0.6, deep_leg_veins: 0.5, internal_jugular_vein: 0.6, brachiocephalic_vein: 0.6, subclavian_vein: 0.6, hepatic_veins: 0.5, azygos_veins: 0.6, superior_vena_cava: 0, great_vessels: 0.36, pulmonary_vessels: 0.2 });
+    if (o.head) Object.assign(ids, { skull: 0.1, mandible: 0.08, teeth: 0.08, ica: 1, ica_cervical: 0.8, mca_m1: 1, mca_m2: 1, mca_m3: 0.7, aca_a1: 1, aca_a2: 1, acom: 1, pca_p1: 1, pca_p2: 1, basilar: 1 });
+    const acc = { groin: ['femoral_artery', 'external_iliac_artery', 'deep_leg_veins', 'iliac_veins', 'femoral_nerve'], wrist: ['radial_artery', 'ulnar_artery'], neck: ['internal_jugular_vein', 'common_carotid'] }[o.acc] || [], keep = {}; for (const k of acc) { keep[k] = ids[k]; ids[k] = 1; }
+    const only = { ids, sys: { bones: 0.17, arteries: o.vein ? 0 : 0.5 } }, both = acc.length > 0;
+    this.clinScene = null;
+    return Promise.all([this.ensureGame(), this.setBody({ reg: 'htal', sys: { bones: 2, organs: 2, arteries: !o.vein || both ? 2 : 0, veins: o.vein || both ? 2 : 0, nerves: o.acc === 'groin' ? 2 : 0 }, only }, true)]).then(() => {
+      if (this.disposed || this.gameKey !== key || !this.gameD) return null; const W = this.gameD.way[way], pts = W.p.map(V3), g = { pts, L: arc(pts) }; g.T = g.L[g.L.length - 1];
+      const F = []; for (const f of W.f) { const q = f.p.map(V3), b = { id: f.id, s: f.s, pts: q, L: arc(q) }; b.T = b.L[b.L.length - 1]; const l = F[F.length - 1]; if (l && f.s - l.s0 < 16) { l.b.push(b); l.s1 = f.s; } else F.push({ s0: f.s, s1: f.s, b: [b] }); }
+      F.forEach((f, i) => { f.at = Math.max(i ? F[i - 1].s1 + 3 : 6, f.s0 - 5); f.done = false; f.tried = {}; });
+      const G = new THREE.Group(); this.group.add(G); const U = { value: 1.4 };
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), new THREE.MeshBasicMaterial({ color: '#f59e0b', depthTest: false, transparent: true, toneMapped: false })); tip.renderOrder = 14; G.add(tip);
+      const E = this.game4 = { way, o, main: g, F, G, U, tip, ends: W.e, step: -1, s: 0, dir: 0, k: -1, sel: 0, side: null, tr: 1, dye: 0, xray: false, last: 0, opt: null, acc: null, follow: false, keep, only, won: false };
+      this.gameWire(g); this.setAutoRotate && this.setAutoRotate(false); this.dirty = true;
+      if (o.acc) { const A = this.gameD.acc[o.acc]; E.acc = Object.keys(A).map(id => ({ id, p: V3(A[id]) })); for (let i = 0; i < way.length % 3; i++) E.acc.push(E.acc.shift()); } return E; });
+  };
+  P.gameEnd = function () { const E = this.game4; this.gameKey = null; if (!E) return; this.gameOpts(null); this.group.remove(E.G); free(E.G); this.game4 = null; this.dirty = true; };
+
+  P.gameWire = function (g) {
+    const E = this.game4; if (E.w) { E.G.remove(E.w); free(E.w); } const n = Math.min(900, Math.max(40, Math.round(g.T / 2))), c = new THREE.CatmullRomCurve3(g.pts, false, 'centripetal'), t = new THREE.TubeGeometry(c, n, 1, 8, false), w = E.w = new THREE.Group();
+    const halo = new THREE.Mesh(t, wide(new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true, opacity: 0.85, toneMapped: false, side: THREE.BackSide }), E.U, '1.8')), m = new THREE.Mesh(t, wide(new THREE.MeshBasicMaterial({ color: '#0b1220', depthTest: false, transparent: true, toneMapped: false }), E.U, '1.0')); halo.renderOrder = 12; m.renderOrder = 13; halo.name = 'halo'; w.add(halo, m); E.G.add(w); E.cur = g; E.t = t; E.n = n; this.gamePlace();
+  };
+  P.gamePlace = function () { const E = this.game4; E.t.setDrawRange(0, Math.max(1, Math.round(E.s / E.cur.T * E.n)) * 48); E.tip.position.copy(at(E.cur, E.s)); this.dirty = true; };
+
+  // the choices at a fork: short coloured tubes with a letter; list: [{n, p: points}]
+  P.gameOpts = function (L) {
+    const E = this.game4; if (!E) return; if (E.og) { E.G.remove(E.og); free(E.og); E.og = null; } E.opt = L; this.dirty = true; if (!L) return; const G = E.og = new THREE.Group();
+    L.forEach((q, i) => { const g = new THREE.Group(), on = i === E.sel, col = q.tried ? '#94a3b8' : PCOL[i];
+      if (q.p.length > 1) { const t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q.p, false, 'centripetal'), 40, 1, 10, false), m = new THREE.Mesh(t, wide(new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: on ? 0.95 : 0.55, depthTest: false, toneMapped: false }), E.U, on ? '2.6' : '1.5')); m.renderOrder = on ? 11 : 10; g.add(m); }
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: badge('ABCDE'[i], col, on), depthTest: false, transparent: true, toneMapped: false })); s.position.copy(q.p[q.p.length - 1]); s.renderOrder = 15; s.userData.big = on; g.add(s); G.add(g); q.at = s.position; }); E.G.add(G); };
+  P.gameSel = function (i) { const E = this.game4; if (!E || !E.opt) return; E.sel = (i + E.opt.length) % E.opt.length; this.gameOpts(E.opt); };
+  P.gameTurn = function (d) { const E = this.game4; if (!E || !E.opt) return; this.gameSel(E.sel + d); };
+
+  // first question: which vessel is punctured
+  P.gameAccess = function () { const E = this.game4, L = E.acc.map((a, i) => ({ id: a.id, p: [a.p] })); E.stage = 'acc'; E.sel = 0; this.gameOpts(L); const b = new THREE.Box3().setFromPoints(E.acc.map(a => a.p)).expandByScalar(E.o.acc === 'wrist' ? 42 : 52); this.flyBox(b, E.o.acc === 'neck' ? [-0.35, 0.02, -1] : [-0.1, 0.05, -1], calm() ? 1 : 900); return L; };
+  P.gameGo = function () { const E = this.game4; E.stage = 'run'; this.gameOpts(null); for (const k in E.keep) { if (E.keep[k] == null) delete E.only.ids[k]; else E.only.ids[k] = E.keep[k]; } if (!E.o.vein) { for (const k of ['deep_leg_veins', 'iliac_veins', 'internal_jugular_vein', 'femoral_nerve']) E.only.ids[k] = 0; Object.assign(E.only.ids, { inferior_vena_cava: 0, brachiocephalic_vein: 0, subclavian_vein: 0 }); } else E.only.ids.common_carotid = 0; this.apply(); E.s = 1; this.gamePlace(); E.follow = true; if (!E.o.acc) { this.flyBox(new THREE.Box3().setFromPoints(E.main.pts).expandByScalar(20), [-0.16, 0.05, -1], calm() ? 1 : 900); E.follow = false; } };
+  P.gameMove = function (d) { const E = this.game4; if (!E || E.stage === 'acc' || E.won) return; E.dir = d; E.last = 0; if (d) { E.follow = true; if (this.flight) this.flight = null; } this.dirty = true; };
+  P.gameXray = function (on) { const E = this.game4; if (E) { E.xray = !!on; this.dirty = true; } };
+  P.gameDye = function () { const E = this.game4; if (E) { E.dye = performance.now() + 4500; this.dirty = true; } };
+
+  const say = (T, e) => { if (T.opts.onGame) T.opts.onGame(e); };
+  P.gameFork = function (k) { const E = this.game4, f = E.F[k], g = E.main; E.k = k; E.dir = 0; E.stage = 'fork'; const reach = Math.min(g.T, f.s1 + (g.pts[0] && f.s0 > g.T - 60 ? 16 : 30)), L = [{ id: 'on', p: cut(g, f.at, reach) }]; f.b.forEach(b => { const j = Math.max(3, b.L.findIndex(x => x > (f.s0 > g.T - 60 ? 16 : 30))); L.push({ id: b.id, br: b, tried: !!f.tried[b.id], p: [...cut(g, f.at, Math.max(f.at + 0.6, b.s)), ...b.pts.slice(1, (j < 0 ? b.pts.length : j) + 1)] }); });
+    const h = k * 7 + E.way.length * 3; if (!f.ord) { f.ord = L.map((_, i) => i); for (let i = 0; i < h % L.length; i++) f.ord.push(f.ord.shift()); } const Q = f.ord.map(i => L[i]); E.sel = Math.max(0, Q.findIndex(q => !q.tried)); this.gameOpts(Q); const b = new THREE.Box3(); Q.forEach(q => q.p.forEach(p => b.expandByPoint(p))); this.flyBox(b.expandByScalar(f.s0 > g.T - 60 || E.o.head && k >= E.F.length - 2 ? 14 : 30), E.o.head && k >= E.F.length - 1 ? [-0.5, 0.1, -1] : [-0.16, 0.05, -1], calm() ? 1 : 700); E.follow = false; say(this, { t: 'fork', k, L: Q.map(q => ({ id: q.id, tried: q.tried })) }); };
+  // the chosen way: straight on, or into the wrong vessel
+  P.gameTake = function () { const E = this.game4, q = E.opt[E.sel], f = E.F[E.k]; if (q.id === 'on') { f.done = true; this.gameOpts(null); E.stage = 'run'; say(this, { t: 'right', k: E.k }); return; }
+    const b = q.br, pts = cut(E.main, 0, Math.max(1.5, b.s)).concat(b.pts.slice(1)), g = { pts, L: arc(pts) }; g.T = g.L[g.L.length - 1]; E.side = b; f.tried[b.id] = 1; this.gameOpts(null); E.stage = 'side'; E.told = false; this.gameWire(g); };
+
+  P.tickGame = function (now) {
+    const E = this.game4, cam = this.camera, px = 2 * cam.position.distanceTo(E.tip.position) * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / Math.max(1, this.el.clientHeight); E.U.value = Math.max(0.35, 1.3 * px); E.tip.scale.setScalar(Math.max(0.8, 4.6 * px)); if (E.og) E.og.traverse(s => { if (s.isSprite) { const r = (s.userData.big ? 40 : 31) * px; s.scale.set(r, r, 1); } }); if (E.opt) this.gameApart();
+    if (E.xray && E.dye) { this.dirty = true; if (now > E.dye) { E.dye = 0; say(this, { t: 'dye0' }); } }
+    if (E.dir) { const dt = (E.last ? Math.min(0.06, (now - E.last) / 1000) : 0.016) * (E.fast || 1); E.last = now; this.dirty = true;
+      if (E.dir > 0 && E.stage === 'fork') this.gameTake();
+      if (E.stage === 'run') { const f = E.F.find(q => !q.done), lim = f ? f.at : E.main.T, lo = E.k >= 0 ? E.F[E.k].at : 1, v = Math.max(26, Math.min(110, (lim - lo) / 2.1)); E.s = Math.max(lo, Math.min(lim, E.s + E.dir * v * dt)); this.gamePlace();
+        const st = E.ends.findIndex(e => E.s < e - 1); const n = st < 0 ? E.ends.length - 1 : st; if (n !== E.step) { E.step = n; say(this, { t: 'step', i: n }); }
+        if (E.s >= lim - 0.01 && E.dir > 0) { if (f) this.gameFork(E.F.indexOf(f)); else { E.dir = 0; E.won = true; E.s = E.main.T; say(this, { t: 'goal' }); } } }
+      else if (E.stage === 'side') { const g = E.cur, f = E.F[E.k]; E.s = Math.max(f.at, Math.min(g.T, E.s + E.dir * 30 * dt)); this.gamePlace(); if (!E.told && E.s > E.side.s + Math.min(16, E.side.T * 0.6)) { E.told = true; say(this, { t: 'wrong', id: E.side.id, k: E.k }); }
+        if (E.s >= g.T) E.dir = 0; if (E.dir < 0 && E.s <= f.at + 0.01) { E.side = null; E.told = false; this.gameWire(E.main); this.gameFork(E.k); } } }
+    if (E.follow && !this.flight && this.controls) { const c = this.controls.target, p = E.tip.position, near = E.main.T - E.s, D = E.o.head && p.y > -140 ? 170 : p.y > -400 && p.y < -180 && near < 230 ? 250 : near < 60 ? 170 : 330, u = cam.position.clone().sub(c), d = u.length(), k = calm() ? 1 : 0.09, nd = d + (D - d) * k * 0.6, mv = p.distanceTo(c);
+      if (mv > 0.4 || Math.abs(D - d) > 3) { c.lerp(p, k); cam.position.copy(c).addScaledVector(u.normalize(), nd); this.dirty = true; } }
+  };
+  // letters that would cover each other on the screen are moved apart
+  P.gameSpots = function () { const W = this.el.clientWidth, H = this.el.clientHeight; return this.game4.opt.map(q => { const v = q.at.clone().applyMatrix4(this.group.matrixWorld).project(this.camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }); };
+  P.gameApart = function () { const E = this.game4, A0 = this.gameSpots(), B = A0.map(p => p.slice()); for (let n = 0; n < 6; n++) for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { let dx = B[j][0] - B[i][0], dy = B[j][1] - B[i][1], d = Math.hypot(dx, dy); if (d >= 38) continue; if (d < 0.5) { dx = 1; dy = 0.3; d = 1.04; } const m = (38 - d) / 2 / d; B[i][0] -= dx * m; B[i][1] -= dy * m; B[j][0] += dx * m; B[j][1] += dy * m; }
+    E.spot = B; E.og.children.forEach((g, i) => { const s = g.children[g.children.length - 1], r = s.userData.big ? 40 : 31; s.center.set(0.5 - (B[i][0] - A0[i][0]) / r, 0.5 + (B[i][1] - A0[i][1]) / r); }); };
+  // a click on one of the letters
+  P.gameHit = function (x, y) { const E = this.game4; if (!E || !E.opt) return -1; let b = -1, bd = 30; (E.spot || this.gameSpots()).forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = i; } }); return b; };
+
+  // ---------------------------------------------------------------- X-ray view: every surface weakens the ray, more where it is seen edge on
+  const XM = {}; const xmat = (n, k, dye) => XM[n] || (XM[n] = new THREE.ShaderMaterial({ uniforms: { uK: { value: k }, uC: { value: new THREE.Vector3() }, uA: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, toneMapped: false,
+    vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 p = viewMatrix * w; vP = p.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * p; }',
+    fragmentShader: `uniform float uK, uA; uniform vec3 uC; varying vec3 vN; varying vec3 vP; varying vec3 vW; void main(){ float c = abs(dot(normalize(vN), normalize(vP))); float k = uK / max(c, 0.16); ${dye ? 'k *= uA * (1.0 - smoothstep(50.0, 110.0, distance(vW, uC)));' : ''} gl_FragColor = vec4(vec3(exp(-k)), 1.0); }` }));
+  P.renderXray = function (r, s) {
+    const E = this.game4, bone = xmat('bone', 0.085), soft = xmat('soft', 0.045), dye = xmat('dye', 0.17, true), on = E.dye > 0, back = [], bg = s.background, hid = []; dye.uniforms.uC.value.copy(E.tip.position); const left = (E.dye - performance.now()) / 1000; bone.uniforms.uK.value = on ? 0.03 : 0.085; soft.uniforms.uK.value = on ? 0.02 : 0.045; dye.uniforms.uA.value = on ? Math.max(0, Math.min(1, left * 0.9, (4.5 - left) * 3)) : 0;
+    for (const m of this.meshes) { if (!m.visible) continue; const u = m.userData, ves = u.art || u.vein || u.spine === 'vein' || u.spine === 'artery' || /great_vessels|pulmonary_vessels/.test(u.id) || u.id === 'heart' && DYE.test(u.bn || ''), k = ves ? (on ? dye : null) : /^(heart|liver|diaphragm)$/.test(u.id) ? soft : u.skull === 'bone' || u.skull === 'tooth' || u.spine === 'bone' ? bone : null; if (!k) { m.visible = false; hid.push(m); } else { back.push([m, m.material]); m.material = k; } }
+    const sh = this.shadow && this.shadow.visible; if (sh) this.shadow.visible = false; E.w.traverse(q => { if (q.name === 'halo') q.visible = false; }); s.background = new THREE.Color('#e9edf0'); r.render(s, this.camera); s.background = bg; E.w.traverse(q => { q.visible = true; }); if (sh) this.shadow.visible = true; for (const [m, a] of back) m.material = a; for (const m of hid) m.visible = true;
+  };
+}

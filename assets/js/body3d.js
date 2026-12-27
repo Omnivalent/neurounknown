@@ -2,6 +2,7 @@
 // and "look inside" modes for the organs. Extends the viewer class of brain3d.js.
 import * as THREE from 'three';
 import { installClinic } from './clinic4.js?v=49';
+import { installPlay } from './play3d.js?v=414';
 
 const HEART = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const GONE_WM = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };
@@ -429,5 +430,5 @@ export function install(Brain, H) {
     set('art_body', clear && S.arteries && !this.bm4.only && /t/.test(this.bm4.reg) && /l/.test(this.bm4.reg) && /a/.test(this.bm4.reg)); set('art_main', clear && !this.bm4.only && S.arteries && this.bm4.reg.includes('h') && !S.brain); set('art_br', false); set('vein', clear && S.veins && this.bm4.reg.includes('h') && S.bones < 2); set('csf', false); set('csf_spinal', false);
     set('hblue', dv && dv.spec.flow); set('hred', dv && dv.spec.flow);
   };
-  installClinic(Brain, H);
+  installClinic(Brain, H); installPlay(Brain);
 }
