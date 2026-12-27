@@ -183,8 +183,19 @@
   function note() {
     if (lang === 'en' || document.getElementById('i18nNote')) return;
     var n = document.createElement('div'); n.id = 'i18nNote'; n.className = 'i18n-note';
-    n.textContent = 'Translated with AI from the English reference version; not yet reviewed by native-speaker clinicians. Gene symbols, protein names, database disease labels and paper titles stay as published.';
+    var s = document.createElement('span'); n.appendChild(s);
+    s.textContent = 'Translated with AI from the English reference version; not yet reviewed by native-speaker clinicians. Gene symbols, protein names, database disease labels and paper titles stay as published.';
     var m = document.querySelector('main') || document.body; m.insertBefore(n, m.firstChild);
+  }
+  /* phone: long introductions and the translation note show two or three lines first, so that the page itself is on the first screen */
+  function fold() {
+    [].forEach.call(document.querySelectorAll('.vhead .lede, .i18n-note'), function (e) {
+      if (e.classList.contains('fold')) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'foldmore'; b.textContent = 'Read more';
+      b.addEventListener('click', function () { e.classList.remove('fold'); e.classList.add('unfold'); b.remove(); e.tabIndex = -1; e.focus({ preventScroll: true }); });
+      if (e.classList.contains('unfold')) return;
+      e.classList.add('fold'); if (e.id === 'i18nNote') e.appendChild(b); else e.insertAdjacentElement('afterend', b);
+    });
   }
   function selector() {
     var tools = document.querySelector('header.site .hdr-tools');
@@ -202,8 +213,8 @@
   function show() { root.classList.remove('i18n-wait'); }
   function start() {
     selector();
-    if (lang === 'en') { show(); return; }
-    note();
+    if (lang === 'en') { fold(); show(); return; }
+    note(); fold();
     var x = new XMLHttpRequest();
     x.open('GET', 'assets/i18n/' + lang + '.json');
     x.onload = function () {
