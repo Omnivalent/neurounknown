@@ -1,8 +1,8 @@
 // NeuroUnknown 3D viewer, version 4.0: the whole body in regions and systems, take-apart mode (every part can be moved aside),
 // and "look inside" modes for the organs. Extends the viewer class of brain3d.js.
 import * as THREE from 'three';
-import { installClinic } from './clinic4.js?v=53';
-import { installPlay } from './play3d.js?v=418';
+import { installClinic } from './clinic4.js?v=54';
+import { installPlay } from './play3d.js?v=419';
 
 const HEART = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const GONE_WM = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };

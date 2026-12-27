@@ -1,5 +1,5 @@
-// NeuroUnknown practice page, version 4.18: the catheter game, find the point, and steps in order. English texts are the keys of the
-// page dictionary (i18n/ui.json). The 3D model is the one of Tests & Procedures (moved here while the page is open).
+// NeuroUnknown practice page, version 4.19: the catheter game with decision steps, find the point, and steps in order. English texts are the keys of the
+// page dictionary (i18n/ui.json); the decision steps come translated from assets/data/arena*.json (src/neurounknown/arena_q.py). The 3D model is the one of Tests & Procedures (moved here while the page is open).
 (function () {
   'use strict';
   var N = window.NUPL, A = N.A, DX = N.DX, esc = N.esc, $ = function (i) { return document.getElementById(i); }, KEY = 'nu-play1';
@@ -151,13 +151,48 @@
 
   // ---------------------------------------------------------------- the catheter game
   function start(m) {
-    stop(); stage(true); S.m = m; S.way = []; S.wrong = []; S.t = 0; S.dye = 0; S.fb = null; S.L = null; S.end = false; S.step = -1; S.k = -1; S.at = -1; S.xrm = S.xr && !m.tube;
+    stop(); stage(true); S.m = m; S.way = []; S.wrong = []; S.t = 0; S.dye = 0; S.fb = null; S.L = null; S.end = S.done = false; S.miss = 0; S.ph = 0; S.Q = null; S.ask = 'q'; S.step = -1; S.k = -1; S.at = -1; S.xrm = S.xr && !m.tube;
     side('<div class="plhd"><a class="chip" href="#/play">All missions</a></div><h3>' + m.n + '</h3><p>' + m.d + '</p><p class="b3msg2">Loading…</p>'); ctl('');
     ready(function (b) { b.setEEG(null); b.playArc(null); b.setFocus({}); if (b.cut) b.setCut(false); DX.clOn = true; DX.clKey = null; b.opts.onGame = ev;
-      b.gameStart(m.way, { vein: m.vein, head: m.head, acc: m.acc, tube: m.tube, sc: m.sc }).then(function (E) { if (!E || S.m !== m) return; if (m.acc) { S.L = b.gameAccess().map(function (q) { return { id: q.id }; }); S.ask = 'acc'; } else { S.ask = null; b.gameGo(); if (S.xrm) { b.gameXray(true); $('plStage').classList.add('xray'); } } S.t0 = performance.now(); S.tick = setInterval(hud, 1000); look(); draw(); buttons(); hud(); if (m.pr) press(); }); });
+      Promise.all([b.gameStart(m.way, { vein: m.vein, head: m.head, acc: m.acc, tube: m.tube, sc: m.sc }), arena()]).then(function (r) { if (!r[0] || S.m !== m) return; S.tick = setInterval(hud, 1000); if (m.acc) b.gameAccess(true); else b.gameCentre(); look(); hud(); phase(0, way); if (m.pr) press(); }); });
+  }
+  // after the preparation: where to go in, then the way itself
+  function way() {
+    var m = S.m, b = b3(); S.ph = 1; S.fb = null; if (m.acc) { S.L = b.gameAccess().map(function (q) { return { id: q.id }; }); S.ask = 'acc'; } else { S.ask = null; b.gameGo(); if (S.xrm) { b.gameXray(true); $('plStage').classList.add('xray'); } }
+    buttons(); draw(); hud(); if (!phone()) return; $('plStage').scrollIntoView({ block: 'start' });
+  }
+  function phone() { return document.documentElement.getAttribute('data-layout') === 'phone'; }
+
+  // ---------------------------------------------------------------- decision steps: before, at the goal, complication, afterwards
+  var AR = null, PH = ['Preparation', 'The way', 'At the goal', 'If something goes wrong', 'Afterwards'];
+  function arena() { var L = document.documentElement.getAttribute('data-page-lang') || 'en'; return AR ? Promise.resolve(AR) : fetch('assets/data/arena' + (L === 'en' ? '' : '.' + L) + '.json?v=419').then(function (r) { return r.json(); }).then(function (d) { return (AR = d); }).catch(function () { return null; }); }
+  function phs(m) { var a = AR && AR.m[m.id]; return [0, 1, 2, 3, 4].filter(function (i) { return i === 1 || a && a[i ? i - 1 : 0].length; }); }
+  // one group of questions after the other; then: what follows
+  function phase(i, then) {
+    var a = AR && AR.m[S.m.id], L = a ? a[i ? i - 1 : 0] : [], n = 0; S.ph = i;
+    (function next() { if (n >= L.length) { S.Q = null; S.ask = null; return then(); } var id = L[n++], q = AR.q[id], o = [0, 1, 2]; for (var k = 2; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = o[k]; o[k] = o[j]; o[j] = t; } S.ask = 'q'; S.fb = null; S.L = null; S.Q = { id: id, q: q, o: o, no: [], ok: false, next: next, i: n, n: L.length }; ctl(''); draw(); top0(); })();
+  }
+  function top0() { var e = $('plSide'), h = e.querySelector('.plsit'); e.scrollTop = 0; if (h) { h.focus({ preventScroll: true }); if (phone() && !S.full) $('plStage').scrollIntoView({ block: 'start' }); } }
+  function decide(k) {
+    var Q = S.Q; if (!Q || Q.ok || Q.no.indexOf(k) >= 0) return; if (k) { Q.no.push(k); S.miss++; hud(); draw(); var y = document.querySelector('[data-qa]:not([disabled])'); if (y) y.focus({ preventScroll: true }); return; }
+    Q.ok = true; if (S.ph === 2 && Q.i === Q.n) { var b = b3(), D = ACT[S.m.id]; Q.act = !!(D && b && b.gameAct && b.gameAct.apply(b, D)); } draw(); var x = $('plNx'); if (x) { x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  // what appears on the model after the right decision at the goal: kind, radius in mm, from and to (mm before the end of the way)
+  var ACT = { 'coronary-wrist': ['stent', 1.7, 18, 0], 'coronary-groin': ['stent', 1.7, 18, 0], 'leg-artery': ['stent', 3.2, 60, 5], 'liver-shunt': ['stent', 4.2, 62, 6], 'aortic-valve': ['valve', 11, 20, 0], 'aortic-stent': ['stent', 8.5, 104, 25], stroke: ['clot', 1.3, 44], 'basilar-stroke': ['clot', 1.5, 44], aneurysm: ['coil', 2.6, 0], 'bleeding-ulcer': ['coil', 2, 0, 12], 'vena-cava-filter': ['filter', 9.5, 0, 34] };
+  function src(L) { return L.map(function (x) { return '<a class="chip" href="https://pubmed.ncbi.nlm.nih.gov/' + x + '/" target="_blank" rel="noopener">Study in PubMed</a>'; }).join(' '); }
+  function qhtml() {
+    var Q = S.Q, h = '<p class="plsit" tabindex="-1">' + esc(Q.q.q) + '</p><div class="plops plqa">' + Q.o.map(function (k, j) { var no = Q.no.indexOf(k) >= 0, ok = Q.ok && !k; return '<button type="button" data-qa="' + k + '" class="' + (no ? 'no' : ok ? 'yes' : '') + '"' + (no || Q.ok ? ' disabled' : '') + '><i aria-hidden="true">' + (no ? '✕' : ok ? '✓' : 'ABC'[j]) + '</i><span>' + esc(Q.q.o[k]) + '</span></button>'; }).join('') + '</div>';
+    if (Q.ok) h += '<div class="plfb ok" role="status"><b>Right.</b><p>' + esc(Q.q.e) + '</p>' + (Q.act ? '<p class="plsm">The device on the model is simplified.</p>' : '') + '<p class="plsrc">' + src(Q.q.s) + '</p></div><p><button type="button" class="plnx" id="plNx">Continue</button></p>';
+    else if (Q.no.length) h += '<div class="plfb bad" role="status"><b>Not the best choice.</b> <span>Think again and choose another answer.</span></div>';
+    return h;
+  }
+  function bar() { var L = phs(S.m); return '<ol class="plph" aria-label="Steps of the mission">' + L.map(function (i) { return '<li class="' + (S.done || i < S.ph ? 'done' : i === S.ph ? 'now' : '') + '"' + (i === S.ph && !S.done ? ' aria-current="step"' : '') + '>' + PH[i] + '</li>'; }).join('') + '</ol>'; }
+  function review() { var a = AR && AR.m[S.m.id]; if (!a) return ''; return '<details class="plrev"><summary>Read all decisions again</summary>' + [].concat.apply([], a).map(function (k) { var q = AR.q[k]; return '<div><p>' + esc(q.q) + '</p><b>' + esc(q.o[0]) + '</b><p>' + esc(q.e) + '</p></div>'; }).join('') + '</details>'; }
+  function finish() {
+    var m = S.m, n = S.wrong.length + S.miss, k = n === 0 ? 3 : n <= 3 ? 2 : 1, id = m.id + (S.xrm ? '+x' : ''); S.done = true; S.ph = 5; S.fb = null; S.k3 = k; if (!(best[id] >= k)) { best[id] = k; save(); } draw(); var e = document.querySelector('.plwin'); $('plSide').scrollTop = 0; if (e) e.focus({ preventScroll: true });
   }
   function ready(f) { var n = 0; (function w() { var b = b3(); if (b && b.meshes && b.meshes.length && b.gameStart) return f(b); if (n++ < 400) setTimeout(w, 150); })(); }
-  function hud() { var m = S.m; if (!m) return; if (!S.end && S.ask !== 'acc') S.t += 1; $('plHud').innerHTML = '<span><small>Time</small><b class="notranslate">' + clock(S.t) + '</b></span><span><small>Wrong turns</small><b>' + S.wrong.length + '</b></span>' + (S.xrm ? '<span><small>Dye given</small><b>' + S.dye + '</b></span>' : ''); }
+  function hud() { var m = S.m; if (!m) return; if (!S.end && !S.ask) S.t += 1; $('plHud').innerHTML = '<span><small>Time</small><b class="notranslate">' + clock(S.t) + '</b></span><span><small>Mistakes</small><b>' + (S.wrong.length + S.miss) + '</b></span>' + (S.xrm ? '<span><small>Dye given</small><b>' + S.dye + '</b></span>' : ''); }
   function look() {   // buttons on the picture: turn, zoom, back to the wire, layers, full screen
     var B = function (k, t, l, p) { return '<button type="button" data-lk="' + k + '"' + (l ? ' aria-label="' + l + '" title="' + l + '"' : '') + (p == null ? '' : ' aria-pressed="' + p + '"') + '>' + t + '</button>'; }, b = b3(), E = b && b.game4; if (!E) return;
     $('plLook').innerHTML = '<div role="group" aria-label="Turn the model">' + B('front', 'Front') + B('right', 'Right') + B('back', 'Behind') + B('left', 'Left') + '</div><div role="group" aria-label="Zoom">' + B('in', '<span aria-hidden="true">+</span>', 'Zoom in') + B('out', '<span aria-hidden="true">−</span>', 'Zoom out') + B('tip', 'To the wire') + '</div><div role="group" aria-label="Show">' + B('bones', 'Bones', '', E.lay.bones) + B('organs', 'Organs', '', E.lay.organs) + B('full', S.full ? 'Close' : 'Full screen', '', !!S.full) + '</div>';
@@ -175,8 +210,8 @@
     [].forEach.call(document.querySelectorAll('[data-mv]'), function (x) { var d = +x.dataset.mv; x.addEventListener('pointerdown', function (e) { e.preventDefault(); if (x.setPointerCapture) try { x.setPointerCapture(e.pointerId); } catch (_) {} press1(d); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { x.addEventListener(n, function () { hold(0); }); }); x.addEventListener('contextmenu', function (e) { e.preventDefault(); }); x.addEventListener('click', function (e) { if (e.detail === 0) nudge(d); }); });
     var y = $('plDye'); if (y) y.addEventListener('click', dye);
   }
-  function dye() { var b = b3(); if (!b || !S.m || S.end || S.ask === 'acc') return; S.dye++; b.gameDye(); hud(); }
-  function press1(d) { if (S.ask === 'acc') { if (d > 0) answer(); return; } hold(d); }
+  function dye() { var b = b3(); if (!b || !S.m || S.end || S.ask) return; S.dye++; b.gameDye(); hud(); }
+  function press1(d) { if (S.ask === 'q') return; if (S.ask === 'acc') { if (d > 0) answer(); return; } hold(d); }
   function nudge(d) { var a = S.ask === 'acc'; press1(d); clearTimeout(S.nt); if (!a) S.nt = setTimeout(function () { hold(0); }, 900); }   // a key press or a screen reader click: a short push
   function hold(d) { var b = b3(); if (b && b.game4) b.gameMove(d); }
   function turn(d) { var b = b3(); if (b && b.game4 && b.game4.opt) { b.gameTurn(d); mark(); } }
@@ -188,20 +223,23 @@
     if (e.t === 'fork') { S.L = e.L; S.k = e.k; if (S.fb && S.fb[0] === 0) S.fb = null; draw(); }
     if (e.t === 'right') { S.L = null; S.at = e.k; S.fb = [1, m.on[e.k]]; draw(); }
     if (e.t === 'wrong') { S.L = null; S.wrong.push(e.id); S.fb = [0, e.id]; draw(); hud(); }
-    if (e.t === 'goal') { S.end = true; S.L = null; clearInterval(S.tick); var n = S.wrong.length, k = n === 0 ? 3 : n <= 2 ? 2 : 1, id = m.id + (S.xrm ? '+x' : ''); S.k3 = k; if (!(best[id] >= k)) { best[id] = k; save(); } if (b3()) { b3().gameXray(false); $('plStage').classList.remove('xray'); } draw(); ctl(''); }
+    if (e.t === 'goal') { S.end = true; S.L = null; clearInterval(S.tick); S.fb = null; hold(0); if (b3()) { b3().gameXray(false); $('plStage').classList.remove('xray'); } ctl(''); phase(2, function () { phase(3, function () { phase(4, finish); }); }); }
   }
   function nm(id) { return id === 'on' ? S.m.on[S.k] : W[id][0]; }
   function draw() {
-    var m = S.m, h = '<div class="plhd"><a class="chip" href="#/play">All missions</a><button type="button" class="chip" id="plRe">Start again</button></div><h3>' + m.n + '</h3><p class="plgo"><small>Goal</small> <b>' + m.to + '</b></p>';
-    if (S.end) { var o = [].concat.apply([], GR.map(function (g) { return M.filter(function (y) { return y.g === g[0]; }); })), i = o.indexOf(m), nx = o[(i + 1) % o.length], u = S.wrong.filter(function (x, j) { return S.wrong.indexOf(x) === j; });
-      h += '<div class="plwin">' + stars(S.k3) + '<b>You reached the goal.</b><p>' + (S.wrong.length ? m.tube ? 'Look again at the parts you entered by mistake:' : 'Look again at the vessels you took by mistake:' : 'No wrong turn on the whole way.') + '</p>' + (u.length ? '<div class="slist">' + u.map(function (x) { return '<a class="chip" href="#/atlas/' + W[x][2] + '">' + W[x][0] + '</a>'; }).join('') + '</div>' : '') + '<p><a class="chip on" href="#/play/' + nx.id + '">Next mission</a> ' + (m.pg ? '<a class="chip" href="#/diagnostics/' + m.pg + '">About this procedure</a>' : m.src.map(function (x) { return '<a class="chip" href="https://pubmed.ncbi.nlm.nih.gov/' + x + '/" target="_blank" rel="noopener">Study in PubMed</a>'; }).join(' ')) + '</p></div>'; }
+    var m = S.m, h = '<div class="plhd"><a class="chip" href="#/play">All missions</a><button type="button" class="chip" id="plRe">Start again</button></div><h3>' + m.n + '</h3><p class="plgo"><small>Goal</small> <b>' + m.to + '</b></p>' + bar();
+    if (S.ask === 'q' && S.Q) { side(h + qhtml() + prs(m)); wire(m); [].forEach.call(document.querySelectorAll('[data-qa]'), function (x) { x.addEventListener('click', function () { decide(+x.dataset.qa); }); }); var nx = $('plNx'); if (nx) nx.addEventListener('click', function () { S.Q.next(); }); return; }
+    if (S.done) { var o = [].concat.apply([], GR.map(function (g) { return M.filter(function (y) { return y.g === g[0]; }); })), i = o.indexOf(m), nx = o[(i + 1) % o.length], u = S.wrong.filter(function (x, j) { return S.wrong.indexOf(x) === j; });
+      h += '<div class="plwin" tabindex="-1">' + stars(S.k3) + '<b>Mission complete.</b><p>' + (S.miss ? 'Wrong answers: ' + S.miss : 'Every decision was right the first time.') + '</p><p>' + (S.wrong.length ? m.tube ? 'Look again at the parts you entered by mistake:' : 'Look again at the vessels you took by mistake:' : 'No wrong turn on the whole way.') + '</p>' + (u.length ? '<div class="slist">' + u.map(function (x) { return '<a class="chip" href="#/atlas/' + W[x][2] + '">' + W[x][0] + '</a>'; }).join('') + '</div>' : '') + '<p><a class="chip on" href="#/play/' + nx.id + '">Next mission</a> ' + (m.pg ? '<a class="chip" href="#/diagnostics/' + m.pg + '">About this procedure</a>' : src(m.src)) + '</p>' + review() + '</div>'; }
     else if (S.L) { var acc = S.ask === 'acc'; h += '<p class="plq"><b>' + (acc ? 'Where do you go in?' : 'Which way now?') + '</b> <span>' + (S.xrm && !acc ? 'Give dye to see the vessels, then choose a letter.' : m.tube ? 'Choose a letter, then push.' : 'Choose a vessel, then push.') + '</span></p><div class="plops">' + S.L.map(function (q, j) { return '<button type="button" data-op="' + j + '" class="' + (q.tried ? 'no' : '') + '"><i style="background:' + (q.tried ? '#94a3b8' : ['#0ea5e9', '#f59e0b', '#a855f7', '#22c55e', '#ef4444'][j]) + '">' + 'ABCDE'[j] + '</i><span>' + (S.xrm && !acc && !q.tried ? 'Way ' + 'ABCDE'[j] : nm(q.id)) + '</span></button>'; }).join('') + '</div>'; }
     else if (!S.fb || S.fb[0]) h += '<p class="plq">' + (m.tube ? 'Hold “Push” to move the tube forward.' : 'Hold “Push” to move the wire forward.') + '</p>';
     if (S.fb && !S.end) h += S.fb[0] ? '<div class="plfb ok"><b>Right.</b> <span>' + S.fb[1] + '</span></div>' : '<div class="plfb bad"><b>' + (m.tube ? 'Wrong way:' : 'Wrong vessel:') + '</b> <b>' + W[S.fb[1]][0] + '</b><p>' + W[S.fb[1]][1] + '</p>' + (S.ask === 'acc' ? '' : '<p><b>Pull back to the fork and turn the tip.</b></p>') + '</div>';
-    if (m.pr && S.ask !== 'acc') h += '<div class="plpr"><small>Pressure at the tip (simulated curve)</small><canvas id="plPr" role="img" aria-label="Pressure at the tip (simulated curve)"></canvas><p id="plPt"></p></div>';
+    h += prs(m);
     h += '<ol class="plway">' + m.st.map(function (x, i) { return '<li class="' + (S.end || i < S.step ? 'done' : i === S.step ? 'now' : '') + '"' + (i === S.step && !S.end ? ' aria-current="step"' : '') + '>' + (S.end || i <= S.step || !S.xrm ? x : '…') + '</li>'; }).join('') + '</ol>';
-    side(h); var r = $('plRe'); if (r) r.addEventListener('click', function () { start(m); }); [].forEach.call(document.querySelectorAll('[data-op]'), function (x) { x.addEventListener('click', function () { var b = b3(); if (b && b.game4) { b.gameSel(+x.dataset.op); mark(); } }); }); mark();
+    side(h); wire(m); [].forEach.call(document.querySelectorAll('[data-op]'), function (x) { x.addEventListener('click', function () { var b = b3(); if (b && b.game4) { b.gameSel(+x.dataset.op); mark(); } }); }); mark();
   }
+  function wire(m) { var r = $('plRe'); if (r) r.addEventListener('click', function () { start(m); }); }
+  function prs(m) { return m.pr && (S.ph === 1 && S.ask !== 'acc' || S.ph === 2) ? '<div class="plpr"><small>Pressure at the tip (simulated curve)</small><canvas id="plPr" role="img" aria-label="Pressure at the tip (simulated curve)"></canvas><p id="plPt"></p></div>' : ''; }
   // pressure at the tip of the catheter: typical shapes in mmHg
   function press() {
     var g = function (a, c, w) { var q = (a - c) / w; return Math.exp(-q * q); }, t0 = performance.now(), wave = { ra: function (t) { return 4 + 2.4 * g(t, .1, .06) + 1.8 * g(t, .5, .08) - 1.2 * g(t, .32, .06); }, rv: function (t) { return 4 + 21 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - .16) / .38)))), .6) + 1.5 * g(t, .1, .05); }, pa: function (t) { return 9 + 15 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - .2) / .42)))), .8) + 3.2 * g(t, .64, .06) + 3 * (t < .2 ? 0 : Math.exp(-(t - .2) * 3)); }, we: function (t) { return 8 + 2 * g(t, .26, .07) + 2.6 * g(t, .68, .09) - 1 * g(t, .46, .07); } };
@@ -237,10 +275,10 @@
 
   // ---------------------------------------------------------------- page
   function go(h) { S.tab = h[1] === 'points' ? 'points' : h[1] === 'steps' ? 'steps' : 'cath'; tabs(); var m = M.filter(function (x) { return x.id === h[1]; })[0]; if (m) return start(m); if (h[1] === 'points' && h[2] && PT.some(function (q) { return q.join('-') === h[2]; })) return points.apply(null, h[2].split('-')); if (h[1] === 'steps' && h[2] && ST.some(function (t) { return t.id === h[2]; })) return order(h[2]); home(); }
-  window.NUplay = { go: go, leave: function () { full(false); stop(); }, full: full, pick: ppick, M: M, W: W, S: S };
+  window.NUplay = { decide: decide, go: go, leave: function () { full(false); stop(); }, full: full, pick: ppick, M: M, W: W, S: S };
   var host = $('dxBrain'), dn = null; host.addEventListener('pointerdown', function (e) { dn = [e.clientX, e.clientY]; }); host.addEventListener('pointerup', function (e) { if (!dn || !DX.play || !S.m || S.end) return; if (Math.abs(e.clientX - dn[0]) + Math.abs(e.clientY - dn[1]) > 8) return; var r = host.getBoundingClientRect(), b = b3(), i = b && b.game4 ? b.gameHit(e.clientX - r.left, e.clientY - r.top) : -1; if (i >= 0) { b.gameSel(i); mark(); } });
   var K = { ArrowLeft: 0, ArrowRight: 0, ArrowUp: 1, ArrowDown: -1 };
-  document.addEventListener('keydown', function (e) { if (!DX.play || !S.m || S.end || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName)) return; if (e.key === 'Escape' && S.full) return full(false); var b = b3(), z = e.key === '+' || e.key === '=' ? .85 : e.key === '-' || e.key === '_' ? 1.18 : 0; if (b && b.game4 && (z || e.shiftKey && e.key in K)) { e.preventDefault(); if (z) b.gameLook(0, 0, z); else b.gameLook(e.key === 'ArrowLeft' ? -.14 : e.key === 'ArrowRight' ? .14 : 0, e.key === 'ArrowUp' ? -.12 : e.key === 'ArrowDown' ? .12 : 0); return; } if (!(e.key in K)) return; e.preventDefault(); if (e.key === 'ArrowLeft') turn(-1); else if (e.key === 'ArrowRight') turn(1); else if (!e.repeat) press1(K[e.key]); });
+  document.addEventListener('keydown', function (e) { if (!DX.play || !S.m || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName)) return; if (e.key === 'Escape' && S.full) return full(false); var b = b3(), z = e.key === '+' || e.key === '=' ? .85 : e.key === '-' || e.key === '_' ? 1.18 : 0; if (b && b.game4 && (z || e.shiftKey && e.key in K)) { e.preventDefault(); if (z) b.gameLook(0, 0, z); else b.gameLook(e.key === 'ArrowLeft' ? -.14 : e.key === 'ArrowRight' ? .14 : 0, e.key === 'ArrowUp' ? -.12 : e.key === 'ArrowDown' ? .12 : 0); return; } if (!(e.key in K) || S.end || S.ask === 'q') return; e.preventDefault(); if (e.key === 'ArrowLeft') turn(-1); else if (e.key === 'ArrowRight') turn(1); else if (!e.repeat) press1(K[e.key]); });
   document.addEventListener('keyup', function (e) { if (DX.play && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) hold(0); });
   window.addEventListener('blur', function () { hold(0); });
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && S.full) full(false); });
