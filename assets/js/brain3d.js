@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { studio, Contact } from './look3d.js?v=49';
 import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=49';
-import { install } from './body3d.js?v=50';   // v4.0 whole body, take-apart mode, inside the organs
+import { install } from './body3d.js?v=51';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
@@ -465,9 +465,11 @@ const ORGAN_MAT = {
   bladder: ['#d3a093', 0.7, 0.14, 'gut'], ureter: ['#e2b9a4', 0.6, 0.08, 'wall'], semves: ['#cf9a86', 0.6, 0.16, 'lob'], defer: ['#e6d3bd', 0.6, 0.06, 'wall'],
   lens: ['#f1e6c4', 1, 0, ''], vitreous: ['#cfe3ea', 1, 0, ''], retina: ['#d98a5e', 0.6, 0.03, ''], choroid: ['#7d2f25', 0.5, 0.06, ''], ciliary: ['#5a3427', 0.5, 0.06, ''], diaphragm: ['#a4483c', 0.45, 0.2, 'sheet'],
   valve: ['#e6cfae', 0.7, 0.06, 'wall'], papil: ['#a84a3e', 0.7, 0.14, 'myo'], cord: ['#efe4cf', 0.6, 0.02, ''], cond: ['#e8b21c', 0.5, 0.02, ''], bile: ['#4c8c3c', 0.8, 0.06, ''],
+  uterus: ['#c98379', 0.7, 0.12, 'myo'], cervix: ['#dba79c', 0.75, 0.05, 'wall'], tube: ['#d99a90', 0.7, 0.08, 'wall'], ovary: ['#e8d3c4', 0.6, 0.05, ''], mamma: ['#e0ab80', 0.4, 0.1, 'lob'], nerve: ['#eed58a', 0.5, 0.04, 'wall'], fat: ['#ecc873', 0.45, 0.12, 'lob'], nipple: ['#c98a7c', 0.4, 0.1, ''], fbone: ['#d9c49c', 0.25, 0.1, ''],
+  liga: ['#f4f0e8', 0.55, 0.05, 'wall'], menis: ['#f0e4d2', 0.6, 0.04, ''], hyal: ['#a9cfe0', 0.85, 0.02, ''],
   cortex: ['#a5564b', 0.6, 0.14, 'liver'], column: ['#b5705f', 0.6, 0.14, 'liver'], pyramid: ['#7d2f36', 0.6, 0.16, 'liver'], papilla: ['#d8a08c', 0.6, 0.1, ''], pelvis: ['#ead9ae', 0.6, 0.08, 'wall'] };
 // v4.0 cut parts: the inside of a wall that is closed on both sides is drawn as a flat cut face
-const CAP = { value: 0 }, CAPPED = { myo: '0.36, 0.085, 0.065', atrium: '0.42, 0.13, 0.10', papil: '0.36, 0.085, 0.065', cortex: '0.40, 0.12, 0.09', column: '0.46, 0.17, 0.13', pyramid: '0.22, 0.035, 0.045', papilla: '0.66, 0.34, 0.26', pancreas: '0.72, 0.42, 0.24', valve: '0.75, 0.55, 0.36', lens: '0.86, 0.78, 0.56', retina: '0.66, 0.30, 0.15', choroid: '0.22, 0.035, 0.025', ciliary: '0.13, 0.05, 0.03' };
+const CAP = { value: 0 }, CAPPED = { liga: '0.80, 0.74, 0.60', menis: '0.70, 0.69, 0.62', hyal: '0.56, 0.72, 0.80', fat: '0.86, 0.66, 0.30', uterus: '0.55, 0.24, 0.20', cervix: '0.68, 0.38, 0.33', bladder: '0.62, 0.33, 0.27', largeb: '0.58, 0.30, 0.22', fbone: '0.72, 0.60, 0.44', myo: '0.36, 0.085, 0.065', atrium: '0.42, 0.13, 0.10', papil: '0.36, 0.085, 0.065', cortex: '0.40, 0.12, 0.09', column: '0.46, 0.17, 0.13', pyramid: '0.22, 0.035, 0.045', papilla: '0.66, 0.34, 0.26', pancreas: '0.72, 0.42, 0.24', valve: '0.75, 0.55, 0.36', lens: '0.86, 0.78, 0.56', retina: '0.66, 0.30, 0.15', choroid: '0.22, 0.035, 0.025', ciliary: '0.13, 0.05, 0.03' };
 const HEARTY = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const COND_U = { uT: { value: -1 } };   // milliseconds since the sinus node fired, slowed down
 const HEART_BEAT = { uBeat: { value: 0 } };
@@ -484,9 +486,11 @@ function longAxis(g) {
   return a;
 }
 // v4.0 muscles of the trunk and limbs: fibres run along the long axis of the muscle, white tendons at the ends
+// every muscle a slightly different red, as in a real dissection, so that neighbours can be told apart
+const muscleCol = n => { let h = 7; for (const c of n || '') h = (h * 31 + c.charCodeAt(0)) % 997; const a = h / 997, b = (h * 7 % 997) / 997; return '#' + new THREE.Color('#8e3029').offsetHSL((a - 0.75) * 0.012, (b - 0.6) * 0.1, (a * 0.4 + b * 0.6 - 0.5) * 0.08).getHexString(); };
 function muscleMaterial(me, g) {
-  const mat = tissueMaterial(new Phys({ color: '#8e3029', roughness: 0.5, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.34, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1, vertexColors: true, side: THREE.DoubleSide }),
-    { relief: 0.1, scale: 0.8, pattern: 'limb', organ: true, axis: longAxis(g) }); mat.userData.col = '#8e3029'; return mat;
+  const col = muscleCol(me.bn), mat = tissueMaterial(new Phys({ color: col, roughness: 0.5, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.34, sheen: 0.35, sheenColor: new THREE.Color('#ffb4a4'), transparent: true, opacity: 1, vertexColors: true, side: THREE.DoubleSide }),
+    { relief: 0.1, scale: 0.8, pattern: 'limb', organ: true, axis: longAxis(g) }); mat.userData.col = col; return mat;
 }
 function spineMaterial(me) {
   const k = me.kind;

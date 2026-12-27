@@ -15,9 +15,27 @@ const oneL = f => m => m.userData.side === 'L' && f(m);
 const wall = m => m.userData.id === 'heart' && (m.userData.mat === 'myo' || m.userData.mat === 'atrium');
 const cor = m => m.userData.id === 'heart' && (m.userData.mat === 'cor' || m.userData.mat === 'cvein');
 const arch = any('aortic_arch');
+const J = m => m.userData.x4 === 'joints';
 const SEG = ['#8d6e97', '#c77f5c', '#d9a55b', '#7f9c6a', '#5f93a8', '#6f7fb8', '#a9667c', '#b9b06a'];
 const LIV = 'hepatic_artery + portal_vein + hepatic_veins + bile_ducts + liver|Gallbladder';
 export const DIVES = {
+  // v4.15 one real knee with its own bones, outlined on MRI
+  knee: { need: 1, joints: 1, modes: {
+    joint: { pad: -10, view: [0.55, 0.12, -1], tags: ['Patellar ligament', 'Kneecap (patella)', 'Medial collateral ligament', 'Medial meniscus', 'Cartilage of the femur', 'Iliotibial tract', 'Fat pad below the kneecap'], rules: [[J, 1]] },
+    ligaments: { pad: -6, view: [0.4, 0.15, -1], tags: ['Anterior cruciate ligament', 'Posterior cruciate ligament', 'Medial collateral ligament', 'Lateral collateral ligament', 'Patellar ligament'], rules: [[any('cruciate_ligaments + collateral_ligaments + patellar_ligament'), 1], [any('menisci'), 0.5], [any('k_femur + k_tibia + k_fibula + k_patella'), 0.2]] },
+    menisci: { pad: 14, view: [0.1, 1, -0.55], box: 'menisci + k_tibia', tags: ['Medial meniscus', 'Lateral meniscus', 'Anterior cruciate ligament', 'Posterior cruciate ligament', 'Cartilage of the tibia, inner side', 'Cartilage of the tibia, outer side'], rules: [[any('menisci + cruciate_ligaments + collateral_ligaments + k_tibia + k_fibula + knee_cartilage|tibia'), 1]] },
+    cartilage: { pad: -10, view: [0.45, 0.1, -1], tags: ['Cartilage of the femur', 'Cartilage of the tibia, inner side', 'Cartilage of the tibia, outer side', 'Cartilage of the patella'], rules: [[any('knee_cartilage'), 1], [any('menisci'), 0.45], [any('k_femur + k_tibia + k_fibula + k_patella'), 0.2]] },
+    half: { pad: -10, cut: 'side', view: [1, 0.06, -0.12], tags: ['Kneecap (patella)', 'Patellar ligament', 'Fat pad below the kneecap', 'Cartilage of the femur', 'Posterior cruciate ligament', 'Thigh bone (femur)', 'Shin bone (tibia)'], rules: [[J, 1, null, 1]] },
+    back: { pad: -10, view: [-0.25, 0.12, 1], tags: ['Popliteal artery', 'Popliteal vein', 'Tibial nerve', 'Common fibular nerve', 'Tendon of biceps femoris', 'Tendon of semitendinosus'], rules: [[J, 1]] } } },
+  // v4.15 a woman's pelvis, complete and in its true size (the model itself is a man)
+  uterus: { need: 1, female: 1, modes: {
+    whole: { view: [0.35, 0.45, -1], tags: ['Fundus of the uterus', 'Ovary', 'Ampulla of the uterine tube', 'Urinary bladder', 'Sigmoid colon'], rules: [[any('f_iliac_veins'), 0], [any('f_large_bowel|^Sig'), 0.3], [any('uterus + uterine_tubes + ovary + f_bladder + f_large_bowel + f_ureter'), 1], [any('f_hip_bone + f_sacrum'), 0.35]] },
+    half: { cut: 'side', view: [1, 0.08, -0.12], tags: ['Fundus of the uterus', 'Cervix', 'Urinary bladder', 'Rectum', 'Sacrum'], rules: [[any('f_iliac_veins + f_ureter'), 0], [any('uterus + f_bladder + f_large_bowel + f_hip_bone + f_sacrum'), 1, null, 1], [any('uterine_tubes + ovary'), 1, null, 1]] },
+    parts: { box: 'uterus + uterine_tubes + ovary', view: [0.1, 0.35, -1], tags: ['Fundus of the uterus', 'Body of the uterus', 'Isthmus of the uterus', 'Cervix', 'Isthmus of the uterine tube', 'Ampulla of the uterine tube', 'Infundibulum of the uterine tube', 'Fimbriae of the uterine tube', 'Ovary'], rules: [[any('uterus + uterine_tubes + ovary'), 1]] },
+    blood: { view: [0.2, 0.4, -1], tags: ['Uterine artery', 'Uterine vein', 'Internal iliac vein', 'Common iliac vein', 'Ureter'], rules: [[any('f_iliac_veins + f_ureter'), 1], [any('uterus + uterine_tubes + ovary'), 0.45], [any('f_sacrum + f_hip_bone'), 0.14]] } } },
+  breast_gland: { need: 1, female: 1, chest: 1, modes: {
+    whole: { view: [-0.45, 0.15, -1], tags: ['Lobes of the breast gland', 'Nipple (deep part)', ['Pectoralis major', 'muscles_chest|^Pectoralis major']], rules: [[any('breast_gland'), 1], [oneL(any('muscles_chest|^Pectoralis major')), 1], [any('ribs + sternum + clavicle + costal_cartilages'), 1]] },
+    ducts: { view: [-0.7, 0.1, -1], tags: ['Milk ducts', 'Nipple (deep part)', 'Lobes of the breast gland'], rules: [[any('breast_gland|^Lobes'), 0.18], [any('breast_gland'), 1], [any('ribs + sternum + costal_cartilages'), 0.25]] } } },
   heart: { need: 1, modes: {
     whole: [[wall, 1], [cor, 1], [any('great_vessels'), 1], [arch, 1]],
     half: { cut: 'heart', tags: [['Right atrium', '@ra'], ['Left atrium', '@la'], ['Right ventricle', '@rv'], ['Left ventricle', '@lv'], ['Tricuspid valve', '@tv'], ['Mitral valve', '@mv'], 'Interventricular septum'], rules: [[wall, 1, null, 1], [any('heart_valves + papillary_muscles'), 1, null, 1], [cor, 1, null, 1], [any('great_vessels'), 1, null, 1]] },
@@ -74,6 +92,7 @@ export function install(Brain, H) {
   // ---------------------------------------------------------------- which system and which regions a mesh belongs to
   P.classify = function (m) {
     const u = m.userData, id = u.id, inf = this.info[id] || {}, l = inf.lobe || '';
+    if (u.x4 === 'joints' || u.x4 === 'female') { u.sys = 'own'; u.rg = 't'; return; }
     let s; if (u.x4 === 'fill') { u.sys = 'fill'; u.rg = 'h'; return; }
     if (u.x4 === 'glands' || u.skull === 'gland') s = 'glands'; else if (u.soft) s = 'muscles'; else if (u.men) s = 'meninges'; else if (u.vein) s = 'veins';
     else if (u.skull) s = u.skull === 'nerve' ? 'nerves' : u.skull === 'bone' || u.skull === 'tooth' ? 'bones' : u.skull === 'muscle' ? (/^m_(lat|med|sup|inf|levator_palp)/.test(id) || id === 'm_stapedius' ? 'eyes' : 'muscles') : u.skull === 'cartilage' ? 'bones' : 'eyes';
@@ -118,6 +137,7 @@ export function install(Brain, H) {
     const blue = me.kind === 'vein' ? !/pulmonary/.test(me.id) : /pulmonary/.test(me.id);
     const m = me.kind === 'vein' ? H.veinMaterial({ id: me.id, kind: 'vein_sup' }) : H.arteryMaterial(); m.userData.col = me.id === 'portal_vein' ? '#6d4fa8' : blue ? '#3f63b0' : '#b3262e'; m.color.set(m.userData.col); return m; });
   P.ensureGlands = loader('gld4', 'glands', 'gld4', me => H.organMaterial(me));
+  P.ensureJoints = loader('jnt4', 'joints', 'jnt4', me => H.organMaterial(me)); P.ensureFemale = loader('fem4', 'female', 'fem4', me => H.organMaterial(me));
   P.ensureInside = loader('ins4', 'inside', 'ins4', me => H.organMaterial(me));
   // v4.1 the inside of the lobes and the cerebellum: grey and white matter on every cut face, so that nothing taken away is an empty shell
   P.ensureFill = loader('fill4', 'fill', 'fill4', (me, g) => {
@@ -176,17 +196,17 @@ export function install(Brain, H) {
     const R = D.modes[mode] || D.modes.whole, spec = Array.isArray(R) ? { rules: R } : R;
     if (wasId !== id || (this.dive4 && this.dive4.mode !== mode)) this.takeReset(true);
     const dv = this.dive4 = { id, mode, spec, cutAt: cutAt == null ? 0.5 : cutAt }; if (this.lab) this.setLabel(null);
-    return Promise.all([this.ensureOrgans(), this.ensureInside(), this.ensureVessels(), this.ensureBody(), this.ensureArteries(), spec.flow || spec.cut || spec.tags ? this.ensureClinic() : null, D.skull ? this.ensureSkull() : null]).then(() => {
+    return Promise.all([this.ensureOrgans(), this.ensureInside(), this.ensureVessels(), this.ensureBody(), this.ensureArteries(), spec.flow || spec.cut || spec.tags ? this.ensureClinic() : null, D.skull ? this.ensureSkull() : null, D.joints ? this.ensureJoints() : null, D.female ? this.ensureFemale() : null, D.chest ? this.ensureMuscles() : null, D.chest ? this.ensureSpine() : null]).then(() => {
       if (this.disposed || this.dive4 !== dv) return;
       dv.on = m => { for (const r of spec.rules) if (r[0](m)) return r; return null; };
-      const sd = D.side && mode !== 'blood' && mode !== 'whole' ? D.side : null, main = this.boxOf(m => { const r = dv.on(m); return r && (!sd || m.userData.side === sd) && (m.userData.id === id || m.userData.of === id || HEART[id] && HEART[m.userData.id]) && r[1] > 0; }); dv.box = main;
+      const sd = D.side && mode !== 'blood' && mode !== 'whole' ? D.side : null, main = this.boxOf(m => { const r = dv.on(m); if (spec.box) return r && any(spec.box)(m); return r && (!sd || m.userData.side === sd) && (m.userData.id === id || m.userData.of === id || HEART[id] && HEART[m.userData.id]) && r[1] > 0; }); dv.box = main;
       if (spec.cut) this.cutPlane(dv);
       if (spec.seg) { const c = main.getCenter(new THREE.Vector3()); this.meshes.filter(M(spec.seg)).forEach(m => { const k = this.boxOf(q => q === m).getCenter(new THREE.Vector3()).sub(c).multiplyScalar(spec.gap * 2); this.moveKey(this.keyOf(m), k, true); }); }
       if (spec.flow) this.startHeartFlow();
       if (spec.beat === 'cond') this.condOn = true;
       this.apply(); if (spec.tags) this.diveTags(spec.tags);
-      if (wasId !== id || dv.first !== false) { const b = main.clone(); if (spec.seg) b.expandByScalar(b.getSize(new THREE.Vector3()).length() * 0.06); if (spec.flow) b.expandByScalar(14); if (spec.cut === 'echo') b.expandByPoint(this.fan(spec.win).p);
-        this.flyBox(b.expandByScalar(6), spec.cut ? dv.view : id === 'heart' ? (mode === 'conduction' ? [-0.45, 0.12, -1] : [-0.25, 0.1, -1]) : id === 'pancreas' || id === 'kidney' || id === 'eye' ? [0.05, 0.12, -1] : null, 1000); }
+      if (wasId !== id || dv.first !== false || spec.view) { const b = main.clone(); if (spec.seg) b.expandByScalar(b.getSize(new THREE.Vector3()).length() * 0.06); if (spec.flow) b.expandByScalar(14); if (spec.cut === 'echo') b.expandByPoint(this.fan(spec.win).p);
+        this.flyBox(b.expandByScalar(spec.pad == null ? 6 : spec.pad), spec.view ? spec.view : spec.cut ? dv.view : id === 'heart' ? (mode === 'conduction' ? [-0.45, 0.12, -1] : [-0.25, 0.1, -1]) : id === 'pancreas' || id === 'kidney' || id === 'eye' ? [0.05, 0.12, -1] : null, 1000); }
     });
   };
   P.endDive = function () {
@@ -218,7 +238,7 @@ export function install(Brain, H) {
       const name = Array.isArray(q) ? q[0] : q, src = Array.isArray(q) ? q[1] : null; let pos, m = null;
       if (Array.isArray(src)) pos = new THREE.Vector3(src[0], src[2], -src[1]);
       else if (src && src[0] === '@') { const P0 = this.clin && this.clin.pts[src.slice(1)]; if (!P0) continue; pos = new THREE.Vector3(P0[0], P0[2], -P0[1]); if (this.dive4 && this.dive4.plane) { if (this.dive4.spec.cut === 'echo' && Math.abs(this.dive4.plane.distanceToPoint(pos)) > 11) continue; this.dive4.plane.projectPoint(pos.clone(), pos); } }
-      else { const t = src && src[0] === '%' ? k => k.userData.id === 'eye' && k.userData.skull === src.slice(1) && k.userData.side === 'R' : src ? M(src) : (k => k.userData.bn === name && !!(this.dive4 ? this.dive4.on(k) : 1)); m = this.meshes.find(k => t(k)); if (!m) continue; pos = this.midPoint(m); }
+      else { const t = src && src[0] === '%' ? k => k.userData.id === 'eye' && k.userData.skull === src.slice(1) && k.userData.side === 'R' : src ? M(src) : (k => k.userData.bn === name && !!(this.dive4 ? this.dive4.on(k) : 1)); m = this.meshes.find(k => t(k) && (!this.dive4 || this.dive4.on(k))) || this.meshes.find(k => t(k)); if (!m) continue; pos = this.midPoint(m); }
       const el = document.createElement(m ? 'button' : 'span'); if (m) { el.type = 'button'; el.addEventListener('click', () => { if (this.opts.onPick) this.opts.onPick(m.userData.id, m.userData.bn, m.userData.side); }); }
       const sh = SHORT[name]; if (sh) { const bb = document.createElement('b'); bb.textContent = sh; el.appendChild(bb); el.appendChild(document.createTextNode(' ')); } el.appendChild(document.createTextNode(T(name)));
       if (q[2]) el.className = 'n'; const num = Array.isArray(q) && q[2]; if (num) { const i = document.createElement('i'); i.textContent = num; el.insertBefore(i, el.firstChild); }
@@ -360,6 +380,7 @@ export function install(Brain, H) {
   P.on4 = function (m) {
     const u = m.userData; if (!u.sys) this.classify(m); const s = u.sys, id = u.id;
     if (this.dive4) return this.dive4.on ? !!this.dive4.on(m) : false;
+    if (u.sys === 'own') return false;
     const B = this.bm4; if (!B) return false; let hit = false; for (const c of u.rg) if (B.reg.includes(c)) { hit = true; break; } if (!hit) return false;
     if (B.only) { const o = B.only.ids[id] !== undefined ? B.only.ids[id] : u.x4 === 'vessels' && s === 'veins' ? 0 : B.only.sys[s]; if (!o || s === 'inner' || u.men || u.grp === 'br' && !this.brainArt4 && !B.only.ids[id]) return false; if (s === 'organs' && !B.only.ids[id]) return false; if ((id === 'superior_vena_cava' && this.org) || id === 'pulmonary_vessels') return false; return !(u.x4 === 'vessels' && /Segmental arteries|liver segment|caudate|^(Right|Left) hepatic artery/.test(u.bn || '')); }
     if (s === 'meninges' || s === 'inner' || s === 'ventricles' || u.x4 === 'inside') return false;

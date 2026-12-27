@@ -2,6 +2,8 @@ The thyroid and parotid glands in glands.bin / glands.pk / glands_far.pk (and th
 models of the SPL Head and Neck Atlas (Surgical Planning Laboratory, Brigham and Women's Hospital; https://github.com/mhalle/spl-head-neck-atlas).
 They were changed for this website: moved, scaled, cut free from neighbouring structures and smoothed. The submandibular glands were outlined on the
 CT scan of the same atlas.
+The knee joint in joints.bin / joints.pk is a modified version of models of the SPL Knee Atlas (Surgical Planning Laboratory, Brigham and Women's
+Hospital; https://github.com/mhalle/spl-knee-atlas): fewer triangles, light smoothing, soft parts 0.25 mm slimmer, moved.
 
 All or portions of this licensed product (such portions are the "Software") have been obtained under license from The Brigham and Women's
 Hospital, Inc. and are subject to the following terms and conditions:
