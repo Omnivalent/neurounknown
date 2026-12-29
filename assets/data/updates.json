@@ -1,23 +1,42 @@
 {
- "checked": "2026-12-28T21:37+00:00",
- "checked_local": "28 Dec 2026, 22:34 CET",
+ "checked": "2026-12-29T18:58+00:00",
+ "checked_local": "29 Dec 2026, 19:56 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 0 gene counts changed; 0 flag(s) removed; 1 new records listed. 40 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 1 gene counts changed; 0 flag(s) removed; 2 new records listed. 291 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 1,
- "new_in_our_diseases_24h": 40,
- "count_changes": [],
+ "records_in_topics": 2,
+ "new_in_our_diseases_24h": 291,
+ "count_changes": [
+  {
+   "gene": "RALGAPA1",
+   "before": 15,
+   "now": 16
+  }
+ ],
  "unflagged": [],
  "new_papers": [
   {
-   "pmid": "43242344",
+   "pmid": "43250687",
    "topic": "Selected journals",
-   "title": "The cognitive-behavioural architecture of amyotrophic lateral sclerosis.",
-   "journal": "Brain",
-   "date": "2026 Dec 26"
+   "title": "Brain-body interactions in Alzheimer's disease: Pathogenesis, blood biomarkers, and therapy.",
+   "journal": "Neuron",
+   "date": "2026 Dec 28"
+  },
+  {
+   "pmid": "43250069",
+   "topic": "RALGAPA1",
+   "title": "Integrated single-cell transcriptomics and weighted gene co-expression network analysis identify T-cell-associated diagnostic markers and drug-repurposing candidates for interstitial cystitis.",
+   "journal": "PLoS One",
+   "date": "2026"
   }
  ],
  "history": [
+  {
+   "date": "2026-12-29",
+   "changes": 1,
+   "new": 2,
+   "diseases_24h": 291
+  },
   {
    "date": "2026-12-28",
    "changes": 0,
