@@ -69,6 +69,15 @@ export const MAPS = {
   aaa: { reg: 'tl', ids: { kidney: 0.7, abdominal_aorta: 0.45, common_iliac_artery: 0.45, external_iliac_artery: 0.6, internal_iliac_artery: 0.8, renal_artery: 1, superior_mesenteric_artery: 1, coeliac_trunk: 1, femoral_artery: 0.6 }, sys: { bones: 0.16 }, load: { arteries: 2 }, box: [-110, 115, -80, 60, -700, -430], dir: [0.12, 0.05, -1] },
   hip: { reg: 'tl', ids: { femur: 0.34, hip_bone: 0.4, sacrum: 0.4, sciatic_nerve: 0.9, femoral_artery: 0.7 }, sys: { bones: 0.3 }, load: { nerves: 2, arteries: 2 }, box: [0, 165, -75, 70, -850, -585], dir: [0.12, 0.04, -1] }
 };
+// v4.26 the vessel each step runs through (checked against the geometry of the model); a step without an entry lights nothing
+const LEG = [['femoral_artery@R', 'external_iliac_artery@R'], ['common_iliac_artery@R'], ['abdominal_aorta'], ['thoracic_aorta']], LEGV = [['iliac_veins@R', 'deep_leg_veins@R'], ['iliac_veins@R'], ['inferior_vena_cava']];
+const NECK = LEG.concat([['aortic_arch'], ['brachiocephalic_trunk'], ['common_carotid@R'], ['ica_cervical@R']]), NV = ['internal_jugular_vein@R', 'brachiocephalic_vein@R', 'superior_vena_cava'].map(x => [x]);
+const STEPV = {
+  femoral: LEG.concat([['aortic_arch']]), tavi: LEG.concat([['aortic_arch']]), evar: LEG.slice(0, 3), radial: [['radial_artery@R'], ['subclavian_artery@R'], ['brachiocephalic_trunk'], ['aortic_arch']],
+  // the last entry has no way of its own: the dye fills the branches
+  cerebral: NECK.concat([['ica_cervical@R', 'ica@R', 'mca_m1@R', 'mca_m2@R', 'mca_m3@R', 'mca_m4@R', 'aca_a1@R', 'aca_a2@R', 'callosomarginal@R']]), thromb: NECK.concat([['ica@R'], ['mca_m1@R']]), coil: NECK.concat([['ica@R'], ['aca_a1@R', 'acom']]),
+  jugular: NV, cvc: NV, femoral_vein: LEGV, teer: LEGV, ablation: LEGV, petrosal: LEGV.concat([['superior_vena_cava'], ['internal_jugular_vein@R'], ['inferior_petrosal_sinus@R']]), pacer: [['subclavian_vein@L'], ['brachiocephalic_vein@L'], ['superior_vena_cava']], lima: [['chest_wall_arteries@L']]
+};
 const HEARTR = { radial: 1, femoral: 1, jugular: 1, femoral_vein: 1, tavi: 1, teer: 1, ablation: 1 };
 export const LEAD_DEG = { I: 0, II: 60, III: 120, aVR: -150, aVL: -30, aVF: 90 };
 
@@ -186,20 +195,31 @@ export function installClinic(Brain, H) {
     // thickness: the wire stays visible from far away (set in the shader from the size of a pixel)
     M.onBeforeCompile = sh => { sh.uniforms.uR = this.cathR; sh.vertexShader = 'uniform float uR;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * (uR - 1.0);'); };
     const w = new THREE.Mesh(g, M), halo = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, opacity: 0.85, toneMapped: false, side: THREE.BackSide })); halo.material.onBeforeCompile = sh => { sh.uniforms.uR = this.cathR; sh.vertexShader = 'uniform float uR;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * (uR * 1.75 - 1.0);'); };
-    halo.renderOrder = 9; w.renderOrder = 10; const tip = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: '#f59e0b', depthTest: false, transparent: true, toneMapped: false })); tip.renderOrder = 11; const G = new THREE.Group(); G.add(halo, w, tip); this.group.add(G);
-    this.cath4 = { G, g, tip, curve, n, T, ends: end.map(i => L[i]), L, pts, s: 0, step: -1, last: 0, hold: 0, route, play: true }; const b = this.cath4.all = new THREE.Box3().setFromPoints(pts); b.expandByScalar(20); if (box) this.cath4.all = box; this.flyBox(this.cath4.all, this.cathDir, 900); if (reduce()) this.cathStep(R.length - 1);
+    halo.renderOrder = 9; w.renderOrder = 10; const tip = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: '#f59e0b', depthTest: false, transparent: true, toneMapped: false })); tip.renderOrder = 11; const G = new THREE.Group(); 
+    // v4.26 the way still ahead: a thin line in the colour of the tip, so that the whole route is seen from the start
+    const ahead = new THREE.Mesh(new THREE.TubeGeometry(curve, n, 1, 6, false), new THREE.MeshBasicMaterial({ color: '#d98a00', depthTest: false, transparent: true, opacity: 0.75, toneMapped: false })); ahead.material.onBeforeCompile = sh => { sh.uniforms.uR = this.cathR; sh.vertexShader = 'uniform float uR;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * (uR * 0.6 - 1.0);'); }; ahead.renderOrder = 8;
+    G.add(ahead, halo, w, tip); this.group.add(G); if (this.bm4 && this.bm4.only) this.bm4.only = { ids: Object.assign({}, this.bm4.only.ids), sys: this.bm4.only.sys };
+    this.cath4 = { G, g, tip, curve, n, T, ends: end.map(i => L[i]), L, pts, s: 0, step: -1, last: 0, hold: 0, route, play: false, until: null, lit: [], full: false }; const b = this.cath4.all = new THREE.Box3().setFromPoints(pts); b.expandByScalar(20); if (box) this.cath4.all = box; this.flyBox(this.cath4.all, this.cathDir, 900); this.placeCath();
   };
-  P.stopCath = function () { if (this.cath4) { this.group.remove(this.cath4.G); free(this.cath4.G); this.cath4 = null; this.inject4 = null; this.dirty = true; } };
-  P.cathPlay = function (on) { if (!this.cath4) return; if (on && this.cath4.s >= this.cath4.T) { this.cath4.s = 0; this.cath4.step = -1; } this.cath4.play = on; this.cath4.last = 0; this.dirty = true; };
-  P.cathStep = function (i) { const c = this.cath4; if (!c) return; c.s = c.ends[i]; c.step = i; c.play = false; this.cathNear(i); if (this.opts.onCath) this.opts.onCath(i, i === c.ends.length - 1); this.placeCath(); };
-  // the last two steps to the heart are shown from close by
-  P.cathNear = function (i) { const c = this.cath4, near = !!HEARTR[c.route] && i >= c.ends.length - 2; if (near === !!c.near) return; c.near = near; if (near) { const b = this.boxOf(m => m.userData.id === 'heart').expandByScalar(26); this.flyBox(b, [-0.2, 0.1, -1], 1100); } else this.flyBox(c.all, this.cathDir, 900); };
+  P.stopCath = function () { this.lit4 = null; if (this.cath4) { this.group.remove(this.cath4.G); free(this.cath4.G); this.cath4 = null; this.inject4 = null; this.dirty = true; } };
+  // on: the whole way in one go; off: stop where it is
+  P.cathPlay = function (on) { const c = this.cath4; if (!c) return; if (on && c.s >= c.T) { c.s = 0; c.step = -1; } c.play = on; c.until = null; c.last = 0; if (on && c.step >= 0) this.cathShow(c.step); this.dirty = true; };
+  // v4.26 one step: the wire runs through this vessel and stops at its end
+  P.cathGo = function (i) { const c = this.cath4; if (!c) return; const n = c.ends.length; if (i >= n) { c.s = c.T; c.step = i; c.play = false; this.placeCath(); this.cathShow(i); if (this.opts.onCath) this.opts.onCath(i, true); return; }
+    const a = i ? c.ends[i - 1] : 0; if (!(c.s >= a && c.s < c.ends[i] - 0.5)) c.s = a; c.step = i; c.until = i; c.last = 0; c.hold = 0.55; c.play = true; if (reduce()) { c.s = c.ends[i]; c.play = false; } this.placeCath(); this.cathShow(i); if (this.opts.onCath) this.opts.onCath(i, !c.play); };
+  P.cathAll = function () { const c = this.cath4; if (!c) return; c.near = false; this.cathLight(null); this.flyBox(c.all, this.cathDir, reduce() ? 1 : 900); };
+  // the vessel of a step: seen from close by and in full colour, the others stay faint
+  P.cathShow = function (i) { const c = this.cath4, q = Math.min(i, c.ends.length - 1); this.cathLight((STEPV[c.route] || [])[i]); const ms = reduce() ? 1 : 900;
+    if (HEARTR[c.route] && i >= c.ends.length - 2) { if (!c.near) { c.near = true; this.flyBox(this.boxOf(m => m.userData.id === 'heart').expandByScalar(26), [-0.2, 0.1, -1], 1100); } return; } c.near = false;
+    let b; if (i > q) b = this.boxOf(m => /^(ica|mca_m[1-4]|aca_a[12])$/.test(m.userData.id) && m.userData.side === 'R').expandByScalar(16); else { const a = q ? c.ends[q - 1] : 0; b = new THREE.Box3(); c.pts.forEach((p, k) => { if (c.L[k] >= a - 1 && c.L[k] <= c.ends[q] + 1) b.expandByPoint(p); }); b.expandByScalar(18); const z = b.getSize(new THREE.Vector3()), m = Math.max(c.T < 260 ? 60 : 75, Math.min(120, (c.ends[q] - a) * 1.7)); b.expandByVector(new THREE.Vector3(...z.toArray().map(x => Math.max(0, m - x) / 2))); }
+    this.flyBox(b, i > q ? [-1, 0.12, -0.75] : this.cathDir, ms); };
+  P.cathLight = function (L) { const c = this.cath4, o = this.bm4 && this.bm4.only; if (!c || !o) return; for (const k of c.lit) { if (c.was[k] === undefined) delete o.ids[k]; else o.ids[k] = c.was[k]; } c.lit = []; c.was = {}; for (const k of L || []) { c.was[k] = o.ids[k]; o.ids[k] = 1; c.lit.push(k); } this.lit4 = c.lit.length ? c.lit : null; this.apply(); this.dirty = true; };
   P.placeCath = function () { const c = this.cath4, i = Math.max(1, c.L.findIndex(q => q >= c.s) < 0 ? c.L.length - 1 : c.L.findIndex(q => q >= c.s)), f = (c.s - c.L[i - 1]) / Math.max(0.01, c.L[i] - c.L[i - 1]), p = c.pts[i - 1].clone().lerp(c.pts[i], Math.max(0, Math.min(1, f)));
     c.g.setDrawRange(0, Math.max(1, Math.round(c.s / c.T * c.n)) * 48); c.tip.position.copy(p); this.dirty = true; };
   P.tickCath = function (now) {
     const c = this.cath4; const px = 2 * this.camera.position.distanceTo(c.tip.position) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) / Math.max(1, this.el.clientHeight); if (this.cathR) this.cathR.value = Math.max(this.scopeR || 0.9, 1.35 * px); c.tip.scale.setScalar(Math.max(2.4, (this.scopeR || 0) * 1.5, 4 * px));
-    if (c.play && c.s < c.T) { const dt = c.last ? Math.min(0.08, (now - c.last) / 1000) : 0; c.last = now; if (c.hold > 0) c.hold -= dt; else { const k = Math.max(0, c.step), lim = c.ends[Math.min(c.ends.length - 1, c.step < 0 ? 0 : c.step)], len = lim - (k ? c.ends[k - 1] : 0); if (c.step < 0) { c.step = 0; if (this.opts.onCath) this.opts.onCath(0, false); }
-          c.s = Math.min(lim, c.s + dt * Math.max(26, len / 2.6)); if (c.s >= lim && c.step < c.ends.length - 1) { c.step++; c.hold = 0.75; this.cathNear(c.step); if (this.opts.onCath) this.opts.onCath(c.step, false); } else if (c.s >= c.T - 0.01) { c.s = c.T; c.play = false; if (this.opts.onCath) this.opts.onCath(c.ends.length - 1, true); } }
+    if (c.play && c.s < c.T) { const dt = c.last ? Math.min(0.08, (now - c.last) / 1000) : 0; c.last = now; if (c.hold > 0) c.hold -= dt; else { const k = Math.max(0, c.step), lim = c.ends[Math.min(c.ends.length - 1, c.step < 0 ? 0 : c.step)], len = lim - (k ? c.ends[k - 1] : 0); if (c.step < 0) { c.step = 0; c.hold = 0.9; this.cathShow(0); if (this.opts.onCath) this.opts.onCath(0, false); }
+          c.s = Math.min(lim, c.s + dt * Math.max(22, len / 2.8)); if (c.s >= lim && c.until === c.step) { c.play = false; if (this.opts.onCath) this.opts.onCath(c.step, true); } else if (c.s >= lim && c.step < c.ends.length - 1) { c.step++; c.hold = 1.3; this.cathShow(c.step); if (this.opts.onCath) this.opts.onCath(c.step, false); } else if (c.s >= c.T - 0.01) { c.s = c.T; c.play = false; if ((STEPV[c.route] || []).length > c.ends.length) this.cathGo(c.ends.length); else if (this.opts.onCath) this.opts.onCath(c.ends.length - 1, true); } }
       this.placeCath(); }
     this.dirty = this.dirty || c.play;
   };

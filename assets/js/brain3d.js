@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { studio, Contact } from './look3d.js?v=49';
 import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=49';
-import { install } from './body3d.js?v=54';   // v4.0 whole body, take-apart mode, inside the organs
+import { install } from './body3d.js?v=56';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
@@ -797,7 +797,7 @@ class Brain {
     r.domElement.addEventListener('pointermove', e => { if (this.drag4) { this.takeMove(e); e.stopImmediatePropagation(); } }, true);
     const tkUp = e => { if (this.takeUp(e)) { e.stopImmediatePropagation(); this.hover(null); } }; r.domElement.addEventListener('pointerup', tkUp, true); r.domElement.addEventListener('pointercancel', tkUp, true);
     r.domElement.addEventListener('pointerup', e => { if (down && Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) < 6) { this.pick(e, true); this.hover(null); } down = null; });
-    r.domElement.addEventListener('pointermove', e => { if (!down && e.pointerType === 'mouse') this.pick(e, false); });
+    let pickAt = 0; r.domElement.addEventListener('pointermove', e => { if (down || e.pointerType !== 'mouse' || e.buttons) return; const t = performance.now(); if (t < pickAt) return; this.pick(e, false); const u = performance.now(); pickAt = u + Math.min(400, (u - t) * 8); });
     r.domElement.addEventListener('pointerleave', () => { this.hover(null); });
     // v2.11 double-click a structure: glide in close to it; double-click empty space: back to the whole brain
     let lastTap = null, tapDone = 0;
@@ -843,26 +843,38 @@ class Brain {
     let prev = performance.now(), lastDraw = 0, onScreen = true;
     this.dirty = true; c.addEventListener('change', () => { this.dirty = true; });
     if (window.IntersectionObserver) { this.io = new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) this.dirty = true; }); this.io.observe(this.el); }
-    const PR_MAX = Math.min(DETAIL.weak ? 1.5 : 2, window.devicePixelRatio || 1), PR_MIN = Math.min(PR_MAX, 1);
-    let pr = PR_MAX, slowN = 0, fastN = 0;
-    this.quality = () => ({ detail: DETAIL.lite ? 'light' : 'full', auto: DETAIL.auto, pixelRatio: pr });
+    // v4.26 the picture stays sharp whenever it is still. While something moves, the drawing resolution follows the speed of the computer, also of
+    // very slow ones (before, frames longer than 60 ms were not counted, so the slowest computers were never helped). On such a computer the small
+    // endless movements (pulse, heartbeat, signals, slow turning) stop, so that a picture nobody touches costs nothing.
+    const PR_MAX = Math.min(DETAIL.weak ? 1.5 : 2, window.devicePixelRatio || 1), PR_MIN = Math.min(PR_MAX, 0.6);
+    let pr = PR_MAX, mq = PR_MAX, slowN = 0, fastN = 0, drew = false, lastBusy = 0; const setPR = v => { if (v !== pr) { pr = v; r.setPixelRatio(v); } };
+    try { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; if (DETAIL.auto && /swiftshader|llvmpipe|software|basic render/i.test(n)) { mq = PR_MIN; this.noContact = true; } } catch (e) { /* name of the graphics card hidden */ }
+    this.quality = () => ({ detail: DETAIL.lite ? 'light' : 'full', auto: DETAIL.auto, pixelRatio: pr, moving: mq, slow: mq < PR_MAX && mq < 1 });
     const loop = () => {
-      this.raf = requestAnimationFrame(loop); if (this.paused || !onScreen || document.hidden) { prev = performance.now(); return; }
-      const now = performance.now(), dt = Math.min(0.1, (now - prev) / 1000), gap = now - prev; prev = now;
-      c.autoRotate = this.idleOK && !this.holdRotate && now - this.lastTouch > 5000 && !document.hidden;
+      this.raf = requestAnimationFrame(loop); if (this.paused || !onScreen || document.hidden) { prev = performance.now(); drew = false; return; }
+      const now = performance.now(), dt = Math.min(0.1, (now - prev) / 1000), gap = now - prev, slow = this.slow = mq < PR_MAX && mq < 1; prev = now;
+      if (drew) {
+        if (gap > 34) { fastN = 0; slowN += gap > 90 ? 4 : gap > 50 ? 2 : 1; if (slowN >= 12) { slowN = 0; mq = Math.max(PR_MIN, mq * 0.8); } }
+        else { slowN = Math.max(0, slowN - 1); if (gap < 14 && ++fastN > 240) { fastN = 0; mq = Math.min(PR_MAX, mq + 0.15); } }
+      }
+      drew = false;
+      c.autoRotate = this.idleOK && !slow && !this.holdRotate && now - this.lastTouch > 5000 && !document.hidden;
       c.update(dt);
       const pOn = !!this.pfx && Object.values(this.pfx).some(P => P.tgt > 0 || P.obj.visible);
-      const busy = this.dirty || c.autoRotate || this.flows || this.arc || this.tweening || this.assembling || this.flight || this.nodeGroup || this.netTw || this.eeg || this.moving4 || this.cath4 || this.game4;
+      this.cost = Math.max(this.cost || 0, gap);   // the longest wait since the last picture = what a picture costs here
+      const show = this.arc || this.condOn, eeg = !!(this.eeg || this.nodeGroup || show) && (!slow || now - lastDraw > (show ? Math.max(50, Math.min(700, 2 * (this.cost || 0))) : Math.max(240, Math.min(1500, 5 * (this.cost || 0)))));   // pulsing electrodes and travelling signals on a slow computer: fewer pictures, each in full definition
+      const busy = this.dirty || c.autoRotate || this.flows || this.tweening || this.assembling || this.flight || this.netTw || this.moving4, still = !busy && eeg;
       const vis = o => o && o.visible !== false, anyVis = a => !!a && a.some(x => x.visible);
       // the whole body seen from far away: pulse and flow are too small to see there, so an untouched picture is not redrawn
       const far = !!this.bm4 && !this.dive4 && !this.arc && !(this.focus && Object.keys(this.focus).length) && this.camera.position.distanceTo(c.target) > 800;
-      const signals = !far && (pOn || this.nerveMode !== 'hide' || anyVis(this.arts) || this.bm4 || this.condOn || anyVis(this.spn) || anyVis(this.vns) || anyVis(this.men) || anyVis(this.fibs) ||
+      const scene = !!(this.bm4 && this.bm4.only && !this.dive4);   // tests, procedures and practice: a still picture until something is done
+      const signals = !far && !slow && (scene ? pOn || this.condOn : pOn || this.nerveMode !== 'hide' || anyVis(this.arts) || this.bm4 || this.condOn || anyVis(this.spn) || anyVis(this.vns) || anyVis(this.men) || anyVis(this.fibs) ||
         (vis(this.pathMarks) && anyVis(this.pathMarks.children)));
-      if (!busy && !(signals && now - lastDraw >= 33) && now - lastDraw < 1000) return;
-      if (busy && gap < 60) {             // adapt the drawing resolution while things move
-        if (gap > 26) { fastN = 0; if (++slowN > 20 && pr > PR_MIN) { pr = Math.max(PR_MIN, pr - 0.25); r.setPixelRatio(pr); slowN = 0; } }
-        else if (gap < 14) { slowN = 0; if (++fastN > 180 && pr < PR_MAX) { pr = Math.min(PR_MAX, pr + 0.25); r.setPixelRatio(pr); fastN = 0; } }
-      }
+      if (busy) lastBusy = now;
+      const sharpen = !busy && pr < PR_MAX && now - lastBusy > 220;
+      if (!busy && !eeg && !sharpen && !(signals && now - lastDraw >= 33) && (slow || now - lastDraw < 1000)) return;
+      if (busy && now - (this.busyAt || 0) < 400) setPR(mq); else if (sharpen || (still && now - lastBusy > 220)) setPR(PR_MAX);
+      if (busy) this.busyAt = now; drew = busy || still && !slow; this.cost = 0;
       const wasDirty = this.dirty;
       this.dirty = false; lastDraw = now;
       // key light above and a little to the right of the camera, so surfaces facing the viewer are modelled, not flat
@@ -874,7 +886,7 @@ class Brain {
         const kp = this.key.position, kt = this.key.target.position;
         if (!this.shK) { this.shK = new THREE.Vector3(Infinity, 0, 0); this.shT = new THREE.Vector3(); }
         if (wasDirty || this.assembling || this.tweening || this.flight || this.netTw || this.shK.distanceToSquared(kp) > 1e-8 || this.shT.distanceToSquared(kt) > 1e-8) {
-          r.shadowMap.needsUpdate = true; this.shK.copy(kp); this.shT.copy(kt);
+          if (this.hasCast !== false || this.hadCast) r.shadowMap.needsUpdate = true; this.hadCast = this.hasCast !== false; this.shK.copy(kp); this.shT.copy(kt);
         }
       }
       this.tickLod(now);
@@ -888,7 +900,7 @@ class Brain {
       if ((this.shiftTo || 0) !== (this.shift || 0)) { const a = this.shift || 0, b = this.shiftTo || 0; this.shift = Math.abs(b - a) < 0.6 ? b : a + (b - a) * Math.min(1, dt * 9); this.applyShift(); }
       if (this.tweening) this.tickTween(now);
       if (this.moving4) this.tickTake(dt);
-      if (this.condOn) { const ms = this.condAt != null ? this.condAt : this.beatOK === false ? -1 : (now * 0.17) % 800; COND_U.uT.value = this.condNow = ms; this.dirty = true; if (this.onCond4) this.onCond4(ms); }   // milliseconds since the sinus node fired, six times slowed down
+      if (this.condOn) { const ms = this.condAt != null ? this.condAt : this.beatOK === false ? -1 : (now * 0.17) % 800; COND_U.uT.value = this.condNow = ms; if (this.onCond4) this.onCond4(ms); }   // milliseconds since the sinus node fired, six times slowed down
       if (this.game4) this.tickGame(now);
       if (this.cath4) this.tickCath(now); if (this.need4) this.tickNeedle(now);
       if (this.assembling) this.tickAssemble(now);
@@ -898,7 +910,7 @@ class Brain {
       if (this.pathMarks) this.tickMarks(now);
       if (this.fibs) this.tickFibs(now, dt);
       if (this.arts || this.spn) ART_U.uTime.value = now / 1000;
-      if (this.heart) { const hv = this.beatOK && !(this.tags4 && !this.heartFlow && !this.condOn) && this.heart.some(m => m.visible), t = this.condOn ? Math.max(0, Math.min(1, ((this.condNow || 0) - 195) / 420)) : (now / 1000 * (this.heartFlow ? 0.7 : 1.1)) % 1;   // 66 beats a minute: a quick squeeze, a slower filling
+      if (this.heart) { const hv = this.beatOK && !this.slow && !(this.bm4 && this.bm4.only && !(this.bm4.only.ids.heart > 0.55)) && !(this.tags4 && !this.heartFlow && !this.condOn) && this.heart.some(m => m.visible), t = this.condOn ? Math.max(0, Math.min(1, ((this.condNow || 0) - 195) / 420)) : (now / 1000 * (this.heartFlow ? 0.7 : 1.1)) % 1;   // 66 beats a minute: a quick squeeze, a slower filling
         HEART_BEAT.uBeat.value = hv ? (t < 0.3 ? Math.sin(t / 0.3 * Math.PI / 2) : t < 0.62 ? Math.cos((t - 0.3) / 0.32 * Math.PI / 2) : 0) : 0; if (hv && !far) this.dirty = true; }
       NV_U.uTime.value = now / 1000; TS_U.uTime.value = now / 1000;
       if (this.netTw) this.tickNet(now);
@@ -907,10 +919,12 @@ class Brain {
       if (this.tags4) this.tickTags();
       if (this.shadow) { const dy = this.camera.position.y - this.shadow.position.y, dd = this.camera.position.distanceTo(c.target) || 1;
         this.shadow.visible = dy > 0; this.shadow.material.opacity = 0.6 * THREE.MathUtils.clamp(dy / dd * 1.6, 0, 1) * (this.shadowOn === false ? 0 : 1); }
+      const xr = !!(this.game4 && this.game4.xray), gh = xr ? null : this.tickGhost(now); if (gh) for (const m of gh.of) m.visible = false;
       const cold = this.warmUp(), J = this.tickJoin(now, cold.length); for (const m of cold) m.visible = false;
       if (J) { for (const m of J.of) m.visible = false; for (const m of J.on) m.visible = true; }
-      if (this.game4 && this.game4.xray) this.renderXray(r, s); else { r.render(s, this.camera); this.tickContact(now, cold.length); } for (const m of cold) m.visible = true;
+      if (xr) this.renderXray(r, s); else { r.render(s, this.camera); this.tickContact(now, cold.length); } for (const m of cold) m.visible = true;
       if (J) { for (const m of J.of) m.visible = true; for (const m of J.on) m.visible = false; }
+      if (gh) { for (const m of gh.of) m.visible = true; if (gh.g) for (const m of gh.g.on) m.visible = false; }
     };
     loop(); if (!this.bodyFirst) await this.warmed();
     return this;
@@ -944,6 +958,49 @@ class Brain {
     if (!J.on.length) { J.ok = true; return J; }
     const done = () => { J.ok = true; this.dirty = true; }; this.renderer.compileAsync({ traverse: f => J.on.forEach(f), traverseVisible() {} }, this.camera, this.scene).then(done, done); return null;
   }
+  // v4.26 see-through surroundings (up to 370 parts at 5-30 % opacity) are drawn together with one simple surface instead of one by one with the
+  // full tissue look, which nobody can see at that opacity. Picking, names and colours still work on the single parts.
+  ghostly(m) {
+    const a = m.material, t = m.userData.tw, o = t ? (t.to.v ? t.to.o : 0) : a.opacity; if (t && !(t.to.v && t.to.o > 0)) return t.from.o < 0.35 ? -1 : 0;
+    return o > 0 && o < 0.35 && a.transparent && a.emissive && !(a.emissive.getHex() && a.emissiveIntensity) && !(a.clippingPlanes || []).length && !m.userData.as && m.geometry.index && !/-b$/.test(a.customProgramCacheKey())
+      && !m.position.lengthSq() && m.scale.x === 1 && !m.rotation.x && !m.rotation.y && !m.rotation.z ? o : 0;
+  }
+  tickGhost(now) {
+    let H = this.ghost4; const can = this.bm4 && !this.dive4 && !this.take4 && !this.moving4 && !this.assembling && !this.netTw && !this.eeg && !(this.off4 && this.off4.size) && !this.arc;
+    if (!can) { if (H) { this.endGhost(); } return null; }
+    if (!H) H = this.ghost4 = { of: [], g: null, n: -1, sig: '', at: now };
+    if (H.n !== this.lookN) {
+      H.n = this.lookN; H.of = []; H.src = []; let k = '';
+      for (const m of this.meshes) { if (!m.visible) continue; const o = this.ghostly(m); if (!o) continue; H.of.push(m); if (o < 0) continue; const c = m.userData.tw ? m.userData.tw.to.c : m.material.color; H.src.push([m, o, c.clone()]); k += m.id + ':' + m.geometry.id + ':' + Math.round(o * 100) + ':' + c.getHex() + '|'; }
+      if (k !== H.want) { H.want = k; H.at = now; }
+    }
+    if (H.want !== H.sig) { this.dirty = true; if (now - H.at > 90) { const old = H.g; H.g = H.src.length ? this.ghostMesh(H.src) : null; H.sig = H.want; H.in = old ? 1 : 0; if (old) for (const m of old.on) { this.group.remove(m); m.geometry.dispose(); } } }
+    if (H.g) { if (H.in < 1) { H.in = Math.min(1, H.in + 0.12); this.dirty = true; } this.ghostU.value = H.in; for (const m of H.g.on) m.visible = true; }
+    return H;
+  }
+  ghostMesh(L) {
+    const G = new Map(), on = [];
+    for (const q of L) { const [m, o] = q, g = m.geometry.attributes, ro = o < 0.3 ? 4 : 3, k = [ro, m.material.side, g.position.array.constructor.name, g.position.normalized, g.normal.array.constructor.name, g.normal.normalized].join(); if (!G.has(k)) G.set(k, Object.assign([], { ro, side: m.material.side })); G.get(k).push(q); }
+    for (const ms of G.values()) {
+      let nv = 0, ni = 0; for (const [m] of ms) { nv += m.geometry.attributes.position.count; ni += m.geometry.index.count; } const g = new THREE.BufferGeometry();
+      for (const n of ['position', 'normal']) { const a0 = ms[0][0].geometry.attributes[n], w = a0.itemSize, z = new a0.array.constructor(nv * w); let o = 0; for (const [m] of ms) { const q = m.geometry.attributes[n]; z.set(q.array, o); o += q.count * w; } g.setAttribute(n, new THREE.BufferAttribute(z, w, a0.normalized)); }
+      const C = new Uint8Array(nv * 4), I = new Uint32Array(ni); let o = 0, i = 0;
+      for (const [m, op, col] of ms) { const at = m.geometry.attributes.color, q = m.material.vertexColors && at, n = m.geometry.attributes.position.count, x = m.geometry.index.array, A = Math.round(op * 255), org = m.material.userData.organ, R = Math.sqrt(col.r), Gn = Math.sqrt(col.g), Bl = Math.sqrt(col.b);   // square roots: enough steps for dark colours in 8 bits
+        for (let k = 0; k < n; k++) { const f = q ? org ? 0.55 + 0.45 * Math.min(1, q.getX(k)) : 1 : 1, j = 4 * (o + k); C[j] = 255 * R * Math.sqrt(q && !org ? q.getX(k) : f); C[j + 1] = 255 * Gn * Math.sqrt(q && !org ? q.getY(k) : f); C[j + 2] = 255 * Bl * Math.sqrt(q && !org ? q.getZ(k) : f); C[j + 3] = A; }
+        for (let k = 0; k < x.length; k++) I[i + k] = x[k] + o; o += n; i += x.length; }
+      g.setAttribute('aGh', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1));
+      const M = new THREE.Mesh(g, this.ghostMat(ms.side)); M.frustumCulled = false; M.renderOrder = ms.ro; M.visible = false; this.group.add(M); on.push(M);
+    }
+    return { on };
+  }
+  ghostMat(side) {
+    const H = this.ghostM = this.ghostM || {}, U = this.ghostU = this.ghostU || { value: 1 }; if (H[side]) return H[side];
+    const m = H[side] = new Std({ color: '#ffffff', roughness: 0.55, metalness: 0, transparent: true, depthWrite: false, side }); m.forceSinglePass = true; m.customProgramCacheKey = () => 'ghost';
+    m.onBeforeCompile = sh => { sh.uniforms.uIn = U; sh.vertexShader = 'attribute vec4 aGh; varying vec4 vGh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGh = vec4(aGh.rgb * aGh.rgb, aGh.a);');
+      sh.fragmentShader = 'varying vec4 vGh; uniform float uIn;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor *= vec4(vGh.rgb, vGh.a * uIn);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6) * 0.16;'); };
+    return m;
+  }
+  endGhost() { const H = this.ghost4; if (H && H.g) for (const m of H.g.on) { this.group.remove(m); m.geometry.dispose(); } this.ghost4 = null; }
   joinMat(a) {
     const H = this.joinM = this.joinM || new Map(), k = [a.customProgramCacheKey(), a.roughness, a.clearcoat, a.clearcoatRoughness, a.sheen, a.sheenRoughness, a.sheenColor.getHex(), a.side].join('|'); if (H.has(k)) return H.get(k);
     const b = new Phys({ color: '#ffffff', roughness: a.roughness, metalness: a.metalness, clearcoat: a.clearcoat, clearcoatRoughness: a.clearcoatRoughness, sheen: a.sheen, sheenRoughness: a.sheenRoughness, sheenColor: a.sheenColor.clone(), side: a.side, vertexColors: true });
@@ -1144,7 +1201,7 @@ class Brain {
       if (this.disposed) return;
       this.addBrain(this.mf.meshes.filter(me => !partA(me)), buf); this.deepOn = true;
       if (this.ready) { this.apply(); if (Object.keys(this.focus).length) this.setFocus(this.focus, this.sel); }
-      if (!this.bodyFirst) this.ensureFibres();
+      if (!this.bodyFirst && this.opts.fibres !== false) this.ensureFibres();
     }).catch(() => { this.deepP = null; }));
   }
   ensureFibres() {
@@ -1203,8 +1260,12 @@ class Brain {
   }
   // which copy to draw: checked five times a second while the picture changes, never during a camera flight
   tickLod(now) {
-    if (this.opts.body && (this.bm4 === undefined || this.lodHold)) return; if (this.flight) { this.dirty = true; this.lodAt = 0; return; }
-    if (this.lodAt && now - this.lodAt < 200) return; this.lodAt = now; const near = this.nearNow = this.isNear(), need = new Set();
+    if (this.opts.body && (this.bm4 === undefined || this.lodHold)) return;
+    // v4.26 a slow computer draws the light copies while the view moves; the full ones are back 0.2 s after it stands still
+    const cp = this.camera.position, ct = this.controls ? this.controls.target : cp; if (!this.mvP) { this.mvP = cp.clone(); this.mvT = ct.clone(); } if (this.mvP.distanceToSquared(cp) > 1e-4 || this.mvT.distanceToSquared(ct) > 1e-4) { this.mvP.copy(cp); this.mvT.copy(ct); this.mvAt = now; }
+    const coarse = !!(this.slow && (now - (this.mvAt || -1e9) < 200 || this.flight)), turned = coarse !== !!this.coarse; this.coarse = coarse; if (turned) this.lodAt = 0;
+    if (this.flight) { this.dirty = true; if (!(coarse && turned)) { this.lodAt = 0; return; } }
+    if (this.lodAt && now - this.lodAt < 200) return; this.lodAt = now; const close = this.nearNow = this.isNear(), near = close && !coarse, need = new Set();
     if (near) { this.camera.updateMatrixWorld(); LODF.setFromProjectionMatrix(LODM.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); }
     for (const m of this.meshes) {
       if (!near) { if (m.lo4 && m.geometry !== m.lo4 && !m.userData.ix4) { m.geometry = m.lo4; this.lookN++; if (m.userData.sys === 'cortex') this.paintNet(m); this.dirty = true; } continue; }
@@ -2011,6 +2072,7 @@ class Brain {
         // nerves skip the shadow lookup in every pixel
         m.receiveShadow = m.castShadow || (solid && (u.id === 'eye' || (this.bm4 && !this.dive4 && u.sys === 'organs'))); if (m.castShadow) cast = true;
       }
+      this.hasCast = cast;
       if (!this.key.castShadow) { this.key.castShadow = true; for (const m of this.meshes) m.material.needsUpdate = true; }   // once: no recompiling on every switch
     }
   }
@@ -2077,7 +2139,7 @@ install(Brain, { Phys, meshBin, buildGeo, geometryFor, arteryGeometry, organMate
 // the per-frame helpers (tick*, place*) do not, so a still scene costs almost nothing.
 for (const n of Object.getOwnPropertyNames(Brain.prototype)) {
   const f = Brain.prototype[n];
-  if (typeof f !== 'function' || /^(constructor|init|tick|place|quality|classify|keyOf|isGone|on4|unit|boxOf|takeState|hit4|aim|isNear|fullFile|secLoad|warm|join|endJoin)/.test(n)) continue;
+  if (typeof f !== 'function' || /^(constructor|init|tick|place|quality|classify|keyOf|isGone|on4|unit|boxOf|takeState|hit4|aim|isNear|fullFile|secLoad|warm|join|endJoin|ghost|endGhost|eegLevels)/.test(n)) continue;
   Brain.prototype[n] = function (...a) { this.dirty = true; return f.apply(this, a); };
 }
 window.NUBrain = {

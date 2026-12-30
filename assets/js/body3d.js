@@ -1,8 +1,8 @@
 // NeuroUnknown 3D viewer, version 4.0: the whole body in regions and systems, take-apart mode (every part can be moved aside),
 // and "look inside" modes for the organs. Extends the viewer class of brain3d.js.
 import * as THREE from 'three';
-import { installClinic } from './clinic4.js?v=54';
-import { installPlay } from './play3d.js?v=419';
+import { installClinic } from './clinic4.js?v=55';
+import { installPlay } from './play3d.js?v=420';
 
 const HEART = { heart: 1, heart_valves: 1, papillary_muscles: 1, conduction_system: 1 };
 const GONE_WM = { frontal: 1, parietal: 1, temporal: 1, occipital: 1, limbic: 1, insula: 1 };
@@ -156,13 +156,13 @@ export function install(Brain, H) {
   P.setTrim = function () { if (this.fillNow && this.trimShards() === false) return; if (!!this.trimmed === !!this.fillNow) return; this.trimmed = !!this.fillNow; for (const m of this.meshes) { const x = m.userData.ix4; if (x) m.geometry.setIndex(x[this.trimmed ? 1 : 0]); } };
   P.fillOn = function () {     // needed as soon as one part of the brain is away from its place
     if (!this.fill4) return false; if (this.off4) for (const [k, o] of this.off4) if (BRAINKEY.test(k) && (o.gone || o.cur.length() > 0.05 || (o.to && o.to.length() > 0.05))) return true; return false; };
-  P.ensureClinic = function () { return this.clinP || (this.clinP = fetch('assets/data/clinic3d.json?v=49').then(r => r.json()).then(d => (this.clin = d)).catch(() => { this.clinP = null; })); };
+  P.ensureClinic = function () { return this.clinP || (this.clinP = fetch('assets/data/clinic3d.json?v=426').then(r => r.json()).then(d => (this.clin = d)).catch(() => { this.clinP = null; })); };
 
   // ---------------------------------------------------------------- the body: regions and systems
   // cfg: {reg: 'htal' (any combination), sys: {bones: 0|1|2, muscles, organs, arteries, veins, nerves, brain}} or null (brain view)
   P.setBody = function (cfg, quiet) {
     const was = this.bm4, sameR = was && cfg && was.reg === cfg.reg;
-    if (cfg) this.bodyFirst = !this.fibsAdded; else { this.bodyFirst = false; if (this.mf) { this.ensureFibres(); if (this.nerveMode !== 'hide' && this.opts.labels) this.ensureSkull('a'); } }
+    if (cfg) this.bodyFirst = !this.fibsAdded; else { this.bodyFirst = false; if (this.mf) { if (this.opts.fibres === false) this.ensureDeep(); else this.ensureFibres(); if (this.nerveMode !== 'hide' && this.opts.labels) this.ensureSkull('a'); } }
     this.bm4 = cfg ? { reg: cfg.reg, sys: Object.assign({}, cfg.sys), only: cfg.only || null } : null;
     if (!cfg) { if (was) { this.takeReset(true); this.dive4 = null; this.endDive(); if (this.controls) { this.framed = this.fitted = this.framedSp = false; const c = this.center0 || this.center, r = this.radius0 || this.radius; this.setLimits(c, r, r * 15); this.fly(c, r * 2.6, new THREE.Vector3(-1, 0.1, 0), 900); } } this.apply(); return Promise.resolve(); }
     const S = cfg.sys, jobs = [], hd = /h/.test(cfg.reg);
@@ -382,7 +382,7 @@ export function install(Brain, H) {
     if (this.dive4) return this.dive4.on ? !!this.dive4.on(m) : false;
     if (u.sys === 'own') return false;
     const B = this.bm4; if (!B) return false; let hit = false; for (const c of u.rg) if (B.reg.includes(c)) { hit = true; break; } if (!hit) return false;
-    if (B.only) { const o = B.only.ids[id] !== undefined ? B.only.ids[id] : u.x4 === 'vessels' && s === 'veins' ? 0 : B.only.sys[s]; if (!o || s === 'inner' || u.men || u.grp === 'br' && !this.brainArt4 && !B.only.ids[id]) return false; if (id === 'hepatic_artery' && B.only.ids[id] === 1 && /^(Right|Left|Common|Proper)/.test(u.bn || '')) return true; if (s === 'organs' && !B.only.ids[id]) return false; if ((id === 'superior_vena_cava' && this.org) || id === 'pulmonary_vessels') return false; return !(u.x4 === 'vessels' && /Segmental arteries|liver segment|caudate|^(Right|Left) hepatic artery/.test(u.bn || '')); }
+    if (B.only) { const sd = B.only.ids[id + '@' + u.side], o = sd !== undefined ? sd : B.only.ids[id] !== undefined ? B.only.ids[id] : u.x4 === 'vessels' && s === 'veins' ? 0 : B.only.sys[s]; if (!o || s === 'inner' || u.men || u.grp === 'br' && !this.brainArt4 && !B.only.ids[id] && !sd) return false; if (id === 'hepatic_artery' && B.only.ids[id] === 1 && /^(Right|Left|Common|Proper)/.test(u.bn || '')) return true; if (s === 'organs' && !B.only.ids[id]) return false; if ((id === 'superior_vena_cava' && this.org && !(this.lit4 && this.lit4.includes(id))) || id === 'pulmonary_vessels') return false; return !(u.x4 === 'vessels' && /Segmental arteries|liver segment|caudate|^(Right|Left) hepatic artery/.test(u.bn || '')); }
     if (s === 'meninges' || s === 'inner' || s === 'ventricles' || u.x4 === 'inside') return false;
     if (id === 'heart_valves' || id === 'papillary_muscles' || id === 'conduction_system') return false;                     // seen when the heart is opened
     if (id === 'psoas_major') return !!B.sys.muscles && !this.mus4;
@@ -427,7 +427,7 @@ export function install(Brain, H) {
       mat.color.set(col || c); if (s === 'bones' && (u.spine === 'bone' || u.skull === 'bone')) mat.color.lerp(H.BONE_W, 0.45);
       if (s === 'nerves' && u.id !== 'spinal_cord') mat.color.set(dark ? '#f0c04a' : '#dc9a17');
       if (segs && segs.includes(m)) mat.color.set(SEG[segs.indexOf(m) % SEG.length]);
-      if (!dv && this.bm4 && this.bm4.only) { const o = this.bm4.only; op = o.ids[id] !== undefined ? o.ids[id] : o.sys[s] || op; if (id === 'heart' && op < 1) op = mat.userData.organ === 'cor' || u.mat === 'cor' ? 1 : u.mat === 'cvein' ? 0.4 : Math.min(op, 0.28); }
+      if (!dv && this.bm4 && this.bm4.only) { const o = this.bm4.only; const sd = o.ids[id + '@' + u.side]; op = sd !== undefined ? sd : o.ids[id] !== undefined ? o.ids[id] : o.sys[s] || op; if (id === 'heart' && op < 1) op = mat.userData.organ === 'cor' || u.mat === 'cor' ? 1 : u.mat === 'cvein' ? 0.4 : Math.min(op, 0.28); }
       else if (!dv && s === 'bones' && S.bones === 1) op = NOTE.boneGhost; if (!dv && s === 'cortex' && this.cortexMode === 1) op = 0.22;
       if (!dv && S.glands && !S.muscles && S.bones !== 2 && this.bm4 && !this.bm4.only && !hasF && (s === 'cortex' || s === 'brain')) op = s === 'cortex' ? 0.16 : 0.12;   // the pituitary and pineal gland lie inside
       if (hasF && !dv) {

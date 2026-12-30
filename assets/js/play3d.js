@@ -27,7 +27,7 @@ export function installPlay(Brain) {
   P.gameCentre = function () { const E = this.game4; if (!E) return; if (!E.stage && !E.box) E.box = [new THREE.Box3().setFromPoints(E.main.pts).expandByScalar(20), E.o.tube && at(E.main, E.main.T).y > -225 ? [1, 0.08, -0.45] : [-0.16, 0.05, -1]]; E.free = false; if (E.box) this.gameFly(E.box[0].clone(), E.box[1], calm() ? 1 : 700); else { E.follow = true; E.settle = true; this.flight = null; } this.dirty = true; };
   P.gameLayer = function (k) { const E = this.game4; if (!E) return false; const S = E.only.sys, on = !E.lay[k]; E.lay[k] = on; if (k === 'bones') S.bones = on ? 0.17 : 0; else for (const i of ['lung', 'airways', 'oesophagus', 'diaphragm', 'liver', 'stomach', 'spleen', 'pancreas', 'kidney', 'small_bowel', 'large_bowel', 'bladder']) if (on) { if (E.only.ids[i] == null) E.only.ids[i] = /lung|diaphragm|bowel/.test(i) ? 0.16 : 0.3; } else if (E.only.ids[i] === 0.16 || E.only.ids[i] === 0.3) delete E.only.ids[i]; this.apply(); this.dirty = true; return on; };
 
-  P.ensureGame = function () { return this.gameP || (this.gameP = fetch('assets/data/cathgame.json?v=418').then(r => r.json()).then(d => (this.gameD = d)).catch(() => { this.gameP = null; })); };
+  P.ensureGame = function () { return this.gameP || (this.gameP = fetch('assets/data/cathgame.json?v=426').then(r => r.json()).then(d => (this.gameD = d)).catch(() => { this.gameP = null; })); };
 
   // way: id of the route; o: {vein, head, acc, want}
   P.gameStart = function (way, o) {
@@ -76,7 +76,7 @@ export function installPlay(Brain) {
 
   // v4.19 the action at the goal, drawn in a simple form: stent, coils, clot in a retriever, filter. r: radius in mm; a, b: mm before the end of the way
   P.gameAct = function (kind, r, a, b) {
-    const E = this.game4; if (!E || E.act) return false; const g = E.main, G = new THREE.Group(), parts = [], mat = (c, o) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.55, roughness: 0.35, emissive: c, emissiveIntensity: 0.28, transparent: o < 1, opacity: o }), M = mat('#dbe4ee', 1);
+    const E = this.game4; if (!E || E.act) return false; if (kind === 'dye') return this.gameFill(); const g = E.main, G = new THREE.Group(), parts = [], mat = (c, o) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.55, roughness: 0.35, emissive: c, emissiveIntensity: 0.28, transparent: o < 1, opacity: o }), M = mat('#dbe4ee', 1);
     const D = new THREE.MeshBasicMaterial({ color: '#1f3550', transparent: true, depthTest: false }); M.transparent = true; M.depthTest = false;
     const tube = (pts, w) => { const n = Math.min(420, pts.length * 3), c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); return [[D, 1.9, 11], [M, 1, 12]].map(([m, f, o]) => { const t = new THREE.Mesh(new THREE.TubeGeometry(c, n, w * f, 6, false), m); t.userData.n = n * 36; t.renderOrder = o; G.add(t); parts.push(t); return t; }); };
     const frame = s => { const p = at(g, s), t = at(g, Math.min(g.T, s + 2)).sub(at(g, Math.max(0, s - 2))).normalize(), u = new THREE.Vector3(0.3, 0.2, 1).cross(t).normalize(); return { p, t, u, v: t.clone().cross(u) }; };
@@ -89,6 +89,9 @@ export function installPlay(Brain) {
     parts.forEach(t => { t.geometry.setDrawRange(0, calm() ? Infinity : 0); }); E.G.add(G); E.act = { kind, parts, t0: 0, back: a, done: calm() && kind !== 'clot' }; E.tip.visible = kind === 'clot';
     box.expandByScalar(kind === 'clot' ? 9 : kind === 'filter' ? 22 : Math.max(11, r * 1.6)); E.box = [box.clone(), E.o.head ? [-0.5, 0.1, -1] : [-0.16, 0.05, -1]]; E.follow = false; E.free = false; this.gameFly(box, E.box[1], calm() ? 1 : 900); this.dirty = true; return true;
   };
+  // v4.26 cerebral angiography: the dye fills the branches of the right internal carotid artery, everything else steps back
+  P.gameFill = function () { const E = this.game4, o = E.only, on = /^(ica|ica_cervical|mca_m[1-4]|aca_a[12]|callosomarginal)$/; for (const k of ['ica', 'ica_cervical', 'mca_m1', 'mca_m2', 'mca_m3', 'mca_m4', 'aca_a1', 'aca_a2', 'callosomarginal']) { o.ids[k] = 0.12; o.ids[k + '@R'] = 1; } for (const k of ['acom', 'pca_p1', 'pca_p2', 'basilar']) o.ids[k] = 0.12; o.sys.arteries = 0.12; E.act = { kind: 'dye', parts: [], done: true }; this.apply();
+    const b = this.boxOf(m => on.test(m.userData.id) && m.userData.id !== 'ica_cervical' && m.userData.side === 'R').expandByScalar(16); E.box = [b.clone(), [-1, 0.12, -0.75]]; E.follow = false; E.free = false; this.gameFly(b, E.box[1], calm() ? 1 : 900); this.dirty = true; return true; };
   P.tickAct = function (now) {
     const E = this.game4, A = E.act; if (!A || A.done) return; if (!A.t0) A.t0 = now + 500; const x = calm() ? 1 : Math.max(0, Math.min(1, (now - A.t0) / 2200)), e = x * x * (3 - 2 * x); this.dirty = true;
     if (A.kind === 'clot') { const k = Math.min(1, e * 2.5), m = Math.max(0, (e - 0.4) / 0.6); A.parts.forEach(t => t.geometry.setDrawRange(0, Math.round(t.userData.n / 6 * k) * 6)); E.s = E.main.T - A.back * m; this.gamePlace(); const a = at(E.main, Math.max(0, E.s - 1.5)), b = at(E.main, Math.min(E.main.T, E.s + 1.5)); E.clot.position.copy(E.tip.position); E.clot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize()); E.tip.visible = false; }
