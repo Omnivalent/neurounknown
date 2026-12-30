@@ -165,7 +165,7 @@
 
   // ---------------------------------------------------------------- decision steps: before, at the goal, complication, afterwards
   var AR = null, PH = ['Preparation', 'The way', 'At the goal', 'If something goes wrong', 'Afterwards'];
-  function arena() { var L = document.documentElement.getAttribute('data-page-lang') || 'en'; return AR ? Promise.resolve(AR) : fetch('assets/data/arena' + (L === 'en' ? '' : '.' + L) + '.json?v=419').then(function (r) { return r.json(); }).then(function (d) { return (AR = d); }).catch(function () { return null; }); }
+  function arena() { var L = document.documentElement.getAttribute('data-page-lang') || 'en'; return AR ? Promise.resolve(AR) : fetch('assets/data/arena' + (L === 'en' ? '' : '.' + L) + '.json?v=425').then(function (r) { return r.json(); }).then(function (d) { return (AR = d); }).catch(function () { return null; }); }
   function phs(m) { var a = AR && AR.m[m.id]; return [0, 1, 2, 3, 4].filter(function (i) { return i === 1 || a && a[i ? i - 1 : 0].length; }); }
   // one group of questions after the other; then: what follows
   function phase(i, then) {
