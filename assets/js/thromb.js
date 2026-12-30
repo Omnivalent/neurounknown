@@ -78,7 +78,7 @@ window.NUthromb = function (host, cu, o) {
   function text() {
     var s = L().st[S.i], n = L().st.length; host.querySelector('.tcu-n').textContent = (S.i + 1) + ' / ' + n; host.querySelector('.tcu-h').textContent = T(s[0]); host.querySelector('.tcu-t').innerHTML = dxC(s[1]);
     cv.setAttribute('aria-label', T(s[0])); host.querySelector('[data-tc=back]').disabled = !S.i; host.querySelector('[data-tc=next]').disabled = S.i === n - 1;
-    var b = host.querySelector('[data-tc=play]'); b.textContent = T(S.play ? 'Pause' : 'Play'); b.setAttribute('aria-pressed', S.play);
+    var b = host.querySelector('[data-tc=play]'); b.textContent = T(S.play ? 'Pause' : 'Play'); b.setAttribute('aria-pressed', S.play); if (cu.pics) real();
   }
   function go(i, play) { S.i = Math.max(0, Math.min(L().st.length - 1, i)); S.t = RM ? 1 : 0; S.hold = 0; S.play = !!play; text(); kick(); }
   function tick(now) {
@@ -87,9 +87,22 @@ window.NUthromb = function (host, cu, o) {
     draw(now); if (!RM && S.vis !== false) raf = requestAnimationFrame(tick);
   }
   function kick() { if (RM) { S.t = 1; draw(0); return; } S.last = 0; if (!raf) raf = requestAnimationFrame(tick); }
+  /* v4.24: the real CT and X-ray pictures; one of them also stands beside the matching step of the drawing */
+  function src(p) { return 'assets/procfig/thx_' + p[0] + '.jpg'; }
+  function pics() {
+    return '<div class="dxth tcu-ph"><b>Real pictures: what CT and X-ray are used for</b></div><ol class="tcu-p">' + cu.pics.map(function (p, i) {
+      return '<li id="tcp' + i + '"><div class="tcu-i"><img src="' + src(p) + '" alt="' + esc(p[1]) + '" loading="lazy" decoding="async"></div><h4 class="tcu-h"><span translate="no">' + (i + 1) + '. </span><span>' + esc(p[1]) + '</span></h4><p class="tcu-t">' + dxC(p[2]) + '</p>' +
+        '<p class="dxsmall"><span>' + (p[0] === 'flu' ? 'Picture (cropped):' : 'Picture (cropped, letters covered):') + '</span> <a href="https://doi.org/' + esc(p[3][1]) + '" target="_blank" rel="noopener" translate="no">' + esc(p[3][0]) + '</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noopener" translate="no">CC BY 4.0</a></p></li>'; }).join('') + '</ol><p class="dxsmall">' + dxC(cu.pnote) + '</p>';
+  }
+  function real() {
+    var b = host.querySelector('.tcu-r'), k = (cu.real[S.way] || {})[S.i], p = cu.pics[k]; b.hidden = !p; if (!p) return;
+    if (b.dataset.k !== String(k)) { b.dataset.k = k; b.querySelector('img').src = src(p); }
+    b.onclick = function () { document.getElementById('tcp' + k).scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); };
+  }
+  if (cu.pics) { host.innerHTML = '<div></div>' + pics(); host = host.firstChild; }
   function build() {
     host.innerHTML = '<div class="dxth"><b>Close-up: how the clot is removed</b><span class="clsw">' + ['net', 'suck'].map(function (k) { return '<button type="button" class="chip" data-tcw="' + k + '" aria-pressed="' + (k === S.way) + '">' + esc(cu[k].n) + '</button>'; }).join('') + '</span></div>' +
-      '<canvas class="tcu-cv" role="img"></canvas><div class="tcu-b"><div class="tcu-x" aria-live="polite"><span class="mono tcu-n" translate="no"></span><h4 class="tcu-h"></h4><p class="tcu-t"></p></div>' +
+      '<canvas class="tcu-cv" role="img"></canvas><div class="tcu-b"><div class="tcu-x" aria-live="polite"><span class="mono tcu-n" translate="no"></span><h4 class="tcu-h"></h4><p class="tcu-t"></p></div>' + (cu.pics ? '<button type="button" class="tcu-r" hidden><img alt=""><span>Real X-ray at this step</span></button>' : '') +
       '<div class="tcu-k"><button type="button" class="chip" data-tc="back">Back</button><button type="button" class="chip on" data-tc="play">Play</button><button type="button" class="chip" data-tc="next">Next</button></div></div>' +
       '<ul class="tcu-l">' + LEG[S.way].map(function (l) { return '<li><i style="background:' + COL[l[0]] + '"></i><span>' + l[1] + '</span></li>'; }).join('') + '</ul><p class="dxsmall">' + dxC(cu.note) + '</p>';
     cv = host.querySelector('canvas'); x = cv.getContext('2d');
