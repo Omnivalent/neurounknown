@@ -1650,6 +1650,7 @@ class Brain {
   setFocus(map, sel) { this.focus = map || {}; this.sel = sel || null;
     if (!this.fibsAdded && Object.keys(this.focus).some(k => { const s = this.info[k.split('@')[0]] || {}; return !s.body && !SPINE_LOBES[s.lobe] && s.lobe !== 'arteries'; })) this.ensureFibres();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'arteries')) this.ensureArteries();
+    if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).lobe === 'veins')) this.ensureVeins();
     if (Object.keys(this.focus).some(k => SPINE_LOBES[(this.info[k.split('@')[0]] || {}).lobe])) this.ensureSpine();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).body)) this.ensureBody();
     if (Object.keys(this.focus).some(k => (this.info[k.split('@')[0]] || {}).organ)) this.ensureOrgans();
@@ -1727,6 +1728,17 @@ class Brain {
     this.controls.target.copy(t); this.camera.position.copy(t).add(u.multiplyScalar(dist)); this.camera.lookAt(t);
     if (k >= 1) this.flight = null;
     this.lastTouch = now;
+  }
+  // v4.21 picture question: come close enough to see one part, with the brain around it. Vessels load after the brain, so wait for them.
+  showPart(id, name) {
+    this.view(name); const n0 = this.showN = (this.showN || 0) + 1, t0 = performance.now();
+    const go = () => { if (n0 !== this.showN || this.paused) return; const M = this.byId[id] || [];
+      if (!M.length) { if (performance.now() - t0 < 12000) setTimeout(go, 120); return; }
+      const box = new THREE.Box3(); M.forEach(m => box.expandByObject(m)); const c = box.getCenter(new THREE.Vector3()), z = box.getSize(new THREE.Vector3()), r = z.length() / 2;
+      if (M.length === 1 && name === 'left' && z.x > z.y && z.x > z.z) name = 'below';   // a short crosswise part is end-on from the side
+      const dir = { left: [-1, 0.1, 0], right: [1, 0.1, 0], top: [0, 0.99, 0.13], front: [0, 0, -1], below: [0, -0.99, -0.13] }[name] || [-1, 0.1, 0];
+      this.fly(c.lerp(this.center, 0.15), Math.max(this.radius * 0.7, Math.min(this.radius * 2.6, r * 4)), new THREE.Vector3(...dir), 1000); };
+    if (this.ready && this.controls) go();
   }
   // frame the focused structures (atlas only)
   frameFocus() {

@@ -40,10 +40,11 @@
     var k = ws(s).replace(MON, function (m) { mons.push(m); return '{M}'; }).replace(NUM, function (m) { nums.push(m); return '{' + (++i) + '}'; });
     return { k: k, n: nums, m: mons };
   }
+  var NUMSEP = { de: '.', it: '.', fr: ' ', es: ' ' };
   function fmtNum(m) {
     if (lang === 'en' || lang === 'zh' || lang === 'ar' || /^\d{4}-\d{2}-\d{2}$/.test(m)) return m;
     var grouped = m.indexOf(',') >= 0, p = m.replace(/,/g, '').split('.'), int = p[0], dec = p[1];
-    var sep = { de: '.', it: '.', fr: ' ', es: ' ' }[lang];
+    var sep = NUMSEP[lang];
     if (grouped && !(lang === 'es' && int.length < 5)) int = int.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
     return dec != null ? int + ',' + dec : int;
   }
@@ -96,7 +97,9 @@
     return true;
   }
   function ownText(el) { for (var c = el.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && /[A-Za-z]/.test(c.nodeValue)) return true; return false; }
+  var LONE = /^\s*\d{1,3}(,\d{3})+\s*$/;     // a number that stands alone, such as 5,440
   function doEl(el) {
+    if (NUMSEP[lang]) for (var c0 = el.firstChild; c0; c0 = c0.nextSibling) if (c0.nodeType === 3 && LONE.test(c0.nodeValue)) c0.nodeValue = c0.nodeValue.replace(/[\d,]+/, fmtNum);
     if (!ownText(el)) return;
     if (onlyInline(el)) {
       var els = [], raw = '';
@@ -155,7 +158,7 @@
     var it = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT, { acceptNode: function (e) { return skipEl(e) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
     var e = node;
     while (e) { doAttrs(e); doEl(e); e = it.nextNode(); }
-    if (node.querySelectorAll) node.querySelectorAll('canvas[aria-label]').forEach(doAttrs);
+    if (node.querySelectorAll) node.querySelectorAll('canvas[aria-label],textarea').forEach(doAttrs);
   }
   function doTitle() {
     var t = document.title; if (!t || doTitle.last === t) return;
