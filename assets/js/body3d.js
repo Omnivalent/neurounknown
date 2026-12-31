@@ -357,7 +357,7 @@ export function install(Brain, H) {
   const ZERO = new THREE.Vector3();
   // dragging: returns true when a part was taken hold of
   P.takeDown = function (e) {
-    if (!this.take4 || e.button > 0 || (e.pointerType === 'touch' && !e.isPrimary)) return false; const h = this.hit4(e); if (!h) return false;
+    if (!this.take4 || this.mv3 || e.shiftKey || e.button > 0 || (e.pointerType === 'touch' && !e.isPrimary)) return false; const h = this.hit4(e); if (!h) return false;
     const key = this.keyOf(h.object), n = this.camera.getWorldDirection(new THREE.Vector3()), o = (this.off4 && this.off4.get(key)) || null;
     this.drag4 = { key, id: e.pointerId, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.point), p0: h.point.clone(), from: o ? o.cur.clone() : new THREE.Vector3(), moved: false, x: e.clientX, y: e.clientY, mesh: h.object }; this.takeSelect(key, h); this.takeChanged();
     this.controls.enabled = false; try { this.renderer.domElement.setPointerCapture(e.pointerId); } catch (x) { /* not critical */ } return true;

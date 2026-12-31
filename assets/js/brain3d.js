@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './three/OrbitControls.js';
 import { studio, Contact } from './look3d.js?v=49';
 import { unpack3d, gunzipFetch, partA, farLayout, farAO } from './unpack3d.js?v=49';
-import { install } from './body3d.js?v=56';   // v4.0 whole body, take-apart mode, inside the organs
+import { install } from './body3d.js?v=500';   // v4.0 whole body, take-apart mode, inside the organs
 
 // v2.21 detail level: 'light' (simplified meshes, every structure within 0.5 mm of the full model), unless the visitor chose
 // otherwise (saved) or the page asks (?detail=light|full). v4.3: also on phones, tablets and computers with few cores or little
@@ -784,6 +784,7 @@ class Brain {
     // v2.17 zoom towards the point under the cursor (the pivot follows), right-drag or two fingers to pan: any part of a tall
     // subject (e.g. the brachial plexus with the spine shown) can be brought to the centre and examined closely
     c.zoomToCursor = true; c.screenSpacePanning = true;
+    c.mouseButtons.MIDDLE = THREE.MOUSE.PAN; this.moveBar(r.domElement);   // v5.0 the mouse wheel zooms; pressing it and dragging moves the model
     // calm rotation while nobody touches the brain (off for reduced-motion users and where opts.autoRotate is false)
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.idleOK = this.opts.autoRotate !== false && !still; NV_U.uFlow.value = still ? 0 : 1; c.autoRotateSpeed = 0.55; this.lastTouch = performance.now();
@@ -817,10 +818,11 @@ class Brain {
       else lastTap = { t: now, x: e.clientX, y: e.clientY }; });
     // v2.11 keyboard: arrow keys turn the brain, + and - zoom, 0 returns to the start view (canvas must have focus)
     r.domElement.tabIndex = 0; r.domElement.setAttribute('role', 'img');
-    r.domElement.setAttribute('aria-label', '3D brain. Drag or use the arrow keys to turn it, scroll or + and - to zoom, double-click a structure to zoom in, right-drag or two fingers to move, 0 to reset.');
+    r.domElement.setAttribute('aria-label', '3D brain. Drag or use the arrow keys to turn it, scroll or + and - to zoom, double-click a structure to zoom in, to move it drag with the right mouse button, with Shift held, or with two fingers, 0 to reset.');
     r.domElement.addEventListener('keydown', e => {
       const k = e.key, cam = this.camera, t = c.target; let used = true; if (this.game4) return;   // the practice page steers with these keys
-      if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
+      if (e.shiftKey && /^Arrow/.test(k)) this.shift3(k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, k === 'ArrowUp' ? 1 : k === 'ArrowDown' ? -1 : 0);
+      else if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
         const off = cam.position.clone().sub(t), sp = new THREE.Spherical().setFromVector3(off), a = 0.12;
         if (k === 'ArrowLeft') sp.theta -= a; if (k === 'ArrowRight') sp.theta += a;
         if (k === 'ArrowUp') sp.phi = Math.max(0.12, sp.phi - a); if (k === 'ArrowDown') sp.phi = Math.min(Math.PI - 0.12, sp.phi + a);
@@ -1035,6 +1037,30 @@ class Brain {
     if (C.op < 1 && !(this.cMove === false && !same) || !same) this.dirty = true;
     C.draw(C.op * 0.85);
   }
+  // v5.0 for computers: buttons on the model that say what a drag does (turn or move), plus zoom and the start view. Holding Shift or the space bar
+  // moves for as long as it is held; the right and the middle mouse button always move.
+  moveBar(cv) {
+    if (!(window.matchMedia && window.matchMedia('(any-pointer: fine)').matches)) return;
+    const c = this.controls, I = { turn: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3v4.5H16"/>', move: '<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>', in: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M5 12h14"/>', home: '<path d="M4 11l8-7 8 7v9H4z"/>' };
+    const B = this.bar3 = document.createElement('div'); B.className = 'm3bar'; B.setAttribute('role', 'group'); B.setAttribute('aria-label', 'Move the model with the mouse');
+    B.innerHTML = [['turn', 'Turn', 'Drag turns the model'], ['move', 'Move', 'Drag moves the model up, down and sideways (or hold Shift)'], ['in', '', 'Zoom in'], ['out', '', 'Zoom out'], ['home', '', 'Start view']].map(x => '<button type="button" data-m3="' + x[0] + '" title="' + x[2] + '" aria-label="' + (x[1] || x[2]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + I[x[0]] + '</svg>' + (x[1] ? '<span>' + x[1] + '</span>' : '') + '</button>').join('');
+    this.el.appendChild(B);
+    const set = on => { const m = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; if (!c || c.mouseButtons.LEFT === m) return; c.mouseButtons.LEFT = m; this.mv3 = on; this.el.classList.toggle('moving3', on); this.marks3(); };
+    this.setMove = on => { this.keep3 = on; set(on); };
+    this.marks3 = () => { for (const b of B.querySelectorAll('[data-m3=turn],[data-m3=move]')) b.setAttribute('aria-pressed', String((b.dataset.m3 === 'move') === !!this.mv3)); };
+    B.addEventListener('click', e => { const b = e.target.closest('[data-m3]'); if (!b) return; const k = b.dataset.m3; this.touch();
+      if (k === 'turn' || k === 'move') this.setMove(k === 'move'); else if (k === 'home') { this.setMove(false); this.reset(); } else this.zoom3(k === 'in' ? 0.8 : 1.25); });
+    for (const t of ['pointerdown', 'pointerup', 'dblclick', 'wheel']) B.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    // the space bar, while the mouse is over the model
+    let over = false; cv.addEventListener('pointerenter', e => { over = e.pointerType === 'mouse'; }); cv.addEventListener('pointerleave', () => { over = false; });
+    const typing = e => /^(INPUT|SELECT|TEXTAREA|BUTTON|A|SUMMARY)$/.test((e.target || {}).tagName || '');
+    this.key3 = e => { if (e.code !== 'Space' || (e.type === 'keydown' && (!over || typing(e)))) return; if (e.type === 'keydown') { e.preventDefault(); set(true); } else set(!!this.keep3); };
+    window.addEventListener('keydown', this.key3); window.addEventListener('keyup', this.key3); window.addEventListener('blur', () => set(!!this.keep3));
+    this.marks3();
+  }
+  zoom3(f) { const c = this.controls, t = c.target, o = this.camera.position.clone().sub(t); this.camera.position.copy(t).add(o.setLength(THREE.MathUtils.clamp(o.length() * f, c.minDistance, c.maxDistance))); this.flight = null; this.dirty = true; }
+  shift3(x, y) { const c = this.controls, d = this.camera.position.distanceTo(c.target) * 0.06, v = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 0).multiplyScalar(-x * d).add(new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 1).multiplyScalar(-y * d)); c.target.add(v); this.camera.position.add(v); this.dirty = true; }
+
   resize() { this.dirty = true; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; this.renderer.setSize(W, H); this.camera.aspect = W / H; this.camera.updateProjectionMatrix(); if (this.panelUpd) this.panelUpd(); this.applyShift(); }
   view(name) {
     if (name === 'reset') return this.reset();
