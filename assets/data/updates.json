@@ -1,12 +1,17 @@
 {
- "checked": "2026-12-30T18:35+00:00",
- "checked_local": "30 Dec 2026, 19:32 CET",
+ "checked": "2026-12-31T18:57+00:00",
+ "checked_local": "31 Dec 2026, 19:52 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 2 gene counts changed; 0 flag(s) removed; 3 new records listed. 216 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 6 gene counts changed; 0 flag(s) removed; 10 new records listed. 222 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 4,
- "new_in_our_diseases_24h": 216,
+ "records_in_topics": 12,
+ "new_in_our_diseases_24h": 222,
  "count_changes": [
+  {
+   "gene": "CERT1",
+   "before": 37,
+   "now": 38
+  },
   {
    "gene": "CNPY3",
    "before": 27,
@@ -16,10 +21,46 @@
    "gene": "EXOC2",
    "before": 53,
    "now": 54
+  },
+  {
+   "gene": "INTS1",
+   "before": 32,
+   "now": 33
+  },
+  {
+   "gene": "INTS11",
+   "before": 50,
+   "now": 51
+  },
+  {
+   "gene": "TECR",
+   "before": 38,
+   "now": 39
   }
  ],
  "unflagged": [],
  "new_papers": [
+  {
+   "pmid": "43258555",
+   "topic": "Selected journals",
+   "title": "A multi-tissue genomic resource for amyotrophic lateral sclerosis.",
+   "journal": "Cell",
+   "date": "2026 Dec 30"
+  },
+  {
+   "pmid": "43257635",
+   "topic": "Selected journals",
+   "title": "Heterogeneity of Meta-Analytic Evidence in Autism Research Including Adults.",
+   "journal": "JAMA Psychiatry",
+   "date": "2026 Dec 30"
+  },
+  {
+   "pmid": "43257605",
+   "topic": "Selected journals",
+   "title": "Family-Focused Therapy vs Enhanced Usual Care for Youth at Clinical High Risk for Psychosis: A Randomized Clinical Trial.",
+   "journal": "JAMA Psychiatry",
+   "date": "2026 Dec 30"
+  },
   {
    "pmid": "43250687",
    "topic": "Selected journals",
@@ -28,11 +69,39 @@
    "date": "2026 Dec 28"
   },
   {
+   "pmid": "43259096",
+   "topic": "CERT1",
+   "title": "Ceramide metabolism and residual risk in atherosclerotic cardiovascular disease: Mechanisms and clinical translation.",
+   "journal": "J Clin Lipidol",
+   "date": "2026 Dec 21"
+  },
+  {
    "pmid": "43254129",
    "topic": "CNPY3",
    "title": "An Exploratory Analysis of Genome Sequencing in Developmental and Epileptic Encephalopathy After Nondiagnostic Exome Sequencing.",
    "journal": "Eur J Med Genet",
    "date": "2026 Dec 29"
+  },
+  {
+   "pmid": "43261967",
+   "topic": "INTS1",
+   "title": "Using Glycerol Density Gradient Centrifugation to Separate Transcription-Associated Protein Complexes from Human Nuclear Extracts.",
+   "journal": "J Vis Exp",
+   "date": "2026 Dec 24"
+  },
+  {
+   "pmid": "43258210",
+   "topic": "TECR",
+   "title": "Prognostic and spatial features of a TECR palmitoylation-associated transcriptional program in lung adenocarcinoma.",
+   "journal": "Comput Biol Chem",
+   "date": "2026 Dec 18"
+  },
+  {
+   "pmid": "43259703",
+   "topic": "Self-disorders",
+   "title": "Resting-State Network Connectivity Correlates of Basic-Self Disturbance in Clinical High-Risk for Psychosis.",
+   "journal": "medRxiv",
+   "date": "2026 Dec 13"
   },
   {
    "pmid": "43254135",
@@ -43,6 +112,12 @@
   }
  ],
  "history": [
+  {
+   "date": "2026-12-31",
+   "changes": 6,
+   "new": 10,
+   "diseases_24h": 222
+  },
   {
    "date": "2026-12-30",
    "changes": 2,
