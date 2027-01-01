@@ -1,45 +1,53 @@
 {
- "checked": "2026-12-31T18:57+00:00",
- "checked_local": "31 Dec 2026, 19:52 CET",
+ "checked": "2027-01-01T18:57+00:00",
+ "checked_local": "01 Jan 2027, 19:54 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 6 gene counts changed; 0 flag(s) removed; 10 new records listed. 222 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 2 gene counts changed; 0 flag(s) removed; 10 new records listed. 151 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 12,
- "new_in_our_diseases_24h": 222,
+ "records_in_topics": 10,
+ "new_in_our_diseases_24h": 151,
  "count_changes": [
   {
-   "gene": "CERT1",
-   "before": 37,
-   "now": 38
+   "gene": "CFAP410",
+   "before": 24,
+   "now": 25
   },
   {
-   "gene": "CNPY3",
-   "before": 27,
-   "now": 28
-  },
-  {
-   "gene": "EXOC2",
-   "before": 53,
-   "now": 54
-  },
-  {
-   "gene": "INTS1",
-   "before": 32,
-   "now": 33
-  },
-  {
-   "gene": "INTS11",
-   "before": 50,
-   "now": 51
-  },
-  {
-   "gene": "TECR",
-   "before": 38,
-   "now": 39
+   "gene": "UBE4A",
+   "before": 40,
+   "now": 41
   }
  ],
  "unflagged": [],
  "new_papers": [
+  {
+   "pmid": "43263175",
+   "topic": "Selected journals",
+   "title": "Clinical assessment of autism spectrum disorder.",
+   "journal": "Lancet",
+   "date": "2027 Jan 2"
+  },
+  {
+   "pmid": "43263789",
+   "topic": "Selected journals",
+   "title": "A Prefrontal Cortical Network Enriched in Synaptic Genes: The Search for Molecular Vulnerabilities in Schizophrenia.",
+   "journal": "Am J Psychiatry",
+   "date": "2027 Jan 1"
+  },
+  {
+   "pmid": "43263787",
+   "topic": "Selected journals",
+   "title": "Schizophrenia, Catatonia, and Other Psychotic Disorders.",
+   "journal": "Am J Psychiatry",
+   "date": "2027 Jan 1"
+  },
+  {
+   "pmid": "43263785",
+   "topic": "Selected journals",
+   "title": "Are We Getting Closer to Identifying the Critical Period When Cognitive Functioning Worsens With the Onset of Prodromal Psychosis?",
+   "journal": "Am J Psychiatry",
+   "date": "2027 Jan 1"
+  },
   {
    "pmid": "43258555",
    "topic": "Selected journals",
@@ -62,39 +70,18 @@
    "date": "2026 Dec 30"
   },
   {
-   "pmid": "43250687",
-   "topic": "Selected journals",
-   "title": "Brain-body interactions in Alzheimer's disease: Pathogenesis, blood biomarkers, and therapy.",
-   "journal": "Neuron",
-   "date": "2026 Dec 28"
+   "pmid": "43262325",
+   "topic": "CFAP410",
+   "title": "In Vivo Characterization of Photoreceptor and Retinal Vascular Development in Pediatric Early-Onset Retinal Dystrophies.",
+   "journal": "Retina",
+   "date": "2026 Dec 31"
   },
   {
-   "pmid": "43259096",
-   "topic": "CERT1",
-   "title": "Ceramide metabolism and residual risk in atherosclerotic cardiovascular disease: Mechanisms and clinical translation.",
-   "journal": "J Clin Lipidol",
-   "date": "2026 Dec 21"
-  },
-  {
-   "pmid": "43254129",
-   "topic": "CNPY3",
-   "title": "An Exploratory Analysis of Genome Sequencing in Developmental and Epileptic Encephalopathy After Nondiagnostic Exome Sequencing.",
-   "journal": "Eur J Med Genet",
-   "date": "2026 Dec 29"
-  },
-  {
-   "pmid": "43261967",
-   "topic": "INTS1",
-   "title": "Using Glycerol Density Gradient Centrifugation to Separate Transcription-Associated Protein Complexes from Human Nuclear Extracts.",
-   "journal": "J Vis Exp",
-   "date": "2026 Dec 24"
-  },
-  {
-   "pmid": "43258210",
-   "topic": "TECR",
-   "title": "Prognostic and spatial features of a TECR palmitoylation-associated transcriptional program in lung adenocarcinoma.",
-   "journal": "Comput Biol Chem",
-   "date": "2026 Dec 18"
+   "pmid": "43265121",
+   "topic": "UBE4A",
+   "title": "Carfilzomib resistance is mediated by alterations in apoptosis, proteasome activity, and autophagy in multiple myeloma.",
+   "journal": "Blood Neoplasia",
+   "date": "2027 Jan"
   },
   {
    "pmid": "43259703",
@@ -102,16 +89,15 @@
    "title": "Resting-State Network Connectivity Correlates of Basic-Self Disturbance in Clinical High-Risk for Psychosis.",
    "journal": "medRxiv",
    "date": "2026 Dec 13"
-  },
-  {
-   "pmid": "43254135",
-   "topic": "Schizophrenia genetics",
-   "title": "Shared genetic risk for Alzheimer's disease and schizophrenia implicates ADAM10 regulation at single-cell resolution.",
-   "journal": "Neurobiol Dis",
-   "date": "2026 Dec 29"
   }
  ],
  "history": [
+  {
+   "date": "2027-01-01",
+   "changes": 2,
+   "new": 10,
+   "diseases_24h": 151
+  },
   {
    "date": "2026-12-31",
    "changes": 6,
