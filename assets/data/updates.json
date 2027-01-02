@@ -1,21 +1,21 @@
 {
- "checked": "2027-01-01T18:57+00:00",
- "checked_local": "01 Jan 2027, 19:54 CET",
+ "checked": "2027-01-02T17:30+00:00",
+ "checked_local": "02 Jan 2027, 18:27 CET",
  "queries": 226,
- "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 2 gene counts changed; 0 flag(s) removed; 10 new records listed. 151 new PubMed records on our seven diseases in the last 24 hours.",
+ "summary": "Re-counted PubMed records for 220 flagged or watched genes and searched 5 topics. 2 gene counts changed; 0 flag(s) removed; 7 new records listed. 108 new PubMed records on our seven diseases in the last 24 hours.",
  "genes_rechecked": 220,
- "records_in_topics": 10,
- "new_in_our_diseases_24h": 151,
+ "records_in_topics": 7,
+ "new_in_our_diseases_24h": 108,
  "count_changes": [
   {
-   "gene": "CFAP410",
-   "before": 24,
-   "now": 25
+   "gene": "ALKBH8",
+   "before": 54,
+   "now": 55
   },
   {
-   "gene": "UBE4A",
-   "before": 40,
-   "now": 41
+   "gene": "PPP1R21",
+   "before": 28,
+   "now": 29
   }
  ],
  "unflagged": [],
@@ -49,39 +49,18 @@
    "date": "2027 Jan 1"
   },
   {
-   "pmid": "43258555",
-   "topic": "Selected journals",
-   "title": "A multi-tissue genomic resource for amyotrophic lateral sclerosis.",
-   "journal": "Cell",
-   "date": "2026 Dec 30"
-  },
-  {
-   "pmid": "43257635",
-   "topic": "Selected journals",
-   "title": "Heterogeneity of Meta-Analytic Evidence in Autism Research Including Adults.",
-   "journal": "JAMA Psychiatry",
-   "date": "2026 Dec 30"
-  },
-  {
-   "pmid": "43257605",
-   "topic": "Selected journals",
-   "title": "Family-Focused Therapy vs Enhanced Usual Care for Youth at Clinical High Risk for Psychosis: A Randomized Clinical Trial.",
-   "journal": "JAMA Psychiatry",
-   "date": "2026 Dec 30"
-  },
-  {
-   "pmid": "43262325",
-   "topic": "CFAP410",
-   "title": "In Vivo Characterization of Photoreceptor and Retinal Vascular Development in Pediatric Early-Onset Retinal Dystrophies.",
-   "journal": "Retina",
-   "date": "2026 Dec 31"
-  },
-  {
-   "pmid": "43265121",
-   "topic": "UBE4A",
-   "title": "Carfilzomib resistance is mediated by alterations in apoptosis, proteasome activity, and autophagy in multiple myeloma.",
-   "journal": "Blood Neoplasia",
+   "pmid": "43265477",
+   "topic": "ALKBH8",
+   "title": "Codon-specific tRNA hydroxylation by ALKBH8 drives chronic inflammation and represents a senomorphic target for healthy aging.",
+   "journal": "Sci Adv",
    "date": "2027 Jan"
+  },
+  {
+   "pmid": "43266268",
+   "topic": "PPP1R21",
+   "title": "Clinical validation of SPTBN1-ALK and PPP1R21-ALK as actionable targets in patients with metastatic colorectal cancer: Two patients with rapid and durable response.",
+   "journal": "Ther Adv Med Oncol",
+   "date": "2026"
   },
   {
    "pmid": "43259703",
@@ -92,6 +71,12 @@
   }
  ],
  "history": [
+  {
+   "date": "2027-01-02",
+   "changes": 2,
+   "new": 7,
+   "diseases_24h": 108
+  },
   {
    "date": "2027-01-01",
    "changes": 2,
